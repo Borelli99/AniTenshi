@@ -20,6 +20,7 @@ package eu.kanade.tachiyomi.ui.player.controls
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,10 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -37,6 +41,7 @@ import dev.vivvvek.seeker.Segment
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.CurrentChapter
+import eu.kanade.tachiyomi.ui.player.controls.components.PlaybackSpeedDropdown
 import eu.kanade.tachiyomi.ui.player.controls.components.playerPill
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import tachiyomi.i18n.aniyomi.AYMR
@@ -112,15 +117,24 @@ fun PlayerLockRotationSpeedPill(
             onClick = onCycleRotation,
             horizontalSpacing = buttonSpacing,
         )
-        ControlsButton(
-            text = stringResource(AYMR.strings.player_speed, playbackSpeed),
-            onClick = {
-                val newSpeed = if (playbackSpeed >= 2) 0.25f else playbackSpeed + 0.25f
-                onPlaybackSpeedChange(newSpeed)
-                playerPreferences.playerSpeed().set(newSpeed)
-            },
-            onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
-            horizontalSpacing = buttonSpacing,
-        )
+        // Tap: a slider above the button (Animetail #528); long press: the playback speed sheet, as before
+        var speedMenuExpanded by remember { mutableStateOf(false) }
+        Box {
+            ControlsButton(
+                text = stringResource(AYMR.strings.player_speed, playbackSpeed),
+                onClick = { speedMenuExpanded = true },
+                onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+                horizontalSpacing = buttonSpacing,
+            )
+            PlaybackSpeedDropdown(
+                expanded = speedMenuExpanded,
+                speed = playbackSpeed,
+                onSpeedChange = {
+                    onPlaybackSpeedChange(it)
+                    playerPreferences.playerSpeed().set(it)
+                },
+                onDismissRequest = { speedMenuExpanded = false },
+            )
+        }
     }
 }

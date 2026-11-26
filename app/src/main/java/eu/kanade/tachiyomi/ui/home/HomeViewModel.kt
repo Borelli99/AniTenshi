@@ -43,11 +43,13 @@ import tachiyomi.domain.entries.anime.interactor.GetLibraryAnime
 import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
+import tachiyomi.domain.entries.anime.model.withSourceCover
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
 import tachiyomi.domain.entries.manga.interactor.GetManga
 import tachiyomi.domain.entries.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.asMangaCover
+import tachiyomi.domain.entries.manga.model.withSourceCover
 import tachiyomi.domain.history.anime.interactor.GetNextEpisodes
 import tachiyomi.domain.history.manga.interactor.GetNextChapters
 import tachiyomi.domain.items.chapter.model.Chapter
@@ -270,7 +272,8 @@ class HomeViewModel(
     fun anime(initial: Anime): State<Anime> {
         return produceState(initialValue = initial) {
             getAnime.subscribe(initial.url, initial.source)
-                .collectLatest { value = it ?: initial }
+                // Outside the library, show the cover the source lists now (Animetail #526)
+                .collectLatest { value = it?.withSourceCover(initial) ?: initial }
         }
     }
 
@@ -278,7 +281,7 @@ class HomeViewModel(
     fun manga(initial: Manga): State<Manga> {
         return produceState(initialValue = initial) {
             getManga.subscribe(initial.url, initial.source)
-                .collectLatest { value = it ?: initial }
+                .collectLatest { value = it?.withSourceCover(initial) ?: initial }
         }
     }
 

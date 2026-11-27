@@ -110,8 +110,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 private val whitespaceLineRegex = Regex("[\\r\\n]{2,}", setOf(RegexOption.MULTILINE))
 
@@ -651,8 +649,10 @@ private fun ColumnScope.AnimeContentInfo(
             // AniTenshi: a source whose extension isn't installed gets a line of its own, below
             if (!isStubSource) {
                 DotSeparatorText()
+                val context = LocalContext.current
+                val sourcePreferences = remember { context.appGraph.sourcePreferences }
                 Text(
-                    text = source.getNameForAnimeInfo(),
+                    text = source.getNameForAnimeInfo(sourcePreferences),
                     modifier = Modifier.clickableNoIndication {
                         doSearch(
                             source.query(),

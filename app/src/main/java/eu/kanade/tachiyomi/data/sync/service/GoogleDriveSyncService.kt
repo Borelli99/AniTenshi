@@ -29,13 +29,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
 import logcat.logcat
+import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.net.ConnectException
@@ -44,20 +43,16 @@ import java.util.zip.GZIPOutputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: SyncPreferences) : SyncService(
+class GoogleDriveSyncService(
+    context: Context,
+    json: Json,
+    syncPreferences: SyncPreferences,
+    private val protoBuf: ProtoBuf,
+) : SyncService(
     context,
     json,
     syncPreferences,
 ) {
-    constructor(context: Context) : this(
-        context,
-        Json {
-            encodeDefaults = true
-            ignoreUnknownKeys = true
-        },
-        Injekt.get<SyncPreferences>(),
-    )
-
     enum class DeleteSyncDataStatus {
         NOT_INITIALIZED,
         NO_FILES,
@@ -70,8 +65,6 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
     private val remoteFileName = "${appName}_sync.proto.gz"
 
     private val googleDriveService = GoogleDriveService(context)
-
-    private val protoBuf: ProtoBuf = Injekt.get()
 
     private companion object {
         const val HTTP_UNAUTHORIZED = 401
@@ -292,7 +285,7 @@ class GoogleDriveService(private val context: Context) {
 
     private var accessToken: String? = null
 
-    private val syncPreferences = Injekt.get<SyncPreferences>()
+    private val syncPreferences = context.applicationContext.appGraph.syncPreferences
 
     /**
      * Asks Play services for access to Drive. The answer either carries an access token (access was given before,

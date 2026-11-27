@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.player.loader
 
-import android.app.Application
 import android.content.Context
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.toHosterList
@@ -16,8 +15,6 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -261,9 +258,6 @@ class HosterCache(
                 }
             }
         }
-
-        /** AniTenshi: the same shared cache, for the callers that have no Context at hand. */
-        val shared: HosterCache get() = shared(Injekt.get<Application>())
     }
 }
 

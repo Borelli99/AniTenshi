@@ -64,16 +64,14 @@ import tachiyomi.domain.track.anime.interactor.InsertAnimeTrack
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.io.File
 import java.io.IOException
 import java.util.Date
 
-class ExternalIntents {
+class ExternalIntents(context: Context) {
 
-    private val appContext: Context by lazy { Injekt.get<Application>() }
-    private val appGraph by lazy { Injekt.get<Application>().appGraph }
+    private val appContext = context.applicationContext
+    private val appGraph by lazy { appContext.appGraph }
     private val scope by lazy { appGraph.coroutineScope }
 
     /**
@@ -101,10 +99,10 @@ class ExternalIntents {
         chosenVideo: Video?,
     ): Intent? {
         if (!initAnime(animeId, episodeId)) return null
-        val hosters = EpisodeLoader.getHosters(episode, anime, source)
+        val hosters = EpisodeLoader.getHosters(context, episode, anime, source)
 
         val selectedVideo = chosenVideo
-            ?: HosterLoader.getBestVideo(source, hosters)
+            ?: HosterLoader.getBestVideo(context, source, hosters)
             ?: throw Exception("Video list is empty")
         val video = withIOContext { refreshedIfExpired(selectedVideo) }
 
@@ -132,7 +130,9 @@ class ExternalIntents {
             DiscordRPCService.setPlayerActivity(
                 context = context,
                 playerData = PlayerData(
-                    incognitoMode = source.isNsfw() || basePreferences.incognitoMode.get(),
+                    incognitoMode = source.isNsfw(
+                        appGraph.animeExtensionManager,
+                    ) || basePreferences.incognitoMode.get(),
                     animeId = anime.id,
                     // AM (CU)>
                     animeTitle = anime.ogTitle,
@@ -604,7 +604,7 @@ class ExternalIntents {
             // AniTenshi: watched to the end in the external player: the other devices get it too (quiet sync,
             // not more often than every 10 minutes)
             if (seen && !currEp.seen) {
-                SyncDataJob.startAfterProgress(Injekt.get<Application>())
+                SyncDataJob.startAfterProgress(appContext)
             }
             if (seen) {
                 deleteEpisodeIfNeeded(currentEpisode, anime)
@@ -652,7 +652,7 @@ class ExternalIntents {
         if (!trackPreferences.autoUpdateTrack.get()) return
 
         val trackerManager = appGraph.trackerManager
-        val context = Injekt.get<Application>()
+        val context = appContext
 
         withIOContext {
             getTracks.await(anime.id)
@@ -706,7 +706,14 @@ class ExternalIntents {
     }
 
     companion object {
-        val externalIntents: ExternalIntents by lazy { ExternalIntents() }
+        @Volatile
+        private var instance: ExternalIntents? = null
+
+        fun externalIntents(context: Context): ExternalIntents {
+            return instance ?: synchronized(this) {
+                instance ?: ExternalIntents(context.applicationContext).also { instance = it }
+            }
+        }
 
         // What hosts answer to an expired or revoked link. Others, like 416 or 429, don't mean a new
         // link would help.
@@ -720,7 +727,7 @@ class ExternalIntents {
          * @param episodeId the id of the episode.
          */
         suspend fun newIntent(context: Context, animeId: Long, episodeId: Long, video: Video?): Intent? {
-            return externalIntents.getExternalIntent(context, animeId, episodeId, video)
+            return externalIntents(context).getExternalIntent(context, animeId, episodeId, video)
         }
     }
 }

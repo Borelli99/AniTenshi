@@ -610,8 +610,10 @@ private fun ColumnScope.MangaContentInfo(
             // AniTenshi: a source whose extension isn't installed gets a line of its own, below
             if (!isStubSource) {
                 DotSeparatorText()
+                val context = LocalContext.current
+                val sourcePreferences = remember { context.appGraph.sourcePreferences }
                 Text(
-                    text = source.getNameForMangaInfo(),
+                    text = source.getNameForMangaInfo(sourcePreferences),
                     modifier = Modifier.clickableNoIndication {
                         doSearch(source.query(), false)
                     },

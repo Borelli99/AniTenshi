@@ -109,19 +109,8 @@ class HosterLoader {
          * @param hosterList the list of hosters
          * @return the video, or null if no valid video was found
          */
-        suspend fun getBestVideo(source: AnimeSource, hosterList: List<Hoster>): Video? =
-            getBestHosterVideo(source, hosterList)?.second
-
-        // AniTenshi: with the Context that Animetail's code passes (see EpisodeLoader)
         suspend fun getBestVideo(context: Context, source: AnimeSource, hosterList: List<Hoster>): Video? =
-            getBestVideo(source, hosterList)
-
-        suspend fun getBestHosterVideo(
-            context: Context,
-            source: AnimeSource,
-            hosterList: List<Hoster>,
-            isExcluded: (Hoster, Video) -> Boolean = { _, _ -> false },
-        ): Pair<Hoster, Video>? = getBestHosterVideo(source, hosterList, isExcluded)
+            getBestHosterVideo(context, source, hosterList)?.second
 
         /**
          * Like [getBestVideo], but also returns the hoster of the video.
@@ -130,12 +119,13 @@ class HosterLoader {
          * It receives the video before it's resolved.
          */
         suspend fun getBestHosterVideo(
+            context: Context,
             source: AnimeSource,
             hosterList: List<Hoster>,
             isExcluded: (Hoster, Video) -> Boolean = { _, _ -> false },
         ): Pair<Hoster, Video>? {
             hosterList.forEach { hoster ->
-                val hosterState = EpisodeLoader.loadHosterVideos(source, hoster)
+                val hosterState = EpisodeLoader.loadHosterVideos(context, source, hoster)
                     .markExcluded { isExcluded(hoster, it) }
                 if (hosterState !is HosterState.Ready) return@forEach
 

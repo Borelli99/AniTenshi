@@ -368,7 +368,7 @@ object SettingsMainScreen : Screen() {
                     screen = AboutScreen,
                     subtitle = {
                         // getVersionName already starts with the app's name
-                        AboutScreen.getVersionName(withBuildDate = false)
+                        AboutScreen.getVersionName(LocalContext.current, withBuildDate = false)
                     },
                 ),
             ),

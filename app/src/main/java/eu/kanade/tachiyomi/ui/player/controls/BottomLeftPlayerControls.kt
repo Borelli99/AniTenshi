@@ -37,18 +37,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalContext
 import dev.vivvvek.seeker.Segment
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.CurrentChapter
 import eu.kanade.tachiyomi.ui.player.controls.components.PlaybackSpeedDropdown
 import eu.kanade.tachiyomi.ui.player.controls.components.playerPill
-import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 @Composable
 fun BottomLeftPlayerControls(
@@ -60,7 +59,8 @@ fun BottomLeftPlayerControls(
     onOpenSheet: (Sheets) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val context = LocalContext.current
+    val playerPreferences = remember { context.appGraph.playerPreferences }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -101,7 +101,8 @@ fun PlayerLockRotationSpeedPill(
     modifier: Modifier = Modifier,
     buttonSpacing: Dp = MaterialTheme.padding.medium,
 ) {
-    val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val context = LocalContext.current
+    val playerPreferences = remember(context) { context.appGraph.playerPreferences }
 
     Row(
         modifier = modifier.playerPill(),

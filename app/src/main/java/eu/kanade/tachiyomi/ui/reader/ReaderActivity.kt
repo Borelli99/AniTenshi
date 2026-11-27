@@ -202,7 +202,7 @@ class ReaderActivity : BaseActivity() {
     // AniTenshi: pages made to be scrolled that a paged viewer met, by chapter id and page index
     private val stripPagesFound = mutableSetOf<Pair<Long?, Int>>()
     private var switchedToLongStripByItself = false
-    private val displayRefreshHost = DisplayRefreshHost()
+    private val displayRefreshHost by lazy { DisplayRefreshHost(readerPreferences) }
     private val navigationOverlayState = ReaderNavigationOverlayState()
 
     private val windowInsetsController by lazy { WindowInsetsControllerCompat(window, window.decorView) }
@@ -1304,7 +1304,8 @@ class ReaderActivity : BaseActivity() {
                     DiscordRPCService.setReaderActivity(
                         context = this@ReaderActivity,
                         ReaderData(
-                            incognitoMode = viewModel.currentSource?.isNsfw() == true || viewModel.incognitoMode,
+                            incognitoMode = viewModel.currentSource?.isNsfw(graph.mangaExtensionManager) == true ||
+                                viewModel.incognitoMode,
                             mangaId = viewModel.manga?.id,
                             // AM (CU)>
                             mangaTitle = viewModel.manga?.ogTitle,

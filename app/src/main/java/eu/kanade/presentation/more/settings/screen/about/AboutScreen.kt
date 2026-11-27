@@ -81,8 +81,6 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import kotlin.time.Instant
 
 object AboutScreen : Screen() {
@@ -132,7 +130,7 @@ object AboutScreen : Screen() {
                     VersionCard(
                         version = getVersionLabel(),
                         buildTime = remember(is24HourSystem) {
-                            getFormattedBuildTime(uiPreferences.dateFormat.get())
+                            getFormattedBuildTime(context, uiPreferences.dateFormat.get())
                         },
                         isCheckingUpdates = isCheckingUpdates,
                         onCheckUpdates = if (updaterEnabled) {
@@ -393,12 +391,12 @@ object AboutScreen : Screen() {
         }
     }
 
-    fun getVersionName(withBuildDate: Boolean, dateFormat: String? = null): String {
+    fun getVersionName(context: Context, withBuildDate: Boolean, dateFormat: String? = null): String {
         return when {
             BuildConfig.DEBUG -> {
                 "Debug ${BuildConfig.COMMIT_SHA}".let {
                     if (withBuildDate) {
-                        "$it (${getFormattedBuildTime(dateFormat)})"
+                        "$it (${getFormattedBuildTime(context, dateFormat)})"
                     } else {
                         it
                     }
@@ -408,7 +406,7 @@ object AboutScreen : Screen() {
             isNightlyBuildType -> {
                 "Nightly r${BuildConfig.COMMIT_COUNT}".let {
                     if (withBuildDate) {
-                        "$it (${BuildConfig.COMMIT_SHA}, ${getFormattedBuildTime(dateFormat)})"
+                        "$it (${BuildConfig.COMMIT_SHA}, ${getFormattedBuildTime(context, dateFormat)})"
                     } else {
                         "$it (${BuildConfig.COMMIT_SHA})"
                     }
@@ -419,7 +417,7 @@ object AboutScreen : Screen() {
                 // Version name plus the GitHub release tag (r<commit count>), e.g. "AniTenshi 1.0.1 (r9969)"
                 "AniTenshi ${BuildConfig.VERSION_NAME} (r${BuildConfig.COMMIT_COUNT})".let {
                     if (withBuildDate) {
-                        "$it (${getFormattedBuildTime(dateFormat)})"
+                        "$it (${getFormattedBuildTime(context, dateFormat)})"
                     } else {
                         it
                     }
@@ -428,9 +426,8 @@ object AboutScreen : Screen() {
         }
     }
 
-    internal fun getFormattedBuildTime(dateFormat: String? = null): String {
+    internal fun getFormattedBuildTime(context: Context, dateFormat: String? = null): String {
         return try {
-            val context = Injekt.get<Context>()
             val uiPreferences = context.appGraph.uiPreferences
             Instant.parse(BuildConfig.BUILD_TIME)
                 .toLocalDateTime(TimeZone.currentSystemDefault())

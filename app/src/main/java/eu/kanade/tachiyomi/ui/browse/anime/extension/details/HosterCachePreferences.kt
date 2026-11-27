@@ -11,17 +11,15 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.ui.player.loader.HosterCache
 import eu.kanade.tachiyomi.ui.player.settings.HOSTER_CACHE_DURATIONS
 import eu.kanade.tachiyomi.ui.player.settings.HOSTER_LIST_CACHE_DURATIONS
-import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.hosterCacheDurationLabel
 import eu.kanade.tachiyomi.util.formatBinarySize
 import eu.kanade.tachiyomi.util.system.toast
+import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import tachiyomi.core.common.preference.Preference as AppPreference
 
 /**
@@ -43,7 +41,7 @@ fun PreferenceScreen.addHosterCachePreferences(
     onHosterPriorityClick: () -> Unit,
     onClearVideoCache: (onCleared: () -> Unit) -> Unit,
 ) {
-    val preferences = Injekt.get<PlayerPreferences>()
+    val preferences = context.appGraph.playerPreferences
 
     val category = PreferenceCategory(context).apply {
         title = context.stringResource(AYMR.strings.pref_hoster_cache)

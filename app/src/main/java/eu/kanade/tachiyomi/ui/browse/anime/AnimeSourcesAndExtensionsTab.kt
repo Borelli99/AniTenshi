@@ -25,7 +25,6 @@ import eu.kanade.presentation.components.settingsOverflowAction
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
 import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionFilterScreen
-import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionUninstallConfirmation
 import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.anime.extension.details.AnimeExtensionDetailsScreen
 import eu.kanade.tachiyomi.ui.browse.anime.source.AnimeSourcesFilterScreen
@@ -46,6 +45,7 @@ import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import eu.kanade.presentation.browse.anime.PrivateAnimeExtensionUninstallDialog
 
 /**
  * AniTenshi: the "Sources" page of anime Browse, with sources and extensions in a single list.
@@ -182,9 +182,9 @@ fun Screen.animeSourcesAndExtensionsTab(
             }
 
             privateExtensionToUninstall?.let { extension ->
-                AnimeExtensionUninstallConfirmation(
-                    extensionName = extension.name,
-                    onClickConfirm = {
+                PrivateAnimeExtensionUninstallDialog(
+                    extension = extension,
+                    onConfirm = {
                         extensionsViewModel.uninstallExtension(extension)
                     },
                     onDismissRequest = {

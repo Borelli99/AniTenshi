@@ -805,9 +805,7 @@
     <string name="pref_download_new_unread_chapters_only">Salta il download dei capitoli letti duplicati</string>
     <string name="firebase_summary">L\'invio dei registri dei crash e delle analitiche ci consentirà di identificare e risolvere i problemi, migliorare le prestazioni e rendere gli aggiornamenti futuri più pertinenti alle tue esigenze</string>
     <string name="add_repo_confirmation">Vuoi aggiungere il repository \"%s\"?</string>
-    <string name="ext_remove">Rimuovi</string>
-    <string name="ext_confirm_remove">Rimuovere l\'estensione?</string>
-    <string name="remove_private_extension_message">Vuoi davvero rimuovere l\'estensione \"%s\"?</string>
+    <string name="ext_confirm_uninstall">Disinstallare questa estensione?</string>
     <string name="invalid_backup_file_json">Backup JSON non supportato</string>
     <string name="invalid_backup_file_unknown">Il file di backup è corrotto</string>
     <string name="manga_interval_expected_update_null">Questo manga è completato o non c\'è data di rilascio prevista.</string>

@@ -25,7 +25,6 @@ import eu.kanade.presentation.components.settingsOverflowAction
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.extension.manga.model.MangaExtension
 import eu.kanade.tachiyomi.ui.browse.manga.extension.MangaExtensionFilterScreen
-import eu.kanade.tachiyomi.ui.browse.manga.extension.MangaExtensionUninstallConfirmation
 import eu.kanade.tachiyomi.ui.browse.manga.extension.MangaExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.extension.details.MangaExtensionDetailsScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesFilterScreen
@@ -44,6 +43,7 @@ import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import eu.kanade.presentation.browse.manga.PrivateMangaExtensionUninstallDialog
 
 /**
  * AniTenshi: the "Sources" page of manga Browse, with sources and extensions in a single list.
@@ -174,9 +174,9 @@ fun Screen.mangaSourcesAndExtensionsTab(
             }
 
             privateExtensionToUninstall?.let { extension ->
-                MangaExtensionUninstallConfirmation(
-                    extensionName = extension.name,
-                    onClickConfirm = {
+                PrivateMangaExtensionUninstallDialog(
+                    extension = extension,
+                    onConfirm = {
                         extensionsViewModel.uninstallExtension(extension)
                     },
                     onDismissRequest = {

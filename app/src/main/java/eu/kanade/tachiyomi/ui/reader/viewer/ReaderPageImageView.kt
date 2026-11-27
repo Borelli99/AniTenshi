@@ -162,11 +162,14 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 pendingLandscapeZoom = null
                 // AniTenshi: when pages are turned fast (page slider) the page can be cleared during this
                 // half second; zooming it then crashed the app. Skip it instead.
-                if (!isReady || sHeight <= 0) return@postDelayed
+                // Animetail #541: also when the page view was recycled or detached meanwhile.
+                if (pageView !== this || !isAttachedToWindow || !isReady || sHeight <= 0 || sWidth <= sHeight) {
+                    return@postDelayed
+                }
                 val point = when (config.zoomStartPosition) {
                     ZoomStartPosition.LEFT -> if (forward) PointF(0F, 0F) else PointF(sWidth.toFloat(), 0F)
                     ZoomStartPosition.RIGHT -> if (forward) PointF(sWidth.toFloat(), 0F) else PointF(0F, 0F)
-                    ZoomStartPosition.CENTER -> center
+                    ZoomStartPosition.CENTER -> center ?: return@postDelayed
                 }
 
                 val targetScale = height.toFloat() / sHeight.toFloat()

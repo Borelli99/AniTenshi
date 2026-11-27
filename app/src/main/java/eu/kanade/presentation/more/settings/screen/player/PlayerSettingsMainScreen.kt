@@ -30,21 +30,21 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.navigation3.runtime.NavKey
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.CardEntry
 import eu.kanade.presentation.components.CardEntryArrow
 import eu.kanade.presentation.components.CardGroup
 import eu.kanade.presentation.components.CardSearchBar
-import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
-import eu.kanade.presentation.more.settings.screen.player.custombutton.PlayerSettingsCustomButtonScreen
-import eu.kanade.presentation.more.settings.screen.player.editor.PlayerSettingsEditorScreen
-import eu.kanade.presentation.util.LocalBackPress
-import eu.kanade.presentation.util.Screen
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.Navigator
+import mihon.core.navigation.PlayerSettingsCustomButtonRoute
+import mihon.core.navigation.PlayerSettingsEditorRoute
+import mihon.core.navigation.SettingsSearchRoute
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -54,13 +54,9 @@ import tachiyomi.presentation.core.icons.CustomIcons
 import tachiyomi.presentation.core.icons.Magnet
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
-import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
-class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
-    @Composable
-    override fun Content() {
-        Content(twoPane = false)
-    }
+@Serializable
+data class PlayerSettingsMainScreen(val mainSettings: Boolean) : NavKey {
 
     @Composable
     private fun getPalerSurface(): Color {
@@ -83,9 +79,9 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
      * search bar under the title. A few entries say what they are set to.
      */
     @Composable
-    fun Content(twoPane: Boolean) {
-        val navigator = LocalNavigator.currentOrThrow
-        val backPress = LocalBackPress.currentOrThrow
+    fun Content() {
+        val navigator = LocalNavigator.current
+        val twoPane = isTabletUi()
         val containerColor = if (twoPane) getPalerSurface() else MaterialTheme.colorScheme.surface
         val state = rememberLazyListState()
 
@@ -103,11 +99,14 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                             },
                         ),
                         backgroundColor = containerColor,
-                        navigateUp = backPress::invoke,
+                        navigateUp = {
+                            navigator.popTo { it == this@PlayerSettingsMainScreen }
+                            navigator.pop()
+                        },
                     )
                     CardSearchBar(
                         text = stringResource(TLMR.strings.anitenshi_player_search),
-                        onClick = { navigator.navigate(SettingsSearchScreen(true), twoPane) },
+                        onClick = { navigator.navigate(SettingsSearchRoute(isPlayer = true), twoPane) },
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                     )
                     HorizontalDivider(
@@ -122,11 +121,15 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
             containerColor = containerColor,
             content = { contentPadding ->
                 // On tablets the page shown on the right is marked on this list
-                val openScreen = if (twoPane) navigator.items.first()::class else null
+                val openScreen = if (twoPane) {
+                    navigator.routes.takeLastWhile { it != this@PlayerSettingsMainScreen }.firstOrNull()
+                } else {
+                    null
+                }
                 if (twoPane) {
                     LaunchedEffect(Unit) {
                         val groupIndex = groups.indexOfFirst { group ->
-                            group.items.any { it.screen::class == openScreen }
+                            group.items.any { it.screen == openScreen }
                         }
                         if (groupIndex > 0) state.animateScrollToItem(groupIndex)
                     }
@@ -151,7 +154,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                                     icon = item.icon,
                                     onClick = { navigator.navigate(item.screen, twoPane) },
                                     // Phones open the page over this one; tablets show it beside the list
-                                    selected = if (twoPane) item.screen::class == openScreen else null,
+                                    selected = if (twoPane) item.screen == openScreen else null,
                                     trailing = if (twoPane) null else ({ CardEntryArrow() }),
                                 )
                             }
@@ -162,8 +165,9 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
         )
     }
 
-    private fun Navigator.navigate(screen: VoyagerScreen, twoPane: Boolean) {
-        if (twoPane) replaceAll(screen) else push(screen)
+    private fun Navigator.navigate(screen: NavKey, twoPane: Boolean) {
+        if (twoPane) popTo { it == this@PlayerSettingsMainScreen }
+        push(screen)
     }
 
     private companion object {
@@ -175,7 +179,7 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
         data class Item(
             val titleRes: StringResource,
             val icon: ImageVector,
-            val screen: VoyagerScreen,
+            val screen: NavKey,
             val subtitle: @Composable () -> String?,
         )
 
@@ -264,13 +268,13 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
                     Item(
                         titleRes = AYMR.strings.pref_player_custom_button,
                         icon = Icons.Outlined.Terminal,
-                        screen = PlayerSettingsCustomButtonScreen,
+                        screen = PlayerSettingsCustomButtonRoute,
                         subtitle = { stringResource(TLMR.strings.anitenshi_player_custom_button_summary) },
                     ),
                     Item(
                         titleRes = AYMR.strings.pref_player_editor,
                         icon = Icons.Outlined.EditNote,
-                        screen = PlayerSettingsEditorScreen,
+                        screen = PlayerSettingsEditorRoute,
                         subtitle = { stringResource(TLMR.strings.anitenshi_player_editor_summary) },
                     ),
                     Item(
@@ -289,4 +293,18 @@ class PlayerSettingsMainScreen(private val mainSettings: Boolean) : Screen() {
             ),
         )
     }
+}
+
+/**
+ * Opens player settings at [screen], or at the main player settings screen if null. In two panes, reuses open
+ * player settings as the list pane and shows internal player settings when no [screen] is given.
+ */
+fun Navigator.openPlayerSettings(mainSettings: Boolean, screen: NavKey? = null, twoPane: Boolean) {
+    if (!twoPane) {
+        push(screen ?: PlayerSettingsMainScreen(mainSettings))
+        return
+    }
+    val target = PlayerSettingsMainScreen(mainSettings)
+    if (!popTo { it == target }) push(target)
+    push(screen ?: PlayerSettingsPlayerScreen)
 }

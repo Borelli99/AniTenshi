@@ -3,15 +3,16 @@ package eu.kanade.presentation.more.settings.screen
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
+import androidx.navigation3.runtime.NavKey
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.PreferenceScaffold
-import eu.kanade.presentation.util.LocalBackPress
-import eu.kanade.presentation.util.isTabletUi
+import mihon.core.navigation.LocalBackButtonVisibility
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.SettingsSearchRoute
+import mihon.presentation.core.util.isTabletUi
 
-interface SearchableSettings : Screen {
+interface SearchableSettings : NavKey {
 
     @Composable
     @ReadOnlyComposable
@@ -25,19 +26,23 @@ interface SearchableSettings : Screen {
     }
 
     @Composable
-    override fun Content() {
-        val handleBack = LocalBackPress.current
+    fun Content() {
+        val navigator = LocalNavigator.current
+        val backVisibility = LocalBackButtonVisibility.current
         // AniTenshi: the search is one tap away on every page. Not on tablets, where the search bar of the
         // list of the pages is always on screen beside this page.
-        val navigator = LocalNavigator.current
-        val onSearchClick: (() -> Unit)? = if (navigator != null && !isTabletUi()) {
-            { navigator.push(SettingsSearchScreen()) }
+        val onSearchClick: (() -> Unit)? = if (!isTabletUi()) {
+            { navigator.push(SettingsSearchRoute()) }
         } else {
             null
         }
+
         PreferenceScaffold(
             titleRes = getTitleRes(),
-            onBackPressed = if (handleBack != null) handleBack::invoke else null,
+            onBackPressed = {
+                navigator.pop()
+                Unit
+            }.takeIf { backVisibility },
             onSearchClick = onSearchClick,
             actions = { AppBarAction() },
             itemsProvider = { getPreferences() },

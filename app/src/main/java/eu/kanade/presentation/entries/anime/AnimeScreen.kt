@@ -63,8 +63,6 @@ import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastMap
 import aniyomi.domain.anime.SeasonAnime
 import aniyomi.domain.anime.SeasonDisplayMode
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.entries.anime.model.episodesFiltered
 import eu.kanade.domain.entries.anime.model.seasonsFiltered
 import eu.kanade.domain.source.service.SourcePreferences
@@ -100,7 +98,6 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
-import eu.kanade.tachiyomi.ui.browse.anime.extension.details.AnimeSourcePreferencesScreen
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeSeasonItem
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeViewModel
 import eu.kanade.tachiyomi.ui.entries.anime.EpisodeList
@@ -114,6 +111,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
+import mihon.core.navigation.AnimeSourcePreferencesRoute
+import mihon.core.navigation.LocalNavigator
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
@@ -219,9 +218,9 @@ fun AnimeScreen(
         }
     }
 
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
     val onSettingsClicked: (() -> Unit)? = {
-        navigator.push(AnimeSourcePreferencesScreen(state.source.id, state.anime.id))
+        navigator.push(AnimeSourcePreferencesRoute(state.source.id, state.anime.id))
     }.takeIf { state.source is ConfigurableAnimeSource }
 
     if (!isTabletUi) {
@@ -1664,8 +1663,12 @@ private class ResumeInfo(val title: String, val detail: String?, val progress: F
 /** The next episode to watch as a [ResumeInfo], or null when there is nothing left (or the anime has seasons). */
 @Composable
 private fun rememberResumeInfo(state: AnimeViewModel.State.Success): ResumeInfo? {
-    val next = remember(state.episodes, state.anime) {
-        if (state.anime.fetchType == FetchType.Episodes) state.episodes.getNextUnseen(state.anime) else null
+    val next = remember(state.episodes, state.anime, state.downloadedOnly) {
+        if (state.anime.fetchType == FetchType.Episodes) {
+            state.episodes.getNextUnseen(state.anime, state.downloadedOnly)
+        } else {
+            null
+        }
     } ?: return null
     val started = next.lastSecondSeen > 0L || state.episodes.fastAny { it.episode.seen }
     val title = if (next.episodeNumber >= 0) {

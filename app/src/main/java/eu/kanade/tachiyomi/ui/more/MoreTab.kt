@@ -11,11 +11,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
-import cafe.adriel.voyager.navigator.tab.TabOptions
+import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
+import eu.kanade.presentation.more.settings.screen.openSettings
+import eu.kanade.tachiyomi.ui.home.TopLevelRoute
+import mihon.core.navigation.AboutRoute
+import mihon.core.navigation.CategoryRoute
+import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.LocalNavigator
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -28,7 +30,6 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.more.MoreScreen
 import eu.kanade.presentation.more.rememberSyncStatus
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
-import eu.kanade.presentation.util.Tab
 import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -36,113 +37,93 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
-import eu.kanade.tachiyomi.ui.category.CategoriesTab
-import eu.kanade.tachiyomi.ui.download.DownloadsTab
-import eu.kanade.tachiyomi.ui.history.HistoriesTab
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.setting.SettingsScreen
-import eu.kanade.tachiyomi.ui.stats.StatsTab
-import eu.kanade.tachiyomi.ui.storage.StorageTab
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import mihon.app.di.appGraph
+import mihon.core.navigation.NetworkStreamRoute
+import mihon.core.navigation.StatsRoute
+import mihon.core.navigation.StorageRoute
+import mihon.core.navigation.SupportUsRoute
 import mihon.feature.support.AniTenshiDonations
-import mihon.feature.support.SupportUsScreen
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
-data object MoreTab : Tab {
-
-    override val options: TabOptions
-        @Composable
-        get() {
-            val isSelected = LocalTabNavigator.current.current.key == key
-            val enter = AnimatedImageVector.animatedVectorResource(R.drawable.anim_more_enter)
-            val exit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_more_exit)
-            return TabOptions(
-                index = 4u,
-                title = stringResource(MR.strings.label_more),
-                icon = rememberAnimatedVectorPainter(enter, exit, isSelected),
-            )
-        }
-
-    override suspend fun onReselect(navigator: Navigator) {
-        navigator.push(SettingsScreen())
+@Composable
+fun MoreTab() {
+    val navigator = LocalNavigator.current
+    val isTabletUi = isTabletUi()
+    val context = LocalContext.current
+    val viewModel = metroViewModel<MoreViewModel>()
+    val downloadQueueState by viewModel.downloadQueueState.collectAsState()
+    // More is pushed from the Home button: give it a back arrow
+    val navigateUp: (() -> Unit)? = if (navigator.canPop) {
+        { navigator.pop() }
+    } else {
+        null
     }
+    // AniTenshi: sync status row; tapping it opens the sync settings, scrolled to the sync part
+    val syncStatus = rememberSyncStatus()
+    val syncSettingsKey = stringResource(TLMR.strings.pref_sync_service)
+    val onClickSupport: (() -> Unit)? = if (AniTenshiDonations.links.isNotEmpty()) {
+        { navigator.push(SupportUsRoute) }
+    } else {
+        null
+    }
+    // AniTenshi: what the entries say under their name: how many categories there are (the one every
+    // library has from the start is not counted) and when the last automatic backup was made
+    val categoryCounts by remember {
+        combine(
+            context.appGraph.getAnimeCategories.subscribe(),
+            context.appGraph.getMangaCategories.subscribe(),
+        ) { anime, manga ->
+            anime.count { !it.isSystemCategory } to manga.count { !it.isSystemCategory }
+        }
+    }.collectAsState(initial = null)
+    val lastAutoBackup by remember { context.appGraph.backupPreferences.lastAutoBackupTimestamp }
+        .collectPreferenceAsState()
+    MoreScreen(
+        downloadQueueStateProvider = { downloadQueueState },
+        downloadedOnly = viewModel.downloadedOnly,
+        onDownloadedOnlyChange = { viewModel.downloadedOnly = it },
+        incognitoMode = viewModel.incognitoMode,
+        onIncognitoModeChange = { viewModel.incognitoMode = it },
+        onClickHistory = { navigator.push(TopLevelRoute.History) },
+        onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
+        onClickCategories = { navigator.push(CategoryRoute) },
+        onClickStats = { navigator.push(StatsRoute) },
+        onClickNetworkStream = { navigator.push(NetworkStreamRoute) },
+        onClickStorage = { navigator.push(StorageRoute) },
+        onClickDataAndStorage = { navigator.openSettings(SettingsDataScreen, isTabletUi) },
+        onClickSettings = { navigator.openSettings(twoPane = isTabletUi) },
+        onClickAbout = { navigator.openSettings(AboutRoute, isTabletUi) },
+        navigateUp = navigateUp,
+        onClickSupport = onClickSupport,
+        syncStatus = syncStatus,
+        onClickSync = {
+            SearchableSettings.highlightKey = syncSettingsKey
+            navigator.openSettings(SettingsDataScreen, isTabletUi)
+        },
+        onClickSyncNow = { SyncDataJob.startNow(context) },
+        categoryCounts = categoryCounts,
+        lastAutoBackup = lastAutoBackup,
+    )
 
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val context = LocalContext.current
-        val viewModel = metroViewModel<MoreViewModel>()
-        val downloadQueueState by viewModel.downloadQueueState.collectAsState()
-        // More is pushed from the Home button: give it a back arrow
-        val navigateUp: (() -> Unit)? = if (navigator.canPop) {
-            { navigator.pop() }
-        } else {
-            null
-        }
-        // AniTenshi: sync status row; tapping it opens the sync settings, scrolled to the sync part
-        val syncStatus = rememberSyncStatus()
-        val syncSettingsKey = stringResource(TLMR.strings.pref_sync_service)
-        val onClickSupport: (() -> Unit)? = if (AniTenshiDonations.links.isNotEmpty()) {
-            { navigator.push(SupportUsScreen()) }
-        } else {
-            null
-        }
-        // AniTenshi: what the entries say under their name: how many categories there are (the one every
-        // library has from the start is not counted) and when the last automatic backup was made
-        val categoryCounts by remember {
-            combine(
-                context.appGraph.getAnimeCategories.subscribe(),
-                context.appGraph.getMangaCategories.subscribe(),
-            ) { anime, manga ->
-                anime.count { !it.isSystemCategory } to manga.count { !it.isSystemCategory }
-            }
-        }.collectAsState(initial = null)
-        val lastAutoBackup by remember { context.appGraph.backupPreferences.lastAutoBackupTimestamp }
-            .collectPreferenceAsState()
-                MoreScreen(
-            downloadQueueStateProvider = { downloadQueueState },
-            downloadedOnly = viewModel.downloadedOnly,
-            onDownloadedOnlyChange = { viewModel.downloadedOnly = it },
-            incognitoMode = viewModel.incognitoMode,
-            onIncognitoModeChange = { viewModel.incognitoMode = it },
-            onClickHistory = { navigator.push(HistoriesTab) },
-            onClickDownloadQueue = { navigator.push(DownloadsTab) },
-            onClickCategories = { navigator.push(CategoriesTab) },
-            onClickStats = { navigator.push(StatsTab) },
-            onClickNetworkStream = { navigator.push(NetworkStreamScreen) },
-            onClickStorage = { navigator.push(StorageTab) },
-            onClickDataAndStorage = { navigator.push(SettingsScreen(SettingsScreen.Destination.DataAndStorage)) },
-            onClickSettings = { navigator.push(SettingsScreen()) },
-            onClickAbout = { navigator.push(SettingsScreen(SettingsScreen.Destination.About)) },
-            navigateUp = navigateUp,
-            onClickSupport = onClickSupport,
-            syncStatus = syncStatus,
-            onClickSync = {
-                SearchableSettings.highlightKey = syncSettingsKey
-                navigator.push(SettingsScreen(SettingsScreen.Destination.DataAndStorage))
-            },
-            onClickSyncNow = { SyncDataJob.startNow(context) },
-            categoryCounts = categoryCounts,
-            lastAutoBackup = lastAutoBackup,
-        )
-
-        LaunchedEffect(Unit) {
-            (context as? MainActivity)?.ready = true
-            // AM (DISCORD) -->
-            DiscordRPCService.setScreen(context, DiscordScreen.MORE)
-            // <-- AM (DISCORD)
-        }
+    LaunchedEffect(Unit) {
+        (context as? MainActivity)?.ready = true
+        // AM (DISCORD) -->
+        DiscordRPCService.setScreen(context, DiscordScreen.MORE)
+        // <-- AM (DISCORD)
     }
 }
+
 
 @Inject
 @ViewModelKey

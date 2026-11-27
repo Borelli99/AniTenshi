@@ -24,11 +24,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import mihon.core.navigation.LocalNavigator
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
-import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.core.common.Constants
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
@@ -54,80 +52,77 @@ object AniTenshiDonations {
 /**
  * AniTenshi: a short thank-you page with the donation links and a GitHub star.
  */
-class SupportUsScreen : Screen() {
+@Composable
+fun SupportUsScreen() {
+    val navigator = LocalNavigator.current
+    val uriHandler = LocalUriHandler.current
 
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val uriHandler = LocalUriHandler.current
+    Scaffold(
+        topBar = {
+            AppBar(
+                title = stringResource(TLMR.strings.anitenshi_support_title),
+                navigateUp = navigator::pop,
+            )
+        },
+    ) { paddingValues ->
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(paddingValues)
+                .padding(horizontal = MaterialTheme.padding.medium),
+        ) {
+            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+            AniTenshiMark()
+            Text(
+                text = stringResource(TLMR.strings.anitenshi_support_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(
+                    horizontal = MaterialTheme.padding.medium,
+                    vertical = MaterialTheme.padding.small,
+                ),
+            )
 
-        Scaffold(
-            topBar = {
-                AppBar(
-                    title = stringResource(TLMR.strings.anitenshi_support_title),
-                    navigateUp = navigator::pop,
-                )
-            },
-        ) { paddingValues ->
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(paddingValues)
-                    .padding(horizontal = MaterialTheme.padding.medium),
-            ) {
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-                AniTenshiMark()
-                Text(
-                    text = stringResource(TLMR.strings.anitenshi_support_body),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(
-                        horizontal = MaterialTheme.padding.medium,
-                        vertical = MaterialTheme.padding.small,
-                    ),
-                )
-
-                AniTenshiDonations.links.forEach { link ->
-                    SupportItem(
-                        icon = link.icon,
-                        title = link.name,
-                        onClick = { uriHandler.openUri(link.url) },
-                    )
-                }
-
+            AniTenshiDonations.links.forEach { link ->
                 SupportItem(
-                    icon = Icons.Outlined.StarBorder,
-                    title = stringResource(TLMR.strings.anitenshi_support_star),
-                    onClick = { uriHandler.openUri(Constants.URL_GITHUB) },
+                    icon = link.icon,
+                    title = link.name,
+                    onClick = { uriHandler.openUri(link.url) },
                 )
-
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
             }
+
+            SupportItem(
+                icon = Icons.Outlined.StarBorder,
+                title = stringResource(TLMR.strings.anitenshi_support_star),
+                onClick = { uriHandler.openUri(Constants.URL_GITHUB) },
+            )
+
+            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
         }
     }
+}
 
-    @Composable
-    private fun SupportItem(
-        icon: ImageVector,
-        title: String,
-        onClick: () -> Unit,
-    ) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            TextPreferenceWidget(
-                title = title,
-                icon = icon,
-                widget = {
-                    Icon(
-                        imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                },
-                onPreferenceClick = onClick,
-            )
-        }
+@Composable
+private fun SupportItem(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        TextPreferenceWidget(
+            title = title,
+            icon = icon,
+            widget = {
+                Icon(
+                    imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+                    contentDescription = null,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            },
+            onPreferenceClick = onClick,
+        )
     }
 }

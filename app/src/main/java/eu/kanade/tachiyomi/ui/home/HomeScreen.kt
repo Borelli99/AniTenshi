@@ -1,23 +1,22 @@
 package eu.kanade.tachiyomi.ui.home
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.graphics.res.animatedVectorResource
+import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,295 +27,389 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastForEach
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
-import cafe.adriel.voyager.navigator.tab.TabNavigator
-import eu.kanade.presentation.util.Screen
-import eu.kanade.presentation.util.isTabletUi
-import eu.kanade.tachiyomi.ui.browse.AnimeBrowseScreen
-import eu.kanade.tachiyomi.ui.browse.MangaBrowseScreen
-import eu.kanade.tachiyomi.ui.download.DownloadsTab
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
-import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
-import eu.kanade.tachiyomi.ui.history.HistoriesTab
+import androidx.navigation3.runtime.NavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.result.LocalResultEventBus
+import androidx.navigation3.runtime.result.ResultEffect
+import eu.kanade.presentation.util.rememberAnimatedVectorPainter
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.library.anime.AnimeLibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
+import eu.kanade.tachiyomi.ui.library.manga.MangaLibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
-import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.CastMiniController
-import eu.kanade.tachiyomi.ui.updates.AnimeUpdatesScreen
-import eu.kanade.tachiyomi.ui.updates.MangaUpdatesScreen
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.AnimeBrowseRoute
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.AnimeUpdatesRoute
+import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaBrowseRoute
+import mihon.core.navigation.MangaRoute
+import mihon.core.navigation.MangaUpdatesRoute
+import mihon.core.navigation.NavigatorDisplay
+import mihon.core.navigation.rememberNavigator
+import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
-object HomeScreen : Screen() {
+sealed interface TopLevelRoute : NavKey {
 
-    private val librarySearchEvent = Channel<String>()
-    private val openTabEvent = Channel<Tab>()
-    private val showBottomNavEvent = Channel<Boolean>()
-
-    private const val TAB_FADE_DURATION = 200
-    private const val TAB_NAVIGATOR_KEY = "HomeTabs"
+    val reselectEventKey: String
+        get() = "TabReselectEvent:$this"
 
     @Composable
-    override fun Content() {
-        val context = LocalContext.current
-        val uiPreferences = context.appGraph.uiPreferences
-        val navigator = LocalNavigator.currentOrThrow
-        val scope = rememberCoroutineScope()
-        val activity = context as? ComponentActivity
-        val preferences = context.appGraph.preferenceStore
-        val castManager = remember { CastManager(activity!!, preferences) }
+    fun isEnabled(): Boolean = true
 
-        LaunchedEffect(Unit) {
-            castManager.startDeviceDiscovery()
-            castManager.reconnect()
-        }
+    @Composable
+    fun options(isSelected: Boolean): TabOptions
 
-        // AniTenshi: the bottom bar is always Home, Anime and Manga.
-        // Everything else opens from Home (More button) or from the libraries (+ and bell).
-        val startScreenPref by uiPreferences.startScreen.collectAsState()
-        // New episodes / chapters of the library, shown on the Anime and Manga buttons
-        val libraryPreferences = remember { context.appGraph.libraryPreferences }
-        val showUpdatesCount by libraryPreferences.newShowUpdatesCount.collectAsState()
-        val newAnimeUpdates by libraryPreferences.newAnimeUpdatesCount.collectAsState()
-        val newMangaUpdates by libraryPreferences.newMangaUpdatesCount.collectAsState()
-        val effectiveStartTab = remember(startScreenPref) { startScreenPref.tab }
-
-        TabNavigator(
-            tab = effectiveStartTab,
-            key = TAB_NAVIGATOR_KEY,
-        ) { tabNavigator ->
-            // Provide usable navigator to content screen
-            CompositionLocalProvider(LocalNavigator provides navigator) {
-                // AniTenshi: the three round buttons float over the content, with nothing behind them.
-                // The screens get the room they take through LocalBottomNavPadding.
-                // On a tablet held sideways they stand in a column on the left instead, beside the content.
-                var navAreaHeight by remember { mutableStateOf(0.dp) }
-                val density = LocalDensity.current
-                val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                val configuration = LocalConfiguration.current
-                val sideButtons = isTabletUi() && configuration.screenWidthDp > configuration.screenHeightDp
-                val bottomNavVisible by produceState(initialValue = true) {
-                    showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
-                }
-                val onClickNav: (eu.kanade.presentation.util.Tab) -> Unit = { tab ->
-                    if (tabNavigator.current::class == tab::class) {
-                        scope.launch { tab.onReselect(navigator) }
-                    } else {
-                        tabNavigator.current = tab
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background),
-                ) {
-                    if (sideButtons) {
-                        AnimatedVisibility(
-                            visible = bottomNavVisible,
-                            enter = expandHorizontally(),
-                            exit = shrinkHorizontally(),
-                        ) {
-                            HomeNavButtons(
-                                current = tabNavigator.current,
-                                animeBadge = if (showUpdatesCount) newAnimeUpdates else 0,
-                                mangaBadge = if (showUpdatesCount) newMangaUpdates else 0,
-                                onClick = onClickNav,
-                                vertical = true,
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .windowInsetsPadding(
-                                        WindowInsets.navigationBars
-                                            .union(WindowInsets.displayCutout)
-                                            .only(WindowInsetsSides.Start),
-                                    )
-                                    .padding(horizontal = 8.dp),
-                            )
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    ) {
-                        CompositionLocalProvider(
-                            LocalBottomNavPadding provides if (sideButtons) {
-                                navAreaHeight
-                            } else {
-                                (navAreaHeight - navBarInset).coerceAtLeast(0.dp)
-                            },
-                        ) {
-                            AnimatedContent(
-                                targetState = tabNavigator.current,
-                                transitionSpec = {
-                                    materialFadeThroughIn(
-                                        initialScale = 1f,
-                                        durationMillis = TAB_FADE_DURATION,
-                                    ) togetherWith
-                                        materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
-                                },
-                                label = "tabContent",
-                            ) {
-                                tabNavigator.saveableState(key = "currentTab", it) {
-                                    it.Content()
-                                }
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .onSizeChanged { navAreaHeight = with(density) { it.height.toDp() } },
-                        ) {
-                            val isConnected =
-                                castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
-                            AnimatedVisibility(
-                                visible = isConnected,
-                                enter = expandVertically(),
-                                exit = shrinkVertically(),
-                            ) {
-                                CastMiniController(
-                                    castManager = castManager,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                )
-                            }
-
-                            if (!sideButtons) {
-                                AnimatedVisibility(
-                                    visible = bottomNavVisible,
-                                    enter = expandVertically(),
-                                    exit = shrinkVertically(),
-                                ) {
-                                    HomeNavButtons(
-                                        current = tabNavigator.current,
-                                        animeBadge = if (showUpdatesCount) newAnimeUpdates else 0,
-                                        mangaBadge = if (showUpdatesCount) newMangaUpdates else 0,
-                                        onClick = onClickNav,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .navigationBarsPadding()
-                                            .padding(top = 4.dp, bottom = 8.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            val goToStartScreen = {
-                tabNavigator.current = effectiveStartTab
-            }
-            BackHandler(
-                enabled = tabNavigator.current != effectiveStartTab,
-                onBack = goToStartScreen,
+    @Serializable
+    data object Home : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            return TabOptions(
+                title = stringResource(MR.strings.label_home),
+                icon = rememberVectorPainter(Icons.Outlined.Home),
             )
-
-            LaunchedEffect(Unit) {
-                launch {
-                    librarySearchEvent.receiveAsFlow().collectLatest {
-                        goToStartScreen()
-                        when (effectiveStartTab) {
-                            AnimeLibraryTab -> AnimeLibraryTab.search(it)
-                            MangaLibraryTab -> MangaLibraryTab.search(it)
-                            else -> {}
-                        }
-                    }
-                }
-                launch {
-                    openTabEvent.receiveAsFlow().collectLatest {
-                        tabNavigator.current = when (it) {
-                            is Tab.Home -> HomeTab
-                            is Tab.AnimeLib -> AnimeLibraryTab
-                            is Tab.Library -> MangaLibraryTab
-                            is Tab.Updates -> if (it.anime) AnimeLibraryTab else MangaLibraryTab
-                            is Tab.History -> HomeTab
-                            is Tab.Browse -> if (it.anime) AnimeLibraryTab else MangaLibraryTab
-                            is Tab.More -> HomeTab
-                        }
-
-                        when (it) {
-                            is Tab.AnimeLib -> it.animeIdToOpen?.let { id -> navigator.push(AnimeScreen(id)) }
-                            is Tab.Library -> it.mangaIdToOpen?.let { id -> navigator.push(MangaScreen(id)) }
-                            is Tab.Updates -> navigator.push(if (it.anime) AnimeUpdatesScreen() else MangaUpdatesScreen())
-                            is Tab.History -> navigator.push(HistoriesTab)
-                            is Tab.Browse -> navigator.push(
-                                if (it.anime) {
-                                    AnimeBrowseScreen(toExtensions = it.toExtensions)
-                                } else {
-                                    MangaBrowseScreen(toExtensions = it.toExtensions)
-                                },
-                            )
-                            is Tab.More -> navigator.push(if (it.toDownloads) DownloadsTab else MoreTab)
-                            is Tab.Home -> {}
-                        }
-                    }
-                }
-            }
         }
     }
 
-    suspend fun search(query: String) {
-        librarySearchEvent.send(query)
+    @Serializable
+    data object AnimeLibrary : TopLevelRoute {
+        @OptIn(ExperimentalAnimationGraphicsApi::class)
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_animelibrary_leave)
+            return TabOptions(
+                title = stringResource(AYMR.strings.label_anime_library),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
     }
 
-    suspend fun openTab(tab: Tab) {
-        openTabEvent.send(tab)
+    @Serializable
+    data object MangaLibrary : TopLevelRoute {
+        @OptIn(ExperimentalAnimationGraphicsApi::class)
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_library_enter)
+            return TabOptions(
+                title = stringResource(AYMR.strings.label_manga_library),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
     }
 
-    suspend fun showBottomNav(show: Boolean) {
-        showBottomNavEvent.send(show)
+    @Serializable
+    data object Updates : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_updates_enter)
+            return TabOptions(
+                title = stringResource(MR.strings.label_recent_updates),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
     }
 
-    sealed interface Tab {
-        data object Home : Tab
-        data class AnimeLib(val animeIdToOpen: Long? = null) : Tab
-        data class Library(val mangaIdToOpen: Long? = null) : Tab
-        data class Updates(val anime: Boolean) : Tab
-        data object History : Tab
-        data class Browse(val toExtensions: Boolean = false, val anime: Boolean = false) : Tab
-        data class More(val toDownloads: Boolean) : Tab
+    @Serializable
+    data object History : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_history_enter)
+            return TabOptions(
+                title = stringResource(MR.strings.history),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
+    }
+
+    @Serializable
+    data object Browse : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_browse_enter)
+            return TabOptions(
+                title = stringResource(MR.strings.browse),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
+    }
+
+    @Serializable
+    data object More : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val enter = AnimatedImageVector.animatedVectorResource(R.drawable.anim_more_enter)
+            val exit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_more_exit)
+            return TabOptions(
+                title = stringResource(MR.strings.label_more),
+                icon = rememberAnimatedVectorPainter(enter, exit, isSelected),
+            )
+        }
     }
 }
+
+@Composable
+fun HomeScreen() {
+    val context = LocalContext.current
+    val appGraph = remember(context) { context.appGraph }
+    val uiPreferences = appGraph.uiPreferences
+    val navigator = LocalNavigator.current
+    val resultEventBus = LocalResultEventBus.current
+
+    val activity = context as? ComponentActivity
+    val preferences = appGraph.preferenceStore
+    val castManager = remember { CastManager(activity!!, preferences) }
+
+    LaunchedEffect(Unit) {
+        castManager.startDeviceDiscovery()
+        castManager.reconnect()
+    }
+
+    // AniTenshi: the bottom bar is always Home, Anime and Manga.
+    // Everything else opens from Home (More button) or from the libraries (+ and bell).
+    val startScreenPref by uiPreferences.startScreen.collectPreferenceAsState()
+    // New episodes / chapters of the library, shown on the Anime and Manga buttons
+    val libraryPreferences = remember { appGraph.libraryPreferences }
+    val showUpdatesCount by libraryPreferences.newShowUpdatesCount.collectPreferenceAsState()
+    val newAnimeUpdates by libraryPreferences.newAnimeUpdatesCount.collectPreferenceAsState()
+    val newMangaUpdates by libraryPreferences.newMangaUpdatesCount.collectPreferenceAsState()
+    val effectiveStartTab = remember(startScreenPref) { startScreenPref.tab }
+
+    // The start tab is the root: back from another tab comes back to it
+    val tabNavigator = rememberNavigator(effectiveStartTab)
+    var bottomNavVisible by remember { mutableStateOf(true) }
+
+    ResultEffect<ShowBottomNavEvent> {
+        bottomNavVisible = it.visible
+    }
+
+    val onClickNav: (TopLevelRoute) -> Unit = { tab ->
+        if (tabNavigator.current == tab) {
+            resultEventBus.sendResult(resultKey = tab.reselectEventKey, result = Unit)
+        } else {
+            tabNavigator.replaceAll(tab)
+        }
+    }
+
+    // AniTenshi: the three round buttons float over the content, with nothing behind them.
+    // The screens get the room they take through LocalBottomNavPadding.
+    // On a tablet held sideways they stand in a column on the left instead, beside the content.
+    var navAreaHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val configuration = LocalConfiguration.current
+    val sideButtons = isTabletUi() && configuration.screenWidthDp > configuration.screenHeightDp
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        if (sideButtons) {
+            AnimatedVisibility(
+                visible = bottomNavVisible,
+                enter = expandHorizontally(),
+                exit = shrinkHorizontally(),
+            ) {
+                HomeNavButtons(
+                    current = tabNavigator.current,
+                    animeBadge = if (showUpdatesCount) newAnimeUpdates else 0,
+                    mangaBadge = if (showUpdatesCount) newMangaUpdates else 0,
+                    onClick = onClickNav,
+                    vertical = true,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .windowInsetsPadding(
+                            WindowInsets.navigationBars
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Start),
+                        )
+                        .padding(horizontal = 8.dp),
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        ) {
+            CompositionLocalProvider(
+                LocalBottomNavPadding provides if (sideButtons) {
+                    navAreaHeight
+                } else {
+                    (navAreaHeight - navBarInset).coerceAtLeast(0.dp)
+                },
+            ) {
+                val tabStateHolder = rememberSaveableStateHolder()
+                NavigatorDisplay(
+                    navigator = tabNavigator,
+                    entryDecorators = listOf(
+                        remember(tabStateHolder) {
+                            NavEntryDecorator<NavKey> { entry ->
+                                tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                            }
+                        },
+                    ),
+                    transitionSpec = { spec },
+                    popTransitionSpec = { spec },
+                    predictivePopTransitionSpec = { spec },
+                    entryProvider = entryProvider {
+                        entry<TopLevelRoute.Home> {
+                            HomeTab()
+                        }
+                        entry<TopLevelRoute.AnimeLibrary> {
+                            AnimeLibraryTab()
+                        }
+                        entry<TopLevelRoute.MangaLibrary> {
+                            MangaLibraryTab()
+                        }
+                    },
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { navAreaHeight = with(density) { it.height.toDp() } },
+            ) {
+                val isConnected =
+                    castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
+                AnimatedVisibility(
+                    visible = isConnected,
+                    enter = expandVertically(),
+                    exit = shrinkVertically(),
+                ) {
+                    CastMiniController(
+                        castManager = castManager,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                }
+
+                if (!sideButtons) {
+                    AnimatedVisibility(
+                        visible = bottomNavVisible,
+                        enter = expandVertically(),
+                        exit = shrinkVertically(),
+                    ) {
+                        HomeNavButtons(
+                            current = tabNavigator.current,
+                            animeBadge = if (showUpdatesCount) newAnimeUpdates else 0,
+                            mangaBadge = if (showUpdatesCount) newMangaUpdates else 0,
+                            onClick = onClickNav,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(top = 4.dp, bottom = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // AniTenshi: Updates, History, Browse, More and the downloads open as screens of their own over the
+    // tab they belong to (the library of their kind, or Home)
+    ResultEffect<TabEvent> {
+        when (it) {
+            is TabEvent.Home -> tabNavigator.replaceAll(TopLevelRoute.Home)
+
+            is TabEvent.AnimeLibrary -> {
+                if (it.query != null) resultEventBus.sendResult(AnimeLibrarySearchEvent(it.query))
+                tabNavigator.replaceAll(TopLevelRoute.AnimeLibrary)
+                it.animeIdToOpen?.let { id -> navigator.push(AnimeRoute(id)) }
+            }
+
+            is TabEvent.MangaLibrary -> {
+                if (it.query != null) resultEventBus.sendResult(MangaLibrarySearchEvent(it.query))
+                tabNavigator.replaceAll(TopLevelRoute.MangaLibrary)
+                it.mangaIdToOpen?.let { id -> navigator.push(MangaRoute(id)) }
+            }
+
+            is TabEvent.Updates -> {
+                tabNavigator.replaceAll(if (it.anime) TopLevelRoute.AnimeLibrary else TopLevelRoute.MangaLibrary)
+                navigator.push(if (it.anime) AnimeUpdatesRoute else MangaUpdatesRoute)
+            }
+
+            TabEvent.History -> {
+                tabNavigator.replaceAll(TopLevelRoute.Home)
+                navigator.push(TopLevelRoute.History)
+            }
+
+            is TabEvent.Browse -> {
+                tabNavigator.replaceAll(if (it.anime) TopLevelRoute.AnimeLibrary else TopLevelRoute.MangaLibrary)
+                navigator.push(
+                    if (it.anime) {
+                        AnimeBrowseRoute(toExtensions = it.toExtensions)
+                    } else {
+                        MangaBrowseRoute(toExtensions = it.toExtensions)
+                    },
+                )
+            }
+
+            is TabEvent.More -> {
+                tabNavigator.replaceAll(TopLevelRoute.Home)
+                navigator.push(if (it.toDownloads) DownloadQueueRoute else TopLevelRoute.More)
+            }
+        }
+    }
+}
+
+sealed interface TabEvent {
+    data object Home : TabEvent
+    data class AnimeLibrary(val animeIdToOpen: Long? = null, val query: String? = null) : TabEvent
+    data class MangaLibrary(val mangaIdToOpen: Long? = null, val query: String? = null) : TabEvent
+
+    // AniTenshi: the updates of the anime library or of the manga one
+    data class Updates(val anime: Boolean = true) : TabEvent
+    data object History : TabEvent
+    data class Browse(val toExtensions: Boolean = false, val anime: Boolean = false) : TabEvent
+    data class More(val toDownloads: Boolean) : TabEvent
+}
+
+data class ShowBottomNavEvent(val visible: Boolean)
+
+data class TabOptions(
+    val title: String,
+    val icon: Painter,
+)
+
+private const val TAB_FADE_DURATION = 200
+
+private val spec = materialFadeThroughIn(
+    initialScale = 1f,
+    durationMillis = TAB_FADE_DURATION,
+) togetherWith materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)

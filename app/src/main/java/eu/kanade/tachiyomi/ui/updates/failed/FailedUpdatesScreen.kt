@@ -43,22 +43,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.navigation3.runtime.NavKey
+import mihon.core.navigation.AnimeBrowseRoute
+import mihon.core.navigation.AnimeMigrationConfigRoute
+import mihon.core.navigation.FailedUpdatesRoute
+import mihon.core.navigation.LocalNavigator
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.entries.components.ItemCover
-import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.library.FailedUpdate
 import eu.kanade.tachiyomi.data.library.FailedUpdateReason
 import eu.kanade.tachiyomi.data.library.FailedUpdates
-import eu.kanade.tachiyomi.ui.browse.AnimeBrowseScreen
-import eu.kanade.tachiyomi.ui.browse.MangaBrowseScreen
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
-import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import eu.kanade.tachiyomi.util.system.toast
 import mihon.app.di.appGraph
-import mihon.feature.migration.config.AnimeMigrationConfigScreen
-import mihon.feature.migration.config.MangaMigrationConfigScreen
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.MangaBrowseRoute
+import mihon.core.navigation.MangaMigrationConfigRoute
+import mihon.core.navigation.MangaRoute
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.entries.anime.model.asAnimeCover
@@ -84,12 +84,15 @@ private data class FailedEntry(
  * used to open a text file) and from the updates' list. Each title has its cover and opens its page; the reason is
  * said in plain words; one title, or the whole notification, can be silenced; "Retry" updates these titles alone.
  */
-class FailedUpdatesScreen : Screen() {
+@Composable
+fun FailedUpdatesScreen() = FailedUpdatesScreenContent.Content()
+
+private object FailedUpdatesScreenContent {
 
     @Composable
-    override fun Content() {
+    fun Content() {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
         val preferences = remember { context.appGraph.libraryPreferences }
 
         val animeJson by preferences.failedAnimeUpdates.collectAsState()
@@ -255,29 +258,29 @@ class FailedUpdatesScreen : Screen() {
         }
     }
 
-    private fun entryScreen(entry: FailedEntry): Screen {
-        return if (entry.isAnime) AnimeScreen(entry.update.id) else MangaScreen(entry.update.id)
+    private fun entryScreen(entry: FailedEntry): NavKey {
+        return if (entry.isAnime) AnimeRoute(entry.update.id) else MangaRoute(entry.update.id)
     }
 
     /** What can be done about a title, by its reason: a label and where it leads. Null when there is nothing. */
     @Composable
     private fun entryAction(entry: FailedEntry): Pair<String, () -> Unit>? {
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
         val update = entry.update
         return when (update.reason) {
             // The site is gone: the title can move to another source
             FailedUpdateReason.SITE_UNREACHABLE -> stringResource(TLMR.strings.anitenshi_failed_updates_migrate) to {
                 navigator.push(
-                    if (entry.isAnime) AnimeMigrationConfigScreen(update.id) else MangaMigrationConfigScreen(update.id),
+                    if (entry.isAnime) AnimeMigrationConfigRoute(update.id) else MangaMigrationConfigRoute(update.id),
                 )
             }
             FailedUpdateReason.EXTENSION_MISSING -> stringResource(TLMR.strings.anitenshi_extension_search) to {
                 val search = update.sourceName.ifBlank { update.sourceId.toString() }
                 navigator.push(
                     if (entry.isAnime) {
-                        AnimeBrowseScreen(extensionSearch = search)
+                        AnimeBrowseRoute(extensionSearch = search)
                     } else {
-                        MangaBrowseScreen(extensionSearch = search)
+                        MangaBrowseRoute(extensionSearch = search)
                     },
                 )
             }
@@ -495,7 +498,7 @@ private fun BottomBar(
 @Composable
 fun FailedUpdatesRow(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
     val preferences = remember { context.appGraph.libraryPreferences }
     val notify by preferences.notifyFailedUpdates.collectAsState()
     val count = rememberFailedUpdatesCount()
@@ -507,7 +510,7 @@ fun FailedUpdatesRow(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clickable { navigator.push(FailedUpdatesScreen()) },
+            .clickable { navigator.push(FailedUpdatesRoute) },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

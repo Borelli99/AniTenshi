@@ -172,6 +172,7 @@ class AnimeViewModel(
     @Assisted private val isFromSource: Boolean,
     private val basePreferences: BasePreferences,
     private val downloadPreferences: DownloadPreferences,
+    // AniTenshi: also to find and install the extension of a title that came without it
     private val extensionManager: AnimeExtensionManager,
     private val libraryPreferences: LibraryPreferences,
     private val trackPreferences: TrackPreferences,
@@ -227,8 +228,6 @@ class AnimeViewModel(
     // AniTenshi: AniList entry found by title, and automatic AniList / MyAnimeList links
     private val findAnilistAnime: FindAnilistAnime,
     private val autoLinkAnimeTrackers: AutoLinkAnimeTrackers,
-    // AniTenshi: to find and install the extension of a title that came without it
-    private val extensionManager: AnimeExtensionManager,
 ) : ViewModel() {
 
     val state: StateFlow<State>

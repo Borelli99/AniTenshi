@@ -1,9 +1,14 @@
 package eu.kanade.tachiyomi.ui.category.anime
 
 import androidx.compose.runtime.Immutable
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
@@ -20,7 +25,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import mihon.app.di.AppGraph
 import tachiyomi.domain.category.anime.interactor.CreateAnimeCategoryWithName
 import tachiyomi.domain.category.anime.interactor.DeleteAnimeCategory
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
@@ -35,6 +39,9 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import kotlin.time.Duration.Companion.seconds
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class AnimeCategoryScreenModel(
     private val getAllCategories: GetAnimeCategories,
     private val getVisibleCategories: GetVisibleAnimeCategories,
@@ -46,18 +53,7 @@ class AnimeCategoryScreenModel(
     private val libraryPreferences: LibraryPreferences,
     // AniTenshi: how many titles each category has
     private val getLibraryAnime: GetLibraryAnime,
-) : ScreenModel {
-    constructor(appGraph: AppGraph) : this(
-        getAllCategories = appGraph.getAnimeCategories,
-        getVisibleCategories = appGraph.getVisibleAnimeCategories,
-        createCategoryWithName = appGraph.createAnimeCategoryWithName,
-        hideCategory = appGraph.hideAnimeCategory,
-        deleteCategory = appGraph.deleteAnimeCategory,
-        reorderCategory = appGraph.reorderAnimeCategory,
-        renameCategory = appGraph.renameAnimeCategory,
-        libraryPreferences = appGraph.libraryPreferences,
-        getLibraryAnime = appGraph.getLibraryAnime,
-    )
+) : ViewModel() {
 
     private val _events: Channel<AnimeCategoryEvent> = Channel()
     val events = _events.receiveAsFlow()
@@ -88,10 +84,10 @@ class AnimeCategoryScreenModel(
             titleCounts = titleCounts,
         )
     }
-        .stateIn(screenModelScope, SharingStarted.WhileSubscribed(5.seconds), AnimeCategoryScreenState.Loading)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), AnimeCategoryScreenState.Loading)
 
     fun createCategory(name: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (createCategoryWithName.await(name)) {
                 is CreateAnimeCategoryWithName.Result.InternalError -> _events.send(
                     AnimeCategoryEvent.InternalError,
@@ -103,7 +99,7 @@ class AnimeCategoryScreenModel(
     }
 
     fun hideCategory(category: Category) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (hideCategory.await(category)) {
                 is HideAnimeCategory.Result.InternalError -> _events.send(
                     AnimeCategoryEvent.InternalError,
@@ -115,7 +111,7 @@ class AnimeCategoryScreenModel(
     }
 
     fun deleteCategory(categoryId: Long) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (deleteCategory.await(categoryId = categoryId)) {
                 is DeleteAnimeCategory.Result.InternalError -> _events.send(
                     AnimeCategoryEvent.InternalError,
@@ -127,7 +123,7 @@ class AnimeCategoryScreenModel(
     }
 
     fun changeOrder(category: Category, newIndex: Int) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (reorderCategory.await(category, newIndex)) {
                 is ReorderAnimeCategory.Result.InternalError -> _events.send(
                     AnimeCategoryEvent.InternalError,
@@ -139,7 +135,7 @@ class AnimeCategoryScreenModel(
     }
 
     fun renameCategory(category: Category, name: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (renameCategory.await(category, name)) {
                 is RenameAnimeCategory.Result.InternalError -> _events.send(
                     AnimeCategoryEvent.InternalError,

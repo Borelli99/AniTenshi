@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import eu.kanade.core.util.ifAnimeSourcesLoaded
-import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.animesource.sourcePreferences
@@ -30,43 +29,40 @@ import tachiyomi.presentation.core.screens.LoadingScreen
  * @param animeId the anime the screen was opened from, whose cached videos are the only ones
  * cleared here; null clears those of the whole source.
  */
-class AnimeSourcePreferencesScreen(val sourceId: Long, val animeId: Long? = null) : Screen() {
+@Composable
+fun AnimeSourcePreferencesScreen(sourceId: Long, animeId: Long? = null) {
+    if (!ifAnimeSourcesLoaded()) {
+        LoadingScreen()
+        return
+    }
 
-    @Composable
-    override fun Content() {
-        if (!ifAnimeSourcesLoaded()) {
-            LoadingScreen()
-            return
+    val scope = rememberCoroutineScope()
+    var showHosterPriority by remember { mutableStateOf(false) }
+    if (showHosterPriority) {
+        SourceHosterPriorityDialog(sourceId, onDismissRequest = { showHosterPriority = false })
+    }
+
+    ExtensionSourcePreferencesContent(sourceId) { context ->
+        val source = context.appGraph.animeSourceManager.getOrStub(sourceId)
+        val configurable = source as? ConfigurableAnimeSource
+        val preferences = configurable?.let {
+            withContext(Dispatchers.IO) { it.sourcePreferences().apply { all } }
         }
-
-        val scope = rememberCoroutineScope()
-        var showHosterPriority by remember { mutableStateOf(false) }
-        if (showHosterPriority) {
-            SourceHosterPriorityDialog(sourceId, onDismissRequest = { showHosterPriority = false })
-        }
-
-        ExtensionSourcePreferencesContent(sourceId) { context ->
-            val source = context.appGraph.animeSourceManager.getOrStub(sourceId)
-            val configurable = source as? ConfigurableAnimeSource
-            val preferences = configurable?.let {
-                withContext(Dispatchers.IO) { it.sourcePreferences().apply { all } }
-            }
-            val linkCacheBytes = withIOContext { HosterCache.shared(context).sizeBytes(sourceId) }
-            val videoCacheBytes = withIOContext { videoCacheSizeBytes(context, sourceId, animeId) }
-            ExtensionPreferencesSource(source.toString(), preferences) { screen ->
-                configurable?.setupPreferenceScreen(screen)
-                if (source is AnimeHttpSource) {
-                    screen.addHosterCachePreferences(
-                        sourceId = sourceId,
-                        isForAnime = animeId != null,
-                        linkCacheBytes = linkCacheBytes,
-                        videoCacheBytes = videoCacheBytes,
-                        onHosterPriorityClick = { showHosterPriority = true },
-                        onClearVideoCache = { onCleared ->
-                            scope.launchIO { clearVideoCache(context, sourceId, animeId, onCleared) }
-                        },
-                    )
-                }
+        val linkCacheBytes = withIOContext { HosterCache.shared(context).sizeBytes(sourceId) }
+        val videoCacheBytes = withIOContext { videoCacheSizeBytes(context, sourceId, animeId) }
+        ExtensionPreferencesSource(source.toString(), preferences) { screen ->
+            configurable?.setupPreferenceScreen(screen)
+            if (source is AnimeHttpSource) {
+                screen.addHosterCachePreferences(
+                    sourceId = sourceId,
+                    isForAnime = animeId != null,
+                    linkCacheBytes = linkCacheBytes,
+                    videoCacheBytes = videoCacheBytes,
+                    onHosterPriorityClick = { showHosterPriority = true },
+                    onClearVideoCache = { onCleared ->
+                        scope.launchIO { clearVideoCache(context, sourceId, animeId, onCleared) }
+                    },
+                )
             }
         }
     }

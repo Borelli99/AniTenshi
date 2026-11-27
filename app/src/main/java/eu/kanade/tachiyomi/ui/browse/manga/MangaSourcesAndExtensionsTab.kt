@@ -13,33 +13,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.more.settings.screen.SettingsBrowseScreen
+import eu.kanade.presentation.more.settings.screen.openSettings
+import mihon.core.navigation.BrowseMangaSourceRoute
+import mihon.core.navigation.ExtensionStoresRoute
+import mihon.core.navigation.GlobalMangaSearchRoute
+import mihon.core.navigation.LocalNavigator
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.manga.MangaSourceOptionsSheet
 import eu.kanade.presentation.browse.manga.MangaSourcesAndExtensionsScreen
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.components.settingsOverflowAction
-import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.extension.manga.model.MangaExtension
-import eu.kanade.tachiyomi.ui.browse.manga.extension.MangaExtensionFilterScreen
 import eu.kanade.tachiyomi.ui.browse.manga.extension.MangaExtensionsViewModel
-import eu.kanade.tachiyomi.ui.browse.manga.extension.details.MangaExtensionDetailsScreen
-import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesFilterScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesViewModel
-import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceViewModel.Listing
-import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
-import eu.kanade.tachiyomi.ui.setting.SettingsScreen
-import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.MangaExtensionDetailsRoute
+import mihon.core.navigation.MangaExtensionFilterRoute
+import mihon.core.navigation.MangaSourcesFilterRoute
+import mihon.core.navigation.WebViewRoute
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -50,10 +50,11 @@ import eu.kanade.presentation.browse.manga.PrivateMangaExtensionUninstallDialog
  * The search bar filters both; the badge counts the extensions waiting for an update.
  */
 @Composable
-fun Screen.mangaSourcesAndExtensionsTab(
+fun mangaSourcesAndExtensionsTab(
     extensionsViewModel: MangaExtensionsViewModel,
 ): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
+    val isTabletUi = isTabletUi()
     val context = LocalContext.current
     val sourcesViewModel = metroViewModel<MangaSourcesViewModel>()
     val sourcesState by sourcesViewModel.state.collectAsStateWithLifecycle()
@@ -71,25 +72,25 @@ fun Screen.mangaSourcesAndExtensionsTab(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
                 icon = Icons.Outlined.TravelExplore,
-                onClick = { navigator.push(GlobalMangaSearchScreen()) },
+                onClick = { navigator.push(GlobalMangaSearchRoute()) },
             ),
             AppBar.Action(
                 title = stringResource(MR.strings.action_filter),
                 icon = Icons.Outlined.FilterList,
-                onClick = { navigator.push(MangaSourcesFilterScreen()) },
+                onClick = { navigator.push(MangaSourcesFilterRoute) },
             ),
             AppBar.OverflowAction(
                 title = stringResource(TLMR.strings.anitenshi_extension_languages),
-                onClick = { navigator.push(MangaExtensionFilterScreen()) },
+                onClick = { navigator.push(MangaExtensionFilterRoute) },
             ),
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.extensionStores),
-                onClick = { navigator.push(ExtensionStoresScreen(isManga = true)) },
+                onClick = { navigator.push(ExtensionStoresRoute(isManga = true)) },
             ),
             // AniTenshi: last item of the ⋮ menu
             settingsOverflowAction(
                 title = stringResource(TLMR.strings.anitenshi_settings_browse),
-                onClick = { navigator.push(SettingsScreen(SettingsScreen.Destination.Browse)) },
+                onClick = { navigator.openSettings(SettingsBrowseScreen, isTabletUi) },
             ),
         ),
         content = { contentPadding, snackbarHostState ->
@@ -104,10 +105,10 @@ fun Screen.mangaSourcesAndExtensionsTab(
                 extensionsState = extensionsState,
                 contentPadding = contentPadding,
                 repoCount = repoCount,
-                onClickRepos = { navigator.push(ExtensionStoresScreen(isManga = true)) },
-                onAddRepo = { navigator.push(ExtensionStoresScreen(isManga = true, openCreate = true)) },
+                onClickRepos = { navigator.push(ExtensionStoresRoute(isManga = true)) },
+                onAddRepo = { navigator.push(ExtensionStoresRoute(isManga = true, openCreate = true)) },
                 onClickSource = { source, listing ->
-                    navigator.push(BrowseMangaSourceScreen(source.id, listing.query))
+                    navigator.push(BrowseMangaSourceRoute(source.id, listing.query))
                 },
                 onClickPin = sourcesViewModel::togglePin,
                 onLongClickSource = sourcesViewModel::showSourceDialog,
@@ -128,7 +129,7 @@ fun Screen.mangaSourcesAndExtensionsTab(
                 onOpenWebView = { extension ->
                     extension.sources.getOrNull(0)?.let {
                         navigator.push(
-                            WebViewScreen(
+                            WebViewRoute(
                                 url = it.baseUrl,
                                 initialTitle = it.name,
                                 sourceId = it.id,
@@ -140,7 +141,7 @@ fun Screen.mangaSourcesAndExtensionsTab(
                 onUninstallExtension = { extensionsViewModel.uninstallExtension(it) },
                 onUpdateExtension = extensionsViewModel::updateExtension,
                 onTrustExtension = { extensionsViewModel.trustExtension(it) },
-                onOpenExtension = { navigator.push(MangaExtensionDetailsScreen(it.pkgName)) },
+                onOpenExtension = { navigator.push(MangaExtensionDetailsRoute(it.pkgName)) },
                 onClickUpdateAll = extensionsViewModel::updateAllExtensions,
                 onRefresh = extensionsViewModel::findAvailableExtensions,
             )
@@ -151,11 +152,11 @@ fun Screen.mangaSourcesAndExtensionsTab(
                     source = source,
                     onClickBrowse = {
                         sourcesViewModel.closeDialog()
-                        navigator.push(BrowseMangaSourceScreen(source.id, Listing.Popular.query))
+                        navigator.push(BrowseMangaSourceRoute(source.id, Listing.Popular.query))
                     },
                     onClickLatest = {
                         sourcesViewModel.closeDialog()
-                        navigator.push(BrowseMangaSourceScreen(source.id, Listing.Latest.query))
+                        navigator.push(BrowseMangaSourceRoute(source.id, Listing.Latest.query))
                     },
                     onClickPin = {
                         sourcesViewModel.togglePin(source)

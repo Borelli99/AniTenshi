@@ -9,19 +9,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.browse.manga.MangaExtensionScreen
 import eu.kanade.presentation.browse.manga.PrivateMangaExtensionUninstallDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
-import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.extension.manga.model.MangaExtension
-import eu.kanade.tachiyomi.ui.browse.manga.extension.details.MangaExtensionDetailsScreen
-import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.coroutines.flow.map
 import mihon.app.di.appGraph
+import mihon.core.navigation.ExtensionStoresRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaExtensionDetailsRoute
+import mihon.core.navigation.MangaExtensionFilterRoute
+import mihon.core.navigation.WebViewRoute
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -30,10 +30,11 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun mangaExtensionsTab(
     extensionsViewModel: MangaExtensionsViewModel,
 ): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
     val context = LocalContext.current
 
     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
+    // AniTenshi: how many repos there are, for the repos row at the top of the list
     val repoCount: Int? by remember {
         context.appGraph.getMangaExtensionStoreCountAsFlow.subscribe().map { it.toInt() }
     }.collectAsState(initial = null)
@@ -46,7 +47,7 @@ fun mangaExtensionsTab(
         actions = listOf(
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.action_filter),
-                onClick = { navigator.push(MangaExtensionFilterScreen()) },
+                onClick = { navigator.push(MangaExtensionFilterRoute) },
             ),
         ),
         content = { contentPadding, _ ->
@@ -60,6 +61,9 @@ fun mangaExtensionsTab(
                 state = state,
                 contentPadding = contentPadding,
                 searchQuery = state.searchQuery,
+                repoCount = repoCount,
+                onClickRepos = { navigator.push(ExtensionStoresRoute(isManga = true, openCreate = repoCount == 0)) },
+                onAddRepo = { navigator.push(ExtensionStoresRoute(isManga = true, openCreate = true)) },
                 onLongClickItem = { extension ->
                     when (extension) {
                         is MangaExtension.Available -> extensionsViewModel.installExtension(extension)
@@ -78,7 +82,7 @@ fun mangaExtensionsTab(
                 onOpenWebView = { extension ->
                     extension.sources.getOrNull(0)?.let {
                         navigator.push(
-                            WebViewScreen(
+                            WebViewRoute(
                                 url = it.baseUrl,
                                 initialTitle = it.name,
                                 sourceId = it.id,
@@ -87,14 +91,11 @@ fun mangaExtensionsTab(
                     }
                 },
                 onInstallExtension = extensionsViewModel::installExtension,
-                onOpenExtension = { navigator.push(MangaExtensionDetailsScreen(it.pkgName)) },
+                onOpenExtension = { navigator.push(MangaExtensionDetailsRoute(it.pkgName)) },
                 onTrustExtension = { extensionsViewModel.trustExtension(it) },
                 onUninstallExtension = { extensionsViewModel.uninstallExtension(it) },
                 onUpdateExtension = extensionsViewModel::updateExtension,
                 onRefresh = extensionsViewModel::findAvailableExtensions,
-                repoCount = repoCount,
-                onClickRepos = { navigator.push(ExtensionStoresScreen(isManga = true, openCreate = repoCount == 0)) },
-                onAddRepo = { navigator.push(ExtensionStoresScreen(isManga = true, openCreate = true)) },
             )
 
             privateExtensionToUninstall?.let { extension ->

@@ -7,31 +7,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import mihon.core.navigation.AnimeSourcesFilterRoute
+import mihon.core.navigation.BrowseAnimeSourceRoute
+import mihon.core.navigation.GlobalAnimeSearchRoute
+import mihon.core.navigation.LocalNavigator
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.anime.AnimeSourceOptionsSheet
 import eu.kanade.presentation.browse.anime.AnimeSourcesScreen
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
-import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceScreen
 import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceViewModel
-import eu.kanade.tachiyomi.ui.browse.anime.source.feed.SourceFeedScreen
-import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearchScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import mihon.core.navigation.SourceFeedRoute
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-fun Screen.animeSourcesTab(
+fun animeSourcesTab(
     onGoToExtensions: (() -> Unit)? = null,
 ): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
     val viewModel = metroViewModel<AnimeSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -41,12 +40,12 @@ fun Screen.animeSourcesTab(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
                 icon = Icons.Outlined.TravelExplore,
-                onClick = { navigator.push(GlobalAnimeSearchScreen()) },
+                onClick = { navigator.push(GlobalAnimeSearchRoute()) },
             ),
             AppBar.Action(
                 title = stringResource(MR.strings.action_filter),
                 icon = Icons.Outlined.FilterList,
-                onClick = { navigator.push(AnimeSourcesFilterScreen()) },
+                onClick = { navigator.push(AnimeSourcesFilterRoute) },
             ),
         ),
         content = { contentPadding, snackbarHostState ->
@@ -55,9 +54,9 @@ fun Screen.animeSourcesTab(
                 // SY -->
                 val screen = when {
                     listing == BrowseAnimeSourceViewModel.Listing.Popular &&
-                        viewModel.useNewSourceNavigation -> SourceFeedScreen(source.id)
+                        viewModel.useNewSourceNavigation -> SourceFeedRoute(source.id)
 
-                    else -> BrowseAnimeSourceScreen(source.id, listing.query)
+                    else -> BrowseAnimeSourceRoute(source.id, listing.query)
                 }
                 navigator.push(screen)
                 // SY <--

@@ -14,32 +14,30 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.navigation3.runtime.result.LocalResultEventBus
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.NavigatorAdaptiveSheet
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.components.settingsOverflowAction
-import eu.kanade.presentation.entries.anime.EpisodeOptionsDialogScreen
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
+import eu.kanade.presentation.more.settings.screen.SettingsLibraryScreen
+import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.anime.AnimeUpdateScreen
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
-import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
-import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
-import eu.kanade.tachiyomi.ui.setting.SettingsScreen
-import eu.kanade.tachiyomi.ui.updates.failed.FailedUpdatesScreen
-import eu.kanade.tachiyomi.ui.updates.failed.rememberFailedUpdatesCount
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
+import eu.kanade.tachiyomi.ui.updates.failed.rememberFailedUpdatesCount
 import mihon.app.di.appGraph
-import mihon.feature.upcoming.anime.UpcomingAnimeScreen
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.EpisodeOptionsDialogRoute
+import mihon.core.navigation.FailedUpdatesRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.UpcomingAnimeRoute
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
@@ -48,24 +46,21 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-fun Screen.animeUpdatesTab(
+fun animeUpdatesTab(
     context: Context,
     fromMore: Boolean,
 ): TabContent {
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
+    val resultEventBus = LocalResultEventBus.current
+    val isTabletUi = isTabletUi()
     val automaticUpdatesKey = stringResource(MR.strings.pref_library_update_interval)
+    val failedUpdatesCount = rememberFailedUpdatesCount()
     val viewModel = metroViewModel<AnimeUpdatesViewModel>()
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val navigateUp: (() -> Unit)? = if (fromMore) {
-        {
-            if (navigator.lastItem == HomeScreen) {
-                scope.launch { HomeScreen.openTab(HomeScreen.Tab.AnimeLib()) }
-            } else {
-                navigator.pop()
-            }
-        }
+        { navigator.pop() }
     } else {
         null
     }
@@ -77,8 +72,6 @@ fun Screen.animeUpdatesTab(
         MainActivity.startPlayerActivity(context, update.animeId, update.episodeId, extPlayer, update.sourceId)
     }
 
-    val failedUpdatesCount = rememberFailedUpdatesCount()
-
     return TabContent(
         titleRes = AYMR.strings.label_anime_updates,
         searchEnabled = false,
@@ -87,7 +80,7 @@ fun Screen.animeUpdatesTab(
                 state = state,
                 snackbarHostState = viewModel.snackbarHostState,
                 lastUpdated = viewModel.lastUpdated,
-                onClickCover = { item -> navigator.push(AnimeScreen(item.update.animeId)) },
+                onClickCover = { item -> navigator.push(AnimeRoute(item.update.animeId)) },
                 onSelectAll = viewModel::toggleAllSelection,
                 onInvertSelection = viewModel::invertSelection,
                 onUpdateLibrary = viewModel::updateLibrary,
@@ -115,17 +108,18 @@ fun Screen.animeUpdatesTab(
                 }
 
                 is AnimeUpdatesViewModel.Dialog.ShowQualities -> {
-                    EpisodeOptionsDialogScreen.onDismissDialog = onDismissDialog
-                    NavigatorAdaptiveSheet(
-                        screen = EpisodeOptionsDialogScreen(
-                            useExternalDownloader = viewModel.useExternalDownloader,
-                            episodeTitle = dialog.episodeTitle,
-                            episodeId = dialog.episodeId,
-                            animeId = dialog.animeId,
-                            sourceId = dialog.sourceId,
-                        ),
-                        onDismissRequest = onDismissDialog,
-                    )
+                    LaunchedEffect(dialog) {
+                        onDismissDialog()
+                        navigator.push(
+                            EpisodeOptionsDialogRoute(
+                                useExternalDownloader = viewModel.useExternalDownloader,
+                                episodeTitle = dialog.episodeTitle,
+                                episodeId = dialog.episodeId,
+                                animeId = dialog.animeId,
+                                sourceId = dialog.sourceId,
+                            ),
+                        )
+                    }
                 }
 
                 null -> {}
@@ -156,7 +150,7 @@ fun Screen.animeUpdatesTab(
             }
 
             LaunchedEffect(state.selectionMode) {
-                HomeScreen.showBottomNav(!state.selectionMode)
+                resultEventBus.sendResult(result = ShowBottomNavEvent(!state.selectionMode))
             }
 
             LaunchedEffect(state.isLoading) {
@@ -188,16 +182,6 @@ fun Screen.animeUpdatesTab(
             )
         } else {
             listOfNotNull(
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_view_upcoming),
-                    icon = Icons.Outlined.CalendarMonth,
-                    onClick = { navigator.push(UpcomingAnimeScreen()) },
-                ),
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_update_library),
-                    icon = Icons.Outlined.Refresh,
-                    onClick = { viewModel.updateLibrary() },
-                ),
                 // AniTenshi: only while titles failed to update, with how many (the same count as the notification)
                 if (failedUpdatesCount > 0) {
                     AppBar.OverflowAction(
@@ -205,7 +189,7 @@ fun Screen.animeUpdatesTab(
                         icon = Icons.Outlined.ErrorOutline,
                         iconTint = MaterialTheme.colorScheme.error,
                         badge = failedUpdatesCount,
-                        onClick = { navigator.push(FailedUpdatesScreen()) },
+                        onClick = { navigator.push(FailedUpdatesRoute) },
                     )
                 } else {
                     null
@@ -215,8 +199,18 @@ fun Screen.animeUpdatesTab(
                     title = stringResource(TLMR.strings.anitenshi_settings_updates),
                     onClick = {
                         SearchableSettings.highlightKey = automaticUpdatesKey
-                        navigator.push(SettingsScreen(SettingsScreen.Destination.Library))
+                        navigator.openSettings(SettingsLibraryScreen, isTabletUi)
                     },
+                ),
+                AppBar.Action(
+                    title = stringResource(MR.strings.action_view_upcoming),
+                    icon = Icons.Outlined.CalendarMonth,
+                    onClick = { navigator.push(UpcomingAnimeRoute) },
+                ),
+                AppBar.Action(
+                    title = stringResource(MR.strings.action_update_library),
+                    icon = Icons.Outlined.Refresh,
+                    onClick = { viewModel.updateLibrary() },
                 ),
             )
         },

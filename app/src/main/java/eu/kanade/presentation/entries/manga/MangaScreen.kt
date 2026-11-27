@@ -49,8 +49,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastMap
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.anime.RelatedAnimeTitle
@@ -78,13 +76,14 @@ import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.manga.getNameForMangaInfo
-import eu.kanade.tachiyomi.ui.browse.manga.extension.details.MangaSourcePreferencesScreen
 import eu.kanade.tachiyomi.ui.entries.manga.ChapterList
 import eu.kanade.tachiyomi.ui.entries.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlin.time.Instant
 import mihon.app.di.appGraph
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaSourcePreferencesRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.domain.entries.manga.model.Manga
@@ -174,9 +173,9 @@ fun MangaScreen(
         }
     }
 
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
     val onSettingsClicked: (() -> Unit)? = {
-        navigator.push(MangaSourcePreferencesScreen(state.source.id))
+        navigator.push(MangaSourcePreferencesRoute(state.source.id))
     }.takeIf { state.source is ConfigurableSource }
 
     if (!isTabletUi) {
@@ -1126,8 +1125,8 @@ private class ResumeInfo(val title: String, val detail: String?, val progress: F
 /** The next chapter to read as a [ResumeInfo], or null when everything is read. */
 @Composable
 private fun rememberResumeInfo(state: MangaViewModel.State.Success): ResumeInfo? {
-    val next = remember(state.chapters, state.manga) {
-        state.chapters.getNextUnread(state.manga)
+    val next = remember(state.chapters, state.manga, state.downloadedOnly) {
+        state.chapters.getNextUnread(state.manga, state.downloadedOnly)
     } ?: return null
     val started = next.lastPageRead > 0L || state.chapters.fastAny { it.chapter.read }
     val title = if (next.chapterNumber >= 0) {

@@ -1,9 +1,14 @@
 package eu.kanade.tachiyomi.ui.category.manga
 
 import androidx.compose.runtime.Immutable
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
@@ -20,7 +25,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import mihon.app.di.AppGraph
 import tachiyomi.domain.category.manga.interactor.CreateMangaCategoryWithName
 import tachiyomi.domain.category.manga.interactor.DeleteMangaCategory
 import tachiyomi.domain.category.manga.interactor.GetMangaCategories
@@ -35,6 +39,9 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import kotlin.time.Duration.Companion.seconds
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class MangaCategoryScreenModel(
     private val getAllCategories: GetMangaCategories,
     private val getVisibleCategories: GetVisibleMangaCategories,
@@ -46,18 +53,7 @@ class MangaCategoryScreenModel(
     private val libraryPreferences: LibraryPreferences,
     // AniTenshi: how many titles each category has
     private val getLibraryManga: GetLibraryManga,
-) : ScreenModel {
-    constructor(appGraph: AppGraph) : this(
-        getAllCategories = appGraph.getMangaCategories,
-        getVisibleCategories = appGraph.getVisibleMangaCategories,
-        createCategoryWithName = appGraph.createMangaCategoryWithName,
-        hideCategory = appGraph.hideMangaCategory,
-        deleteCategory = appGraph.deleteMangaCategory,
-        reorderCategory = appGraph.reorderMangaCategory,
-        renameCategory = appGraph.renameMangaCategory,
-        libraryPreferences = appGraph.libraryPreferences,
-        getLibraryManga = appGraph.getLibraryManga,
-    )
+) : ViewModel() {
 
     private val _events: Channel<MangaCategoryEvent> = Channel()
     val events = _events.receiveAsFlow()
@@ -88,10 +84,10 @@ class MangaCategoryScreenModel(
             titleCounts = titleCounts,
         )
     }
-        .stateIn(screenModelScope, SharingStarted.WhileSubscribed(5.seconds), MangaCategoryScreenState.Loading)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), MangaCategoryScreenState.Loading)
 
     fun createCategory(name: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (createCategoryWithName.await(name)) {
                 is CreateMangaCategoryWithName.Result.InternalError -> _events.send(
                     MangaCategoryEvent.InternalError,
@@ -103,7 +99,7 @@ class MangaCategoryScreenModel(
     }
 
     fun hideCategory(category: Category) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (hideCategory.await(category)) {
                 is HideMangaCategory.Result.InternalError -> _events.send(
                     MangaCategoryEvent.InternalError,
@@ -115,7 +111,7 @@ class MangaCategoryScreenModel(
     }
 
     fun deleteCategory(categoryId: Long) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (deleteCategory.await(categoryId = categoryId)) {
                 is DeleteMangaCategory.Result.InternalError -> _events.send(
                     MangaCategoryEvent.InternalError,
@@ -127,7 +123,7 @@ class MangaCategoryScreenModel(
     }
 
     fun changeOrder(category: Category, newIndex: Int) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (reorderCategory.await(category, newIndex)) {
                 is ReorderMangaCategory.Result.InternalError -> _events.send(
                     MangaCategoryEvent.InternalError,
@@ -139,7 +135,7 @@ class MangaCategoryScreenModel(
     }
 
     fun renameCategory(category: Category, name: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             when (renameCategory.await(category, name)) {
                 is RenameMangaCategory.Result.InternalError -> _events.send(
                     MangaCategoryEvent.InternalError,

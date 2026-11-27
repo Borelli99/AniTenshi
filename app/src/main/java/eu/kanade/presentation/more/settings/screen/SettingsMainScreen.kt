@@ -25,22 +25,24 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.navigation3.runtime.NavKey
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.CardEntry
 import eu.kanade.presentation.components.CardEntryArrow
 import eu.kanade.presentation.components.CardGroup
 import eu.kanade.presentation.components.CardSearchBar
-import eu.kanade.presentation.more.settings.screen.about.AboutScreen
-import eu.kanade.presentation.util.LocalBackPress
-import eu.kanade.presentation.util.Screen
+import eu.kanade.presentation.more.settings.screen.about.getVersionName
+import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsMainScreen
+import eu.kanade.presentation.more.settings.screen.player.openPlayerSettings
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
-import eu.kanade.tachiyomi.ui.setting.PlayerSettingsScreen
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.AboutRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.Navigator
+import mihon.core.navigation.SettingsSearchRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ChromeReaderMode
 import mihon.icons.materialsymbols.rounded.Code
@@ -52,6 +54,7 @@ import mihon.icons.materialsymbols.rounded.Palette
 import mihon.icons.materialsymbols.rounded.Security
 import mihon.icons.materialsymbols.rounded.Storage
 import mihon.icons.materialsymbols.rounded.Sync
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -60,13 +63,9 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
-import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
-object SettingsMainScreen : Screen() {
-    @Composable
-    override fun Content() {
-        Content(twoPane = false)
-    }
+@Serializable
+data object SettingsMainScreen : NavKey {
 
     @Composable
     private fun getPalerSurface(): Color {
@@ -91,9 +90,9 @@ object SettingsMainScreen : Screen() {
      * or a few words on what is inside.
      */
     @Composable
-    fun Content(twoPane: Boolean) {
-        val navigator = LocalNavigator.currentOrThrow
-        val backPress = LocalBackPress.currentOrThrow
+    fun Content() {
+        val navigator = LocalNavigator.current
+        val twoPane = isTabletUi()
         val containerColor = if (twoPane) getPalerSurface() else MaterialTheme.colorScheme.surface
         val state = rememberLazyListState()
 
@@ -105,11 +104,14 @@ object SettingsMainScreen : Screen() {
                     AppBar(
                         title = stringResource(MR.strings.label_settings),
                         backgroundColor = containerColor,
-                        navigateUp = backPress::invoke,
+                        navigateUp = {
+                            navigator.popTo { it == SettingsMainScreen }
+                            navigator.pop()
+                        },
                     )
                     CardSearchBar(
                         text = stringResource(TLMR.strings.anitenshi_settings_search),
-                        onClick = { navigator.navigate(SettingsSearchScreen(), twoPane) },
+                        onClick = { navigator.navigate(SettingsSearchRoute(), twoPane) },
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                     )
                     HorizontalDivider(
@@ -124,11 +126,15 @@ object SettingsMainScreen : Screen() {
             containerColor = containerColor,
             content = { contentPadding ->
                 // On tablets the page shown on the right is marked on this list
-                val openScreen = if (twoPane) navigator.items.first()::class else null
+                val openScreen = if (twoPane) {
+                    navigator.routes.takeLastWhile { it != SettingsMainScreen }.firstOrNull()
+                } else {
+                    null
+                }
                 if (twoPane) {
                     LaunchedEffect(Unit) {
                         val groupIndex = groups.indexOfFirst { group ->
-                            group.items.any { it.screen::class == openScreen }
+                            group.items.any { it.screen == openScreen }
                         }
                         if (groupIndex > 0) state.animateScrollToItem(groupIndex)
                     }
@@ -156,7 +162,7 @@ object SettingsMainScreen : Screen() {
                                     onClick = { navigator.navigate(item.screen, twoPane) },
                                     // Phones open the page over this one; tablets show it beside the list,
                                     // so there the entry of the open page is marked and the arrow is left out
-                                    selected = if (twoPane) item.screen::class == openScreen else null,
+                                    selected = if (twoPane) item.screen == openScreen else null,
                                     trailing = if (twoPane) null else ({ CardEntryArrow() }),
                                 )
                             }
@@ -167,8 +173,13 @@ object SettingsMainScreen : Screen() {
         )
     }
 
-    private fun Navigator.navigate(screen: VoyagerScreen, twoPane: Boolean) {
-        if (twoPane) replaceAll(screen) else push(screen)
+    private fun Navigator.navigate(screen: NavKey, twoPane: Boolean) {
+        if (screen is PlayerSettingsMainScreen) {
+            openPlayerSettings(screen.mainSettings, twoPane = twoPane)
+            return
+        }
+        if (twoPane) popTo { it == SettingsMainScreen }
+        push(screen)
     }
 
     private data class Group(
@@ -179,7 +190,7 @@ object SettingsMainScreen : Screen() {
     private data class Item(
         val titleRes: StringResource,
         val icon: ImageVector,
-        val screen: VoyagerScreen,
+        val screen: NavKey,
         val subtitle: @Composable () -> String?,
     )
 
@@ -291,7 +302,7 @@ object SettingsMainScreen : Screen() {
                 Item(
                     titleRes = TLMR.strings.anitenshi_settings_player_anime,
                     icon = Icons.Outlined.VideoSettings,
-                    screen = PlayerSettingsScreen(mainSettings = true),
+                    screen = PlayerSettingsMainScreen(mainSettings = true),
                     subtitle = { stringResource(TLMR.strings.anitenshi_settings_player_summary) },
                 ),
             ),
@@ -365,13 +376,26 @@ object SettingsMainScreen : Screen() {
                 Item(
                     titleRes = MR.strings.pref_category_about,
                     icon = MaterialSymbols.Rounded.Info,
-                    screen = AboutScreen,
+                    screen = AboutRoute,
                     subtitle = {
                         // getVersionName already starts with the app's name
-                        AboutScreen.getVersionName(LocalContext.current, withBuildDate = false)
+                        getVersionName(LocalContext.current, withBuildDate = false)
                     },
                 ),
             ),
         ),
     )
+}
+
+/**
+ * Opens settings at [screen], or at the main screen if null. In two panes, reuses open settings as the list pane and
+ * shows Appearance when no [screen] is given.
+ */
+fun Navigator.openSettings(screen: NavKey? = null, twoPane: Boolean) {
+    if (!twoPane) {
+        push(screen ?: SettingsMainScreen)
+        return
+    }
+    if (!popTo { it == SettingsMainScreen }) push(SettingsMainScreen)
+    push(screen ?: SettingsAppearanceScreen)
 }

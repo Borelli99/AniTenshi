@@ -38,7 +38,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.CardEntry
 import eu.kanade.presentation.components.CardGroup
 import eu.kanade.presentation.components.CardSwitchEntry
-import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.screen.about.getVersionName
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
@@ -272,7 +272,7 @@ fun MoreScreen(
                     CardEntry(
                         title = stringResource(MR.strings.pref_category_about),
                         // getVersionName already starts with the app's name
-                        subtitle = AboutScreen.getVersionName(LocalContext.current, withBuildDate = false),
+                        subtitle = getVersionName(LocalContext.current, withBuildDate = false),
                         icon = MaterialSymbols.Rounded.Info,
                         onClick = onClickAbout,
                     )

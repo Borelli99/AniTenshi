@@ -34,12 +34,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.theme.AniTenshiPalette
-import eu.kanade.presentation.util.Tab
-import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
-import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -79,17 +77,17 @@ private val SideOverlap = 8.dp
  */
 @Composable
 internal fun HomeNavButtons(
-    current: cafe.adriel.voyager.navigator.tab.Tab,
+    current: NavKey,
     animeBadge: Int,
     mangaBadge: Int,
-    onClick: (Tab) -> Unit,
+    onClick: (TopLevelRoute) -> Unit,
     modifier: Modifier = Modifier,
     vertical: Boolean = false,
 ) {
     val sizes = if (isTabletUi()) TabletSizes else PhoneSizes
-    val animeSelected = current::class == AnimeLibraryTab::class
-    val homeSelected = current::class == HomeTab::class
-    val mangaSelected = current::class == MangaLibraryTab::class
+    val animeSelected = current == TopLevelRoute.AnimeLibrary
+    val homeSelected = current == TopLevelRoute.Home
+    val mangaSelected = current == TopLevelRoute.MangaLibrary
     // The side buttons sit inside boxes as large as their ring: move them in until the circles overlap
     val sideShift = RingWidth + RingGap + RingWidth + RingGap + SideOverlap
     // In a row the side buttons slide sideways towards Home; in a column (tablet held sideways) they slide vertically
@@ -109,7 +107,7 @@ internal fun HomeNavButtons(
             badge = animeBadge,
             badgeSize = sizes.badge,
             badgeAlignment = animeBadgeAlignment,
-            onClick = { onClick(AnimeLibraryTab) },
+            onClick = { onClick(TopLevelRoute.AnimeLibrary) },
             modifier = Modifier
                 .zIndex(if (animeSelected) 3f else 1f)
                 .then(firstShift),
@@ -128,7 +126,7 @@ internal fun HomeNavButtons(
             badge = 0,
             badgeSize = sizes.badge,
             badgeAlignment = Alignment.TopEnd,
-            onClick = { onClick(HomeTab) },
+            onClick = { onClick(TopLevelRoute.Home) },
             modifier = Modifier.zIndex(if (homeSelected) 3f else 2f),
         ) {
             Image(
@@ -146,7 +144,7 @@ internal fun HomeNavButtons(
             badge = mangaBadge,
             badgeSize = sizes.badge,
             badgeAlignment = mangaBadgeAlignment,
-            onClick = { onClick(MangaLibraryTab) },
+            onClick = { onClick(TopLevelRoute.MangaLibrary) },
             modifier = Modifier
                 .zIndex(if (mangaSelected) 3f else 1f)
                 .then(lastShift),

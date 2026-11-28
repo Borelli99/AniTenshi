@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.player.loader
 
+import android.content.Context
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
@@ -110,6 +111,17 @@ class HosterLoader {
          */
         suspend fun getBestVideo(source: AnimeSource, hosterList: List<Hoster>): Video? =
             getBestHosterVideo(source, hosterList)?.second
+
+        // AniTenshi: with the Context that Animetail's code passes (see EpisodeLoader)
+        suspend fun getBestVideo(context: Context, source: AnimeSource, hosterList: List<Hoster>): Video? =
+            getBestVideo(source, hosterList)
+
+        suspend fun getBestHosterVideo(
+            context: Context,
+            source: AnimeSource,
+            hosterList: List<Hoster>,
+            isExcluded: (Hoster, Video) -> Boolean = { _, _ -> false },
+        ): Pair<Hoster, Video>? = getBestHosterVideo(source, hosterList, isExcluded)
 
         /**
          * Like [getBestVideo], but also returns the hoster of the video.

@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.player.loader
 
+import android.app.Application
+import android.content.Context
 import eu.kanade.domain.items.episode.model.toSEpisode
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.Hoster
@@ -11,6 +13,7 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import kotlinx.coroutines.CancellationException
+import mihon.app.di.appGraph
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
@@ -25,6 +28,35 @@ class EpisodeLoader {
     companion object {
 
         private val hosterCache = HosterCache.shared
+
+        // AniTenshi: Animetail's code passes a Context to these functions since its Mihon sync (Injekt
+        // removal), which we haven't taken. The overloads below take it and call ours, so its code can
+        // come in as it is.
+        private val appContext: Context by lazy { Injekt.get<Application>() }
+
+        suspend fun getHosters(
+            context: Context,
+            episode: Episode,
+            anime: Anime,
+            source: AnimeSource,
+            useCache: Boolean = true,
+        ): List<Hoster> = getHosters(episode, anime, source, useCache)
+
+        fun isDownload(context: Context, episode: Episode, anime: Anime): Boolean = isDownload(episode, anime)
+
+        fun invalidateCache(context: Context, episode: Episode, source: AnimeSource) =
+            invalidateCache(episode, source)
+
+        fun invalidateCache(context: Context, hoster: Hoster, source: AnimeSource) =
+            invalidateCache(hoster, source)
+
+        suspend fun loadHosterVideos(
+            context: Context,
+            source: AnimeSource,
+            hoster: Hoster,
+            force: Boolean = false,
+            useCache: Boolean = true,
+        ): HosterState = loadHosterVideos(source, hoster, force, useCache)
 
         /**
          * Returns a list of hosters of an [episode] based on the type of [source] used.
@@ -115,14 +147,14 @@ class EpisodeLoader {
         ): List<Hoster> {
             val cached = if (useCache) hosterCache.getHosters(source.id, episode.url) else null
             val hosters = cached ?: fetchHosters(episode, source)
-                .also { hosterCache.putHosters(source.id, episode.url, it) }
+                .also { hosterCache.putHosters(source.id, episode.url, it, persist = !isIncognito(appContext, source)) }
 
             // Applied after the cache so a changed preference takes effect right away.
             val preferences = Injekt.get<PlayerPreferences>()
             val priority = HosterPriority(preferences.hosterPriority().get(), preferences.disabledHosters().get())
             return if (hosters.singleOrNull()?.hosterName == Hoster.NO_HOSTER_LIST) {
                 hosters.map { hoster ->
-                    hoster.copy(videoList = hoster.videoList?.let { videos -> priority.sort(videos) { it.videoTitle } })
+                    hoster.copy(videoList = hoster.videoList?.let { priority.sortVideosWithoutHosters(it) })
                 }
             } else {
                 // Disabled hosters become lazy: they are only extracted when tapped in the player.
@@ -130,6 +162,13 @@ class EpisodeLoader {
                     if (priority.isDisabled(hoster.hosterName)) hoster.copy(lazy = true) else hoster
                 }
             }
+        }
+
+        private suspend fun isIncognito(context: Context, source: AnimeSource): Boolean =
+            context.applicationContext.appGraph.getAnimeIncognitoState.await(source.id)
+
+        fun hasCachedVideos(context: Context, hoster: Hoster, source: AnimeSource): Boolean {
+            return HosterCache.shared(context).getVideos(source.id, hoster) != null
         }
 
         fun hasCachedVideos(hoster: Hoster, source: AnimeSource): Boolean {
@@ -233,7 +272,7 @@ class EpisodeLoader {
             if (useCache) hosterCache.getVideos(source.id, hoster)?.let { return it }
             return source.getVideoList(hoster)
                 .parseVideoUrls(source)
-                .also { hosterCache.putVideos(source.id, hoster, it) }
+                .also { hosterCache.putVideos(source.id, hoster, it, persist = !isIncognito(appContext, source)) }
         }
 
         // TODO(1.6): Remove after ext lib bump

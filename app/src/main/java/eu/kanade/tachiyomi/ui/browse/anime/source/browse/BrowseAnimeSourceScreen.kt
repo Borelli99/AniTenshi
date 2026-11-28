@@ -216,6 +216,25 @@ data class BrowseAnimeSourceScreen(
                                 },
                             )
                         }
+                        // KMK -->
+                        // Saved searches before the Filter chip, so they show without scrolling (Animetail #577)
+                        state.savedSearches.forEach { savedSearch ->
+                            FilterChip(
+                                selected = state.listing is Listing.Search &&
+                                    (state.listing as Listing.Search).savedSearchId == savedSearch.id,
+                                onClick = {
+                                    viewModel.onSavedSearch(savedSearch) {
+                                        context.toast(it)
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        text = savedSearch.name,
+                                    )
+                                },
+                            )
+                        }
+                        // KMK <--
                         if (state.filterable) {
                             FilterChip(
                                 selected = state.listing is Listing.Search &&
@@ -244,24 +263,6 @@ data class BrowseAnimeSourceScreen(
                                 },
                             )
                         }
-                        // KMK -->
-                        state.savedSearches.forEach { savedSearch ->
-                            FilterChip(
-                                selected = state.listing is Listing.Search &&
-                                    (state.listing as Listing.Search).savedSearchId == savedSearch.id,
-                                onClick = {
-                                    viewModel.onSavedSearch(savedSearch) {
-                                        context.toast(it)
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        text = savedSearch.name,
-                                    )
-                                },
-                            )
-                        }
-                        // KMK <--
                     }
 
                     HorizontalDivider()

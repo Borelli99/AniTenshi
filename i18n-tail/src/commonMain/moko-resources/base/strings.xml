@@ -769,4 +769,7 @@
     <string name="audio_language_original">Original language</string>
     <string name="audio_language_original_detected">Original language (%s)</string>
     <string name="audio_language_dialog_message">Used for this show when picking the audio track. Picking an audio track in the player also changes it.</string>
+    <!-- AniTenshi: anime downloads stopped by the network -->
+    <string name="anitenshi_download_waiting_network">No network connection: downloads will start again when it\'s back</string>
+    <string name="anitenshi_download_waiting_wifi">No Wi-Fi connection: downloads will start again on Wi-Fi</string>
 </resources>

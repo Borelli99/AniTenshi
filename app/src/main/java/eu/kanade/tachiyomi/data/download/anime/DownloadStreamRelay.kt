@@ -32,7 +32,12 @@ import java.util.concurrent.atomic.AtomicReference
 class DownloadStreamRelay(
     client: OkHttpClient,
     headers: Headers,
+    // AniTenshi: whether the device has a network; while it doesn't, requests wait for it (see awaitNetwork)
+    private val isOnline: () -> Boolean = { true },
 ) : NanoHTTPD(LOOPBACK, 0) {
+
+    @Volatile
+    private var stopped = false
 
     // Sources often copy browser headers. OkHttp only decompresses responses itself when the request
     // has no Accept-Encoding, a fixed Host breaks segments served from another domain, and the relay
@@ -72,6 +77,24 @@ class DownloadStreamRelay(
     }
 
     fun open(): DownloadStreamRelay = apply { start(SOCKET_READ_TIMEOUT, true) }
+
+    override fun stop() {
+        stopped = true
+        super.stop()
+    }
+
+    /**
+     * AniTenshi: while the device is offline (Wi-Fi turned off and on, a tunnel), waits for the network
+     * for up to [OFFLINE_WAIT_MILLIS] instead of spending the retries, as long as the download job waits
+     * before it stops the queue. The episode then goes on from where it was.
+     */
+    private fun awaitNetwork() {
+        val deadline = System.currentTimeMillis() + OFFLINE_WAIT_MILLIS
+        while (!stopped && !isOnline() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(OFFLINE_POLL_MILLIS)
+        }
+        if (stopped) throw IOException("Download relay stopped")
+    }
 
     /** Returns the relay URL FFmpeg should read [url] from, or [url] itself if it isn't fetched over the network. */
     fun relayUrl(url: String): String {
@@ -144,6 +167,7 @@ class DownloadStreamRelay(
         var lastError: IOException? = null
         repeat(MAX_ATTEMPTS) { attempt ->
             if (attempt > 0) Thread.sleep(retryDelayMillis(attempt))
+            awaitNetwork()
             try {
                 val response = client.newCall(request).execute()
                 if (response.code < 500 || attempt == MAX_ATTEMPTS - 1) return response
@@ -208,6 +232,8 @@ class DownloadStreamRelay(
 
         private fun resume(cause: IOException) {
             current.close()
+            // AniTenshi: the download is over (paused, stopped): don't keep resuming in the background.
+            if (stopped) throw cause
             if (end == null || resumes >= MAX_RESUMES) {
                 fail(url, cause)
                 throw cause
@@ -253,6 +279,10 @@ class DownloadStreamRelay(
         private const val SOCKET_READ_TIMEOUT = 3 * 60 * 1000
 
         private const val MAX_ATTEMPTS = 4
+
+        // A little longer than AnimeDownloadJob's OFFLINE_GRACE_MILLIS, which stops the download first.
+        private const val OFFLINE_WAIT_MILLIS = 150_000L
+        private const val OFFLINE_POLL_MILLIS = 1_000L
         private const val MAX_RESUMES = 8
 
         private fun retryDelayMillis(attempt: Int) = 1000L shl (attempt - 1).coerceAtMost(4)

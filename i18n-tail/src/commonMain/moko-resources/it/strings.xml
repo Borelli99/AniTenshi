@@ -683,4 +683,6 @@
   <string name="audio_language_original">Lingua originale</string>
   <string name="audio_language_original_detected">Lingua originale (%s)</string>
   <string name="audio_language_dialog_message">Si usa per questa serie quando si sceglie la traccia audio. Anche scegliere una traccia audio nel player la cambia.</string>
+  <string name="anitenshi_download_waiting_network">Nessuna connessione: i download ripartono appena torna la rete</string>
+  <string name="anitenshi_download_waiting_wifi">Nessun Wi-Fi: i download ripartono appena ti colleghi al Wi-Fi</string>
 </resources>

@@ -37,6 +37,7 @@ import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.renameToOrCopy
 import eu.kanade.tachiyomi.util.storage.toFFmpegString
+import eu.kanade.tachiyomi.util.system.activeNetworkState
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -617,7 +618,11 @@ class AnimeDownloader(
         filename: String,
     ) {
         val video = download.video!!
-        val relay = DownloadStreamRelay(download.source.client, video.headers ?: download.source.headers).open()
+        val relay = DownloadStreamRelay(
+            download.source.client,
+            video.headers ?: download.source.headers,
+            isOnline = { context.activeNetworkState().isOnline },
+        ).open()
         try {
             ffmpegDownload(download, tmpDir, videoFile, filename, relay)
         } catch (e: Exception) {

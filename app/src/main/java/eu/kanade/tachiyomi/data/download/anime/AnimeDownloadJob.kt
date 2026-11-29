@@ -4,30 +4,31 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.lifecycle.asFlow
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.notification.Notifications
-import eu.kanade.tachiyomi.util.system.NetworkState
 import eu.kanade.tachiyomi.util.system.activeNetworkState
-import eu.kanade.tachiyomi.util.system.networkStateFlow
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combineTransform
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.i18n.R
+import tachiyomi.i18n.tail.TLMR
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * This worker is used to manage the downloader. The system can decide to stop the worker, in
@@ -66,53 +67,79 @@ class AnimeDownloadJob(context: Context, workerParams: WorkerParameters) : Corou
         // restored. Starting with the queue still empty would end the job and leave it paused.
         downloadManager.awaitQueueRestored()
 
-        var networkCheck = checkNetworkState(
-            applicationContext.activeNetworkState(),
-            downloadPreferences.downloadOnlyOverWifi.get(),
-        )
-        var active = networkCheck && downloadManager.downloaderStart()
+        // AniTenshi: this job may be the one queued to wait for the network (see startWhenOnline).
+        val waitedForNetwork = inputData.getBoolean(KEY_WAITED_FOR_NETWORK, false)
 
-        if (!active) {
-            return Result.failure()
+        var stopIssue = networkIssue()
+        if (stopIssue != null) {
+            downloadManager.downloaderStop(stopIssue.message())
+            // Waited for the network and it's still not right (e.g. an unmetered network that isn't
+            // Wi-Fi): stop here instead of queueing again, which would start this job again at once.
+            if (!waitedForNetwork) startWhenOnline(applicationContext, stopIssue == NetworkIssue.NO_WIFI)
+            return Result.success()
         }
 
-        setForegroundSafely()
+        if (!downloadManager.downloaderStart()) return Result.failure()
 
-        coroutineScope {
-            combineTransform(
-                applicationContext.networkStateFlow(),
-                downloadPreferences.downloadOnlyOverWifi.changes(),
-                transform = { a, b -> emit(checkNetworkState(a, b)) },
-            )
-                .onEach { networkCheck = it }
-                .launchIn(this)
+        // AniTenshi: the anime job used to stay alive after the network went away (its network
+        // listener never ended), so the queue kept showing "Downloading" while nothing ran. It now
+        // works like the manga job: it checks the network every second and ends with the downloader.
+        try {
+            setForegroundSafely()
+
+            var offlineSince = 0L
+            while (stopIssue == null && downloadManager.isRunning && !isStopped) {
+                delay(1.seconds)
+                val issue = networkIssue()
+                when {
+                    issue == null -> offlineSince = 0L
+                    // A short drop (Wi-Fi off and on again, a tunnel) is waited out: the download relay
+                    // keeps trying meanwhile, so the episode goes on from where it was.
+                    issue == NetworkIssue.OFFLINE -> {
+                        val now = System.currentTimeMillis()
+                        if (offlineSince == 0L) offlineSince = now
+                        if (now - offlineSince >= OFFLINE_GRACE_MILLIS) stopIssue = issue
+                    }
+                    // Wi-Fi only and now on mobile data: stop right away.
+                    else -> stopIssue = issue
+                }
+            }
+        } finally {
+            if (downloadManager.isRunning && (stopIssue != null || isStopped)) {
+                downloadManager.downloaderStop(stopIssue?.message())
+            }
         }
 
-        // Keep the worker running when needed
-        while (active) {
-            active = !isStopped && downloadManager.isRunning && networkCheck
-        }
+        // AniTenshi: the queue starts again by itself once the network is back.
+        stopIssue?.let { startWhenOnline(applicationContext, it == NetworkIssue.NO_WIFI) }
 
         return Result.success()
     }
 
-    private fun checkNetworkState(state: NetworkState, requireWifi: Boolean): Boolean {
-        return if (state.isOnline) {
-            val noWifi = requireWifi && !state.isWifi
-            if (noWifi) {
-                downloadManager.downloaderStop(
-                    applicationContext.getString(R.string.download_notifier_text_only_wifi),
-                )
-            }
-            !noWifi
-        } else {
-            downloadManager.downloaderStop(applicationContext.getString(R.string.download_notifier_no_network))
-            false
+    private enum class NetworkIssue { OFFLINE, NO_WIFI }
+
+    private fun networkIssue(): NetworkIssue? {
+        val state = applicationContext.activeNetworkState()
+        return when {
+            !state.isOnline -> NetworkIssue.OFFLINE
+            downloadPreferences.downloadOnlyOverWifi.get() && !state.isWifi -> NetworkIssue.NO_WIFI
+            else -> null
         }
     }
 
+    private fun NetworkIssue.message(): String = applicationContext.stringResource(
+        when (this) {
+            NetworkIssue.OFFLINE -> TLMR.strings.anitenshi_download_waiting_network
+            NetworkIssue.NO_WIFI -> TLMR.strings.anitenshi_download_waiting_wifi
+        },
+    )
+
     companion object {
         private const val TAG = "AnimeDownloader"
+        private const val KEY_WAITED_FOR_NETWORK = "waited_for_network"
+
+        // How long the network may be gone before the queue stops (and starts again when it's back).
+        private const val OFFLINE_GRACE_MILLIS = 2 * 60 * 1000L
 
         fun start(context: Context) {
             val request = OneTimeWorkRequestBuilder<AnimeDownloadJob>()
@@ -120,6 +147,24 @@ class AnimeDownloadJob(context: Context, workerParams: WorkerParameters) : Corou
                 .build()
             WorkManager.getInstance(context)
                 .enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
+        }
+
+        /**
+         * AniTenshi: queues this job to run again as soon as there is a network (Wi-Fi, i.e. an
+         * unmetered one, when downloads are Wi-Fi only). Pausing or clearing the queue cancels it.
+         */
+        private fun startWhenOnline(context: Context, requireWifi: Boolean) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(if (requireWifi) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                .build()
+            val request = OneTimeWorkRequestBuilder<AnimeDownloadJob>()
+                .addTag(TAG)
+                .setConstraints(constraints)
+                .setInputData(workDataOf(KEY_WAITED_FOR_NETWORK to true))
+                .build()
+            // Appended after this (running) job, it waits for the network once this one has ended.
+            WorkManager.getInstance(context)
+                .enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
         fun stop(context: Context) {

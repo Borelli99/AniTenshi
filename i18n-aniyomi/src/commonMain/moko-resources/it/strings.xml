@@ -546,4 +546,27 @@
     <string name="pref_player_torrents_summary">Opzioni di TorrServer</string>
     <string name="pref_player_torrents_trackers">Tracker torrent</string>
     <string name="pref_player_torrents_trackers_reset">Ripristina i tracker torrent predefiniti</string>
+    <string name="pref_hosters_switch_on_error">Cambia hoster se la riproduzione non va</string>
+    <string name="pref_hosters_switch_on_error_summary">Prova da solo il video successivo quando quello attuale non parte</string>
+    <string name="pref_hosters_priority">Priorità degli hoster</string>
+    <string name="pref_hosters_priority_summary">%1$s · %2$d disattivati</string>
+    <string name="pref_hosters_priority_empty">Impostala dal pannello delle qualità nel player</string>
+    <string name="pref_hosters_priority_reset">Ripristina la priorità degli hoster</string>
+    <string name="pref_hoster_cache">Cache dei link</string>
+    <string name="pref_hoster_cache_duration">Durata della cache dei link video</string>
+    <string name="pref_hoster_cache_duration_summary">I link finali dei video di ogni hoster. Scadono dopo qualche ora. Attuale: %s</string>
+    <string name="pref_hoster_list_cache_duration">Durata della cache della lista hoster</string>
+    <string name="pref_hoster_list_cache_duration_summary">Gli hoster disponibili per ogni episodio. Cambiano di rado. Attuale: %s</string>
+    <string name="pref_hoster_cache_clear">Svuota la cache dei link</string>
+    <string name="pref_hoster_cache_clear_source_summary">Cancella i link salvati di questa fonte</string>
+    <string name="pref_hoster_cache_duration_all_sources_summary">%s. Vale per tutte le fonti</string>
+    <string name="pref_hoster_cache_cleared">Cache dei link svuotata</string>
+    <string name="player_hoster_reload">Ricarica senza cache</string>
+    <string name="player_hoster_priority_info">Gli hoster in alto vengono provati per primi. Quelli senza spunta si caricano solo se li tocchi nel pannello delle qualità.</string>
+    <string name="player_hoster_switching">Riproduzione non riuscita, provo %s</string>
+    <string name="player_download_progress">Download in corso</string>
+    <string name="player_download_waiting">In attesa del download</string>
+    <string name="player_download_failed">Download non riuscito, scegli un altro video per riprovare</string>
+    <string name="player_download_in_progress">Questo episodio è già in download</string>
+    <string name="player_download_already_done">Questo episodio è già scaricato</string>
 </resources>

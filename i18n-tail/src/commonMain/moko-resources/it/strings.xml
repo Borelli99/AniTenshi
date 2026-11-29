@@ -674,4 +674,13 @@
   <string name="anitenshi_about_beta_tester_on">Ricevi le versioni di prova appena sono pronte, prima di tutti. Possono avere qualche errore. Se la spegni, resti su questa versione finché non esce una stabile più nuova.</string>
   <string name="anitenshi_update_stable">Stabile</string>
   <string name="anitenshi_update_beta">Beta</string>
+  <string name="pref_player_audio_default_language">Lingua audio predefinita</string>
+  <string name="pref_player_audio_default_language_original">Lingua originale</string>
+  <string name="pref_player_audio_default_language_preferred">Elenco delle lingue preferite</string>
+  <string name="pref_player_audio_default_language_summary">Lingua originale usa la lingua in cui è stata fatta la serie, presa dall\'estensione, dal tracker o dal titolo. Se non si conosce o non c\'è, si usa l\'elenco delle lingue preferite qui sotto.</string>
+  <string name="action_audio_language">Lingua audio</string>
+  <string name="audio_language_default">Predefinita (%s)</string>
+  <string name="audio_language_original">Lingua originale</string>
+  <string name="audio_language_original_detected">Lingua originale (%s)</string>
+  <string name="audio_language_dialog_message">Si usa per questa serie quando si sceglie la traccia audio. Anche scegliere una traccia audio nel player la cambia.</string>
 </resources>

@@ -171,6 +171,8 @@ class AnimeDownloader(
             .forEach { it.status = AnimeDownload.State.ERROR }
 
         if (reason != null) {
+            // AniTenshi: the progress notification ("Downloading 27%") stayed next to the warning.
+            notifier.dismissProgress()
             notifier.onWarning(reason)
             return
         }
@@ -487,6 +489,10 @@ class AnimeDownloader(
                         progressJob = scope.launch {
                             while (download.status == AnimeDownload.State.DOWNLOADING) {
                                 delay(1000)
+                                // AniTenshi: check again after the wait. A download cancelled, paused or
+                                // stopped meanwhile posted its progress once more, and that "Downloading"
+                                // notification stayed there for good.
+                                if (download.status != AnimeDownload.State.DOWNLOADING) break
                                 notifier.onProgressChange(download)
                             }
                         }
@@ -529,6 +535,9 @@ class AnimeDownloader(
             if (e is CancellationException) throw e
             video.status = Video.State.ERROR
             notifier.onError(e.message, download.episode.name, download.anime.title, download.anime.id)
+        } finally {
+            // AniTenshi: also when the download is cancelled, which used to skip this and left the
+            // progress updates running.
             progressJob?.cancel()
         }
     }
@@ -1038,10 +1047,20 @@ class AnimeDownloader(
     fun removeFromQueue(episodes: List<Episode>) {
         val episodeIds = episodes.map { it.id }
         removeFromQueueIf { it.episode.id in episodeIds }
+        dismissNotificationIfEmpty()
     }
 
     fun removeFromQueue(anime: Anime) {
         removeFromQueueIf { it.anime.id == anime.id }
+        dismissNotificationIfEmpty()
+    }
+
+    /**
+     * AniTenshi: with the downloader stopped (paused, or stopped by the network), cancelling the last
+     * downloads from the queue left their notification there. A running downloader clears it itself.
+     */
+    private fun dismissNotificationIfEmpty() {
+        if (!isRunning && queueState.value.isEmpty()) notifier.onComplete()
     }
 
     private fun internalClearQueue() {

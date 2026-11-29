@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.kanade.presentation.download.DownloadQueueList
 import eu.kanade.presentation.download.DownloadQueueStatusCard
-import eu.kanade.presentation.download.LocalAnimeDownloadNetwork
+import eu.kanade.presentation.download.LocalDownloadNetwork
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
 import tachiyomi.i18n.MR
@@ -49,7 +49,7 @@ fun AnimeDownloadQueueScreen(
                 modifier = Modifier.padding(top = 14.dp),
                 networkStatus = networkStatus,
             )
-            CompositionLocalProvider(LocalAnimeDownloadNetwork provides networkStatus) {
+            CompositionLocalProvider(LocalDownloadNetwork provides networkStatus) {
                 DownloadQueueList(
                     sections = downloadList,
                     lazyListState = rememberLazyListState(),

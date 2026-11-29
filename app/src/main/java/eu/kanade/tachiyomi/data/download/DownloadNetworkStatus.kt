@@ -1,12 +1,14 @@
-package eu.kanade.tachiyomi.data.download.anime
+package eu.kanade.tachiyomi.data.download
 
 /**
- * AniTenshi: how the network is holding up the anime downloads, for the queue and its notification.
+ * AniTenshi: how the network is holding up the downloads, for the queue and its notification. Anime and manga
+ * have one each.
  *
  * @param interruptedEpisodeIds the episodes that were downloading when the downloader stopped for the
- * network. They start over when it starts again.
+ * network. They start over when it starts again. Always empty for manga: a chapter goes on from the pages
+ * it had already saved.
  */
-data class AnimeDownloadNetworkStatus(
+data class DownloadNetworkStatus(
     val state: State = State.NONE,
     val interruptedEpisodeIds: Set<Long> = emptySet(),
 ) {

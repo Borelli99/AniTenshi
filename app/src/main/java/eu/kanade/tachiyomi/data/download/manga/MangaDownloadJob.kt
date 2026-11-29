@@ -4,13 +4,16 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.lifecycle.asFlow
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.activeNetworkState
@@ -62,10 +65,19 @@ class MangaDownloadJob(context: Context, workerParams: WorkerParameters) : Corou
         // restored. Starting with the queue still empty would end the job and leave it paused.
         downloader.awaitQueueRestored()
 
-        var networkIssue = networkIssue()
-        if (networkIssue != null) {
-            downloader.stop(networkIssue)
-            return Result.failure()
+        // AniTenshi: works like the anime job. A lost connection no longer fails the chapters and stops the
+        // queue for good: it's waited out for 2 minutes (the pages wait for it), then the queue stops and
+        // starts again by itself when the network is back, going on from the pages already saved.
+        // This job may be the one queued to wait for the network (see startWhenOnline).
+        val waitedForNetwork = inputData.getBoolean(KEY_WAITED_FOR_NETWORK, false)
+
+        var stopIssue = networkIssue()
+        if (stopIssue != null) {
+            downloader.stopForNetwork(noWifi = stopIssue == NetworkIssue.NO_WIFI)
+            // Waited for the network and it's still not right (e.g. an unmetered network that isn't
+            // Wi-Fi): stop here instead of queueing again, which would start this job again at once.
+            if (!waitedForNetwork) startWhenOnline(applicationContext, stopIssue == NetworkIssue.NO_WIFI)
+            return Result.success()
         }
 
         if (!downloader.start()) return Result.failure()
@@ -73,31 +85,63 @@ class MangaDownloadJob(context: Context, workerParams: WorkerParameters) : Corou
         try {
             setForegroundSafely()
 
-            while (networkIssue == null && downloader.isRunning) {
+            var offlineSince = 0L
+            while (stopIssue == null && downloader.isRunning && !isStopped) {
                 delay(1.seconds)
-                networkIssue = networkIssue()
+                val issue = networkIssue()
+                when {
+                    issue == null -> if (offlineSince != 0L) {
+                        offlineSince = 0L
+                        downloader.setWaitingForNetwork(false)
+                    }
+                    // A short drop (Wi-Fi off and on again, a tunnel) is waited out: the pages wait for the
+                    // network meanwhile. The queue and the notification say so.
+                    issue == NetworkIssue.OFFLINE -> {
+                        val now = System.currentTimeMillis()
+                        if (offlineSince == 0L) {
+                            offlineSince = now
+                            downloader.setWaitingForNetwork(true)
+                        }
+                        if (now - offlineSince >= OFFLINE_GRACE_MILLIS) stopIssue = issue
+                    }
+                    // Wi-Fi only and now on mobile data: stop right away.
+                    else -> stopIssue = issue
+                }
             }
         } finally {
-            if (downloader.isRunning && (networkIssue != null || isStopped)) downloader.stop(networkIssue)
+            if (downloader.isRunning) {
+                val issue = stopIssue
+                when {
+                    issue != null -> downloader.stopForNetwork(noWifi = issue == NetworkIssue.NO_WIFI)
+                    isStopped -> downloader.stop()
+                }
+            }
+            downloader.setWaitingForNetwork(false)
         }
+
+        // AniTenshi: the queue starts again by itself once the network is back.
+        stopIssue?.let { startWhenOnline(applicationContext, it == NetworkIssue.NO_WIFI) }
 
         return Result.success()
     }
 
-    private fun networkIssue(): String? {
+    private enum class NetworkIssue { OFFLINE, NO_WIFI }
+
+    private fun networkIssue(): NetworkIssue? {
         val state = applicationContext.activeNetworkState()
         return when {
-            !state.isOnline -> applicationContext.getString(R.string.download_notifier_no_network)
-
-            downloadPreferences.downloadOnlyOverWifi.get() && !state.isWifi ->
-                applicationContext.getString(R.string.download_notifier_text_only_wifi)
-
+            !state.isOnline -> NetworkIssue.OFFLINE
+            downloadPreferences.downloadOnlyOverWifi.get() && !state.isWifi -> NetworkIssue.NO_WIFI
             else -> null
         }
     }
 
     companion object {
         private const val TAG = "MangaDownloader"
+        private const val KEY_WAITED_FOR_NETWORK = "waited_for_network"
+
+        // How long the network may be gone before the queue stops (and starts again when it's back).
+        private const val OFFLINE_GRACE_MILLIS = 2 * 60 * 1000L
 
         fun start(context: Context) {
             val request = OneTimeWorkRequestBuilder<MangaDownloadJob>()
@@ -105,6 +149,24 @@ class MangaDownloadJob(context: Context, workerParams: WorkerParameters) : Corou
                 .build()
             WorkManager.getInstance(context)
                 .enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
+        }
+
+        /**
+         * AniTenshi: queues this job to run again as soon as there is a network (Wi-Fi, i.e. an
+         * unmetered one, when downloads are Wi-Fi only). Pausing or clearing the queue cancels it.
+         */
+        private fun startWhenOnline(context: Context, requireWifi: Boolean) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(if (requireWifi) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                .build()
+            val request = OneTimeWorkRequestBuilder<MangaDownloadJob>()
+                .addTag(TAG)
+                .setConstraints(constraints)
+                .setInputData(workDataOf(KEY_WAITED_FOR_NETWORK to true))
+                .build()
+            // Appended after this (running) job, it waits for the network once this one has ended.
+            WorkManager.getInstance(context)
+                .enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
         fun stop(context: Context) {

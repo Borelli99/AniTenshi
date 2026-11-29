@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
@@ -113,7 +114,7 @@ class AnimeDownloader(
     val queueState = _queueState.asStateFlow()
 
     // AniTenshi: waiting for the network, or stopped by it (see AnimeDownloadJob)
-    private val _networkStatus = MutableStateFlow(AnimeDownloadNetworkStatus())
+    private val _networkStatus = MutableStateFlow(DownloadNetworkStatus())
     val networkStatus = _networkStatus.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -223,8 +224,8 @@ class AnimeDownloader(
         notifier.waitingForNetwork = waiting
         _networkStatus.update { status ->
             when {
-                waiting -> status.copy(state = AnimeDownloadNetworkStatus.State.WAITING)
-                status.state == AnimeDownloadNetworkStatus.State.WAITING -> AnimeDownloadNetworkStatus()
+                waiting -> status.copy(state = DownloadNetworkStatus.State.WAITING)
+                status.state == DownloadNetworkStatus.State.WAITING -> DownloadNetworkStatus()
                 else -> status
             }
         }
@@ -239,8 +240,8 @@ class AnimeDownloader(
         val interrupted = queueState.value.filter { it.status == AnimeDownload.State.DOWNLOADING }
         interrupted.forEach { it.status = AnimeDownload.State.QUEUE }
         notifier.waitingForNetwork = false
-        _networkStatus.value = AnimeDownloadNetworkStatus(
-            state = if (noWifi) AnimeDownloadNetworkStatus.State.NO_WIFI else AnimeDownloadNetworkStatus.State.OFFLINE,
+        _networkStatus.value = DownloadNetworkStatus(
+            state = if (noWifi) DownloadNetworkStatus.State.NO_WIFI else DownloadNetworkStatus.State.OFFLINE,
             interruptedEpisodeIds = interrupted.map { it.episode.id }.toSet(),
         )
         notifier.onStoppedByNetwork(noWifi = noWifi, interrupted = interrupted.isNotEmpty())
@@ -248,7 +249,7 @@ class AnimeDownloader(
 
     private fun clearNetworkStatus() {
         notifier.waitingForNetwork = false
-        _networkStatus.value = AnimeDownloadNetworkStatus()
+        _networkStatus.value = DownloadNetworkStatus()
     }
 
     /**

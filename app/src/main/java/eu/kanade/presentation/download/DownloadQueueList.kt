@@ -69,7 +69,7 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.updates.UpdatesColumnItem
 import eu.kanade.presentation.updates.UpdatesProgress
-import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadNetworkStatus
+import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.source.model.Page
@@ -426,7 +426,7 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val downloadState by remember(download) { download.stateFlow() }.collectAsState(DownloadRowState.Queued)
-    val state = downloadState.withNetwork(download, LocalAnimeDownloadNetwork.current)
+    val state = downloadState.withNetwork(download, LocalDownloadNetwork.current)
     // The shape alone changes while rows are dragged, never the height, so the list doesn't jump
     val shape = when {
         isDragging -> RoundedCornerShape(14.dp)
@@ -525,10 +525,12 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
                 text = stringResource(TLMR.strings.anitenshi_downloads_state_waiting_network),
                 color = colors.secondary,
             )
-            if (state.fraction != null) {
+            val progress = state.progress
+            val fraction = progress?.fraction
+            if (progress != null && fraction != null) {
                 UpdatesProgress(
-                    fraction = state.fraction,
-                    text = stringResource(AYMR.strings.episode_download_progress, (state.fraction * 100).toInt()),
+                    fraction = fraction,
+                    text = progressText(download, progress),
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .alpha(0.6f),
@@ -550,24 +552,29 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
                 val fraction by animateFloatAsState(state.fraction, label = "progress")
                 UpdatesProgress(
                     fraction = fraction,
-                    text = when (download) {
-                        is DownloadQueueEntry.Anime -> stringResource(
-                            AYMR.strings.episode_download_progress,
-                            (state.fraction * 100).toInt(),
-                        )
-
-                        is DownloadQueueEntry.Manga -> stringResource(
-                            TLMR.strings.anitenshi_downloads_pages,
-                            state.downloadedPages,
-                            state.pageCount,
-                        )
-                    },
+                    text = progressText(download, state),
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
     }
 }
+
+/** "62%" for an episode, "12/34 pages" for a chapter. */
+@Composable
+private fun progressText(download: DownloadQueueEntry, state: DownloadRowState.Downloading): String =
+    when (download) {
+        is DownloadQueueEntry.Anime -> stringResource(
+            AYMR.strings.episode_download_progress,
+            ((state.fraction ?: 0f) * 100).toInt(),
+        )
+
+        is DownloadQueueEntry.Manga -> stringResource(
+            TLMR.strings.anitenshi_downloads_pages,
+            state.downloadedPages,
+            state.pageCount,
+        )
+    }
 
 @Composable
 private fun IconLabel(icon: ImageVector, text: String, color: Color) {
@@ -711,16 +718,16 @@ private val DownloadQueueEntry.itemName: String
         is DownloadQueueEntry.Anime -> download.episode.name
     }
 
-/** AniTenshi: the anime downloads' network status, for the rows of the anime queue. */
-val LocalAnimeDownloadNetwork = compositionLocalOf { AnimeDownloadNetworkStatus() }
+/** AniTenshi: the network status of the downloads (anime or manga), for the rows of that queue. */
+val LocalDownloadNetwork = compositionLocalOf { DownloadNetworkStatus() }
 
 private sealed interface DownloadRowState {
     data object Queued : DownloadRowState
     data object Starting : DownloadRowState
     data object Failed : DownloadRowState
 
-    /** AniTenshi: downloading, but the network went away; [fraction] is how far it had got. */
-    data class WaitingForNetwork(val fraction: Float?) : DownloadRowState
+    /** AniTenshi: downloading, but the network went away; [progress] is how far it had got, null if just started. */
+    data class WaitingForNetwork(val progress: Downloading?) : DownloadRowState
 
     /** AniTenshi: was downloading when the network stopped the queue: it starts over. */
     data object WillRestart : DownloadRowState
@@ -761,22 +768,28 @@ private fun MangaDownload.pagesProgressFlow() = pagesFlow.flatMapLatest { pages 
     }
 }
 
-/** AniTenshi: what the network changes in an anime row's state. */
+/**
+ * AniTenshi: what the network changes in a row's state. Only episodes start over after the queue was stopped
+ * by the network; chapters go on from the pages they had saved.
+ */
 private fun DownloadRowState.withNetwork(
     download: DownloadQueueEntry,
-    network: AnimeDownloadNetworkStatus,
+    network: DownloadNetworkStatus,
 ): DownloadRowState {
-    if (download !is DownloadQueueEntry.Anime) return this
     val current = this
     return when (network.state) {
-        AnimeDownloadNetworkStatus.State.NONE -> current
-        AnimeDownloadNetworkStatus.State.WAITING -> when (current) {
-            DownloadRowState.Starting -> DownloadRowState.WaitingForNetwork(fraction = null)
-            is DownloadRowState.Downloading -> DownloadRowState.WaitingForNetwork(current.fraction)
+        DownloadNetworkStatus.State.NONE -> current
+        DownloadNetworkStatus.State.WAITING -> when (current) {
+            DownloadRowState.Starting -> DownloadRowState.WaitingForNetwork(progress = null)
+            is DownloadRowState.Downloading -> DownloadRowState.WaitingForNetwork(current)
             else -> current
         }
-        AnimeDownloadNetworkStatus.State.OFFLINE, AnimeDownloadNetworkStatus.State.NO_WIFI ->
-            if (current == DownloadRowState.Queued && download.download.episode.id in network.interruptedEpisodeIds) {
+        DownloadNetworkStatus.State.OFFLINE, DownloadNetworkStatus.State.NO_WIFI ->
+            if (
+                current == DownloadRowState.Queued &&
+                download is DownloadQueueEntry.Anime &&
+                download.download.episode.id in network.interruptedEpisodeIds
+            ) {
                 DownloadRowState.WillRestart
             } else {
                 current

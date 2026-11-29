@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.PluralsResource
 import eu.kanade.presentation.updates.UpdatesColumnItem
-import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadNetworkStatus
+import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -45,7 +45,7 @@ import tachiyomi.presentation.core.i18n.stringResource
  * of their own, so the status never has to wrap or cut the count short on a phone.
  *
  * @param itemsPlural the plural for what is left, episodes or chapters.
- * @param networkStatus how the network is holding up the downloads (anime only).
+ * @param networkStatus how the network is holding up the downloads (anime or manga).
  */
 @Composable
 fun DownloadQueueStatusCard(
@@ -56,35 +56,35 @@ fun DownloadQueueStatusCard(
     onPause: () -> Unit,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
-    networkStatus: AnimeDownloadNetworkStatus = AnimeDownloadNetworkStatus(),
+    networkStatus: DownloadNetworkStatus = DownloadNetworkStatus(),
 ) {
     val colors = MaterialTheme.colorScheme
     val interrupted = networkStatus.interruptedEpisodeIds.isNotEmpty()
     val (title, detail) = when (networkStatus.state) {
-        AnimeDownloadNetworkStatus.State.WAITING -> stringResource(TLMR.strings.anitenshi_downloads_waiting_network) to
+        DownloadNetworkStatus.State.WAITING -> stringResource(TLMR.strings.anitenshi_downloads_waiting_network) to
             stringResource(TLMR.strings.anitenshi_downloads_waiting_network_detail)
-        AnimeDownloadNetworkStatus.State.OFFLINE -> if (interrupted) {
+        DownloadNetworkStatus.State.OFFLINE -> if (interrupted) {
             stringResource(TLMR.strings.anitenshi_downloads_interrupted) to
                 stringResource(TLMR.strings.anitenshi_downloads_interrupted_detail)
         } else {
             stringResource(TLMR.strings.anitenshi_downloads_waiting_network) to
                 stringResource(TLMR.strings.anitenshi_downloads_waiting_start_detail)
         }
-        AnimeDownloadNetworkStatus.State.NO_WIFI -> if (interrupted) {
+        DownloadNetworkStatus.State.NO_WIFI -> if (interrupted) {
             stringResource(TLMR.strings.anitenshi_downloads_interrupted) to
                 stringResource(TLMR.strings.anitenshi_downloads_interrupted_wifi_detail)
         } else {
             stringResource(TLMR.strings.anitenshi_downloads_waiting_wifi) to
                 stringResource(TLMR.strings.anitenshi_downloads_waiting_wifi_detail)
         }
-        AnimeDownloadNetworkStatus.State.NONE -> if (isRunning) {
+        DownloadNetworkStatus.State.NONE -> if (isRunning) {
             stringResource(TLMR.strings.anitenshi_downloads_running) to null
         } else {
             stringResource(TLMR.strings.anitenshi_downloads_paused) to null
         }
     }
     val icon = when {
-        networkStatus.state != AnimeDownloadNetworkStatus.State.NONE -> Icons.Outlined.WifiOff
+        networkStatus.state != DownloadNetworkStatus.State.NONE -> Icons.Outlined.WifiOff
         isRunning -> Icons.Outlined.Download
         else -> Icons.Outlined.Pause
     }

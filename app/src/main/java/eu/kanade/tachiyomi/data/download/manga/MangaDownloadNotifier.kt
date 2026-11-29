@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import java.util.regex.Pattern
 
 /**
@@ -50,6 +51,10 @@ class MangaDownloadNotifier(
      */
     private var isDownloading = false
 
+    /** AniTenshi: the network went away; the chapter waits for it (see MangaDownloader.setWaitingForNetwork). */
+    @Volatile
+    var waitingForNetwork = false
+
     /**
      * Shows a notification from this builder.
      *
@@ -76,6 +81,8 @@ class MangaDownloadNotifier(
         with(progressNotificationBuilder) {
             if (!isDownloading) {
                 setSmallIcon(android.R.drawable.stat_sys_download)
+                // AniTenshi: drop the long text of a "stopped by the network" notification
+                setStyle(null)
                 clearActions()
                 // Open download manager when clicked
                 setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
@@ -93,11 +100,20 @@ class MangaDownloadNotifier(
                 )
             }
 
-            val downloadingProgressText = context.stringResource(
-                MR.strings.chapter_downloading_progress,
-                download.downloadedImages,
-                download.pages!!.size,
-            )
+            val pageCount = download.pages!!.size
+            // AniTenshi: while the network is gone it says so, with how far the chapter had got
+            val downloadingProgressText = if (waitingForNetwork) {
+                context.stringResource(
+                    TLMR.strings.anitenshi_download_notif_waiting_network_progress,
+                    download.downloadedImages * 100 / pageCount.coerceAtLeast(1),
+                )
+            } else {
+                context.stringResource(
+                    MR.strings.chapter_downloading_progress,
+                    download.downloadedImages,
+                    pageCount,
+                )
+            }
 
             if (preferences.hideNotificationContent.get()) {
                 setContentTitle(downloadingProgressText)
@@ -113,7 +129,7 @@ class MangaDownloadNotifier(
                 setContentText(downloadingProgressText)
             }
 
-            setProgress(download.pages!!.size, download.downloadedImages, false)
+            setProgress(pageCount, download.downloadedImages, false)
             setOngoing(true)
 
             show(Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)
@@ -125,6 +141,7 @@ class MangaDownloadNotifier(
      */
     fun onPaused() {
         with(progressNotificationBuilder) {
+            setStyle(null)
             setContentTitle(context.stringResource(AYMR.strings.download_paused))
             setContentText(context.stringResource(AYMR.strings.download_notifier_download_paused_chapters))
             setSmallIcon(R.drawable.ic_pause_24dp)
@@ -150,6 +167,41 @@ class MangaDownloadNotifier(
         }
 
         // Reset initial values
+        isDownloading = false
+    }
+
+    /**
+     * AniTenshi: the downloader stopped because of the network. One notification takes the place of the
+     * progress one: the queue starts again by itself when the network is back, with Resume and Cancel all.
+     * The chapters go on from the pages already saved, so there's nothing about starting over.
+     */
+    fun onStoppedByNetwork(noWifi: Boolean) {
+        with(progressNotificationBuilder) {
+            setContentTitle(context.stringResource(MR.strings.download_notifier_downloader_title))
+            val text = context.stringResource(
+                if (noWifi) TLMR.strings.anitenshi_download_waiting_wifi else TLMR.strings.anitenshi_download_waiting_network,
+            )
+            setContentText(text)
+            setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            setSmallIcon(R.drawable.ic_warning_white_24dp)
+            setProgress(0, 0, false)
+            setOngoing(false)
+            clearActions()
+            setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
+            addAction(
+                R.drawable.ic_play_arrow_24dp,
+                context.stringResource(MR.strings.action_resume),
+                NotificationReceiver.resumeDownloadsPendingBroadcast(context),
+            )
+            addAction(
+                R.drawable.ic_close_24dp,
+                context.stringResource(MR.strings.action_cancel_all),
+                NotificationReceiver.clearDownloadsPendingBroadcast(context),
+            )
+
+            show(Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)
+        }
+
         isDownloading = false
     }
 

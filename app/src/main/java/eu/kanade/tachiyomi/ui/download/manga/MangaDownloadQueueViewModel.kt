@@ -37,6 +37,9 @@ class MangaDownloadQueueViewModel(
     val isDownloaderRunning = downloadManager.isDownloaderRunning
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
 
+    // AniTenshi: waiting for the network, or stopped by it
+    val networkStatus = downloadManager.networkStatus
+
     fun startDownloads() = downloadManager.startDownloads()
 
     fun pauseDownloads() = downloadManager.pauseDownloads()

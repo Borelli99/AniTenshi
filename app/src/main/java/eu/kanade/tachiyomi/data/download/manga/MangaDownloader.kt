@@ -10,6 +10,7 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.entries.manga.model.getComicInfo
 import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
@@ -22,6 +23,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
 import eu.kanade.tachiyomi.util.storage.renameToOrCopy
 import eu.kanade.tachiyomi.util.storage.saveTo
+import eu.kanade.tachiyomi.util.system.activeNetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -114,6 +116,10 @@ class MangaDownloader(
     private val _queueState = MutableStateFlow<List<MangaDownload>>(emptyList())
     val queueState = _queueState.asStateFlow()
 
+    // AniTenshi: waiting for the network, or stopped by it (see MangaDownloadJob)
+    private val _networkStatus = MutableStateFlow(DownloadNetworkStatus())
+    val networkStatus = _networkStatus.asStateFlow()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
@@ -165,6 +171,7 @@ class MangaDownloader(
 
         isPaused = false
 
+        clearNetworkStatus()
         launchDownloaderJob()
 
         return pending.isNotEmpty()
@@ -184,6 +191,8 @@ class MangaDownloader(
             return
         }
 
+        clearNetworkStatus()
+
         if (isPaused && queueState.value.isNotEmpty()) {
             notifier.onPaused()
         } else {
@@ -191,6 +200,9 @@ class MangaDownloader(
         }
 
         isPaused = false
+
+        // AniTenshi: also drops the job that waits for the network to start the queue again
+        MangaDownloadJob.stop(context)
     }
 
     /**
@@ -209,9 +221,76 @@ class MangaDownloader(
      */
     fun clearQueue() {
         cancelDownloaderJob()
+        clearNetworkStatus()
 
         internalClearQueue()
         notifier.dismissProgress()
+    }
+
+    /**
+     * AniTenshi: the network went away while downloading ([waiting]) or came back. The chapters wait for it
+     * meanwhile (see [waitedForNetwork]): the queue and the notification say so.
+     */
+    fun setWaitingForNetwork(waiting: Boolean) {
+        notifier.waitingForNetwork = waiting
+        _networkStatus.update { status ->
+            when {
+                waiting -> status.copy(state = DownloadNetworkStatus.State.WAITING)
+                status.state == DownloadNetworkStatus.State.WAITING -> DownloadNetworkStatus()
+                else -> status
+            }
+        }
+        // The notification only changes when a page is done, so it's brought up to date here.
+        queueState.value
+            .firstOrNull { it.status == MangaDownload.State.DOWNLOADING && !it.pages.isNullOrEmpty() }
+            ?.let { notifier.onProgressChange(it) }
+    }
+
+    /**
+     * AniTenshi: stops because there's no network (or no Wi-Fi with [noWifi]). Unlike episodes, chapters
+     * aren't marked as failed nor started over: the pages already saved stay, and the chapter goes on from
+     * there when the queue starts again.
+     */
+    fun stopForNetwork(noWifi: Boolean) {
+        cancelDownloaderJob()
+        queueState.value
+            .filter { it.status == MangaDownload.State.DOWNLOADING }
+            .forEach { it.status = MangaDownload.State.QUEUE }
+        notifier.waitingForNetwork = false
+        _networkStatus.value = DownloadNetworkStatus(
+            state = if (noWifi) DownloadNetworkStatus.State.NO_WIFI else DownloadNetworkStatus.State.OFFLINE,
+        )
+        notifier.onStoppedByNetwork(noWifi = noWifi)
+    }
+
+    private fun clearNetworkStatus() {
+        notifier.waitingForNetwork = false
+        _networkStatus.value = DownloadNetworkStatus()
+    }
+
+    /**
+     * AniTenshi: whether [error] came from the network going away. If so, this waits until the network is
+     * back and returns true, so the caller tries again without counting a failure; if it's gone for too long,
+     * the job stops the downloader meanwhile (see [stopForNetwork]). The short pause first gives Android time
+     * to notice that the network is gone, since a request can fail a moment before.
+     */
+    private suspend fun waitedForNetwork(error: Throwable): Boolean {
+        if (error is CancellationException) return false
+        delay(NETWORK_CHECK_DELAY)
+        if (context.activeNetworkState().isOnline) return false
+        while (!context.activeNetworkState().isOnline) delay(1.seconds)
+        return true
+    }
+
+    /** AniTenshi: runs [block], and again once the network is back if it failed because it went away. */
+    private suspend fun <T> retryWhenNetworkBack(block: suspend () -> T): T {
+        while (true) {
+            try {
+                return block()
+            } catch (e: Throwable) {
+                if (!waitedForNetwork(e)) throw e
+            }
+        }
     }
 
     /**
@@ -434,7 +513,8 @@ class MangaDownloader(
             // If the page list already exists, start from the file
             val pageList = download.pages ?: run {
                 // Otherwise, pull page list from network and add them to download object
-                val pages = download.source.getPageList(download.chapter.toSChapter())
+                // AniTenshi: if the network goes away, wait for it instead of failing the chapter
+                val pages = retryWhenNetworkBack { download.source.getPageList(download.chapter.toSChapter()) }
 
                 if (pages.isEmpty()) {
                     throw Exception(context.stringResource(MR.strings.page_list_empty_error))
@@ -474,7 +554,7 @@ class MangaDownloader(
                         if (page.imageUrl.isNullOrEmpty()) {
                             page.status = Page.State.LOAD_PAGE
                             try {
-                                page.imageUrl = download.source.getImageUrl(page)
+                                page.imageUrl = retryWhenNetworkBack { download.source.getImageUrl(page) }
                             } catch (e: Throwable) {
                                 page.status = Page.State.ERROR
                             }
@@ -587,6 +667,7 @@ class MangaDownloader(
     ): UniFile {
         page.status = Page.State.DOWNLOAD_IMAGE
         page.progress = 0
+        var failures = 0
         return flow {
             val file = tmpDir.findFile("$filename.tmp")
                 ?: tmpDir.createFile("$filename.tmp")!!
@@ -615,12 +696,17 @@ class MangaDownloader(
             emit(image)
         }
             // Retry 3 times, waiting 2, 4 and 8 seconds between attempts.
-            .retryWhen { _, attempt ->
-                if (attempt < 3) {
-                    delay((2L shl attempt.toInt()).seconds)
-                    true
-                } else {
-                    false
+            // AniTenshi: a page that fails because the network went away waits for it to come back instead,
+            // without using up its retries, and goes on from what it had saved.
+            .retryWhen { cause, _ ->
+                when {
+                    waitedForNetwork(cause) -> true
+                    failures < 3 -> {
+                        delay((2L shl failures).seconds)
+                        failures++
+                        true
+                    }
+                    else -> false
                 }
             }
             .flowOn(Dispatchers.IO)
@@ -851,3 +937,6 @@ class MangaDownloader(
 
 // Arbitrary minimum required space to start a download: 200 MB
 private const val MIN_DISK_SPACE = 200L * 1024 * 1024
+
+// AniTenshi: how long a failed request waits before checking whether the network went away
+private val NETWORK_CHECK_DELAY = 2.seconds

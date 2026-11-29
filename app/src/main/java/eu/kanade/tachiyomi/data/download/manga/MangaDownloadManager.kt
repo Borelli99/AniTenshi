@@ -64,6 +64,9 @@ class MangaDownloadManager(
     fun downloaderStart() = downloader.start()
     fun downloaderStop(reason: String? = null) = downloader.stop(reason)
 
+    // AniTenshi: waiting for the network, or stopped by it (see MangaDownloadJob)
+    val networkStatus get() = downloader.networkStatus
+
     val isDownloaderRunning
         get() = MangaDownloadJob.isRunningFlow(context)
 

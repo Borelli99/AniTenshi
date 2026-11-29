@@ -87,7 +87,6 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.player.service.HttpServerService
-import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
@@ -457,7 +456,14 @@ class MainActivity : BaseActivity() {
                         )
                     },
                     dismissButton = {
-                        TextButton(onClick = { openInBrowser(RELEASE_URL) }) {
+                        // AniTenshi: the page is looked up, so it opens in a beta too
+                        TextButton(
+                            onClick = {
+                                lifecycleScope.launch {
+                                    openInBrowser(appGraph.updateChecker.whatsNewUrl())
+                                }
+                            },
+                        ) {
                             Text(text = stringResource(MR.strings.whats_new))
                         }
                     },

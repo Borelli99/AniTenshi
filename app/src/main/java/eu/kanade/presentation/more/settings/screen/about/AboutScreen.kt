@@ -52,7 +52,6 @@ import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
-import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.isNightlyBuildType
@@ -163,7 +162,8 @@ fun AboutScreen() {
                         null
                     },
                     onWhatsNew = if (!BuildConfig.DEBUG) {
-                        { uriHandler.openUri(RELEASE_URL) }
+                        // AniTenshi: the page is looked up, so it opens in a beta too
+                        { scope.launch { uriHandler.openUri(context.appGraph.updateChecker.whatsNewUrl()) } }
                     } else {
                         null
                     },

@@ -25,6 +25,10 @@ class GetApplicationRelease(
         }
     }
 
+    /** AniTenshi: the web page of the release with build number [buildNumber], see [ReleaseService.releasePage]. */
+    suspend fun releasePage(repository: String, buildNumber: Long): String? =
+        service.releasePage(repository, buildNumber)
+
     private fun isNewVersion(
         isNightly: Boolean,
         commitCount: Int,

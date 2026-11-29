@@ -41,12 +41,36 @@ class ReleaseServiceImpl(
         )
     }
 
+    /**
+     * AniTenshi: the stable release tagged "r<number>" or, while that doesn't exist yet, the rolling "beta"
+     * pre-release when its title has that number. A beta build can't link to its notes by tag, since betas
+     * are always tagged "beta".
+     */
+    override suspend fun releasePage(repository: String, buildNumber: Long): String? {
+        fetchOrNull("https://api.github.com/repos/$repository/releases/tags/r$buildNumber")
+            ?.let { return it.releaseLink }
+        val beta = fetchOrNull("https://api.github.com/repos/$repository/releases/tags/$BETA_TAG") ?: return null
+        return beta.releaseLink.takeIf { beta.betaNumber() == buildNumber }
+    }
+
     private suspend fun fetch(url: String): GithubRelease = with(json) {
         networkService.client
             .newCall(GET(url))
             .awaitSuccess()
             .parseAs<GithubRelease>()
     }
+
+    /** AniTenshi: like [fetch], null when the release isn't there or can't be read. */
+    private suspend fun fetchOrNull(url: String): GithubRelease? = try {
+        fetch(url)
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        null
+    }
+
+    /** AniTenshi: the build number in the title of the "beta" release, like "AniTenshi 1.0.22 beta (r10055)". */
+    private fun GithubRelease.betaNumber(): Long? =
+        name?.let { betaNumberRegex.find(it)?.groupValues?.get(1)?.toLongOrNull() }
 
     /**
      * AniTenshi: the pre-release with the fixed tag "beta". Its title ends with the build

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -113,6 +114,9 @@ fun CastBubble(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .size(48.dp)
                     .alpha(0.85f),
+                // AniTenshi: gold with a night blue icon, in the light theme too, as in the preview
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
             ) {
                 Icon(
                     imageVector = Icons.Default.CastConnected,

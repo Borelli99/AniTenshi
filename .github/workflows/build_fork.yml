@@ -6,11 +6,14 @@ name: Build AniTenshi APK
 # the tag "beta" (one at a time, title "AniTenshi <version> beta (r<number>)"): the app offers it only
 # to whoever turned on Settings > Info > Beta tester. Once master has a stable release with the same or
 # a higher number, the beta is removed.
+# Pushes to check/** branches only build (and sign) the APK, to see whether work in progress compiles:
+# nothing is published.
 on:
   push:
     branches:
       - master
       - 'test/**'
+      - 'check/**'
     paths-ignore:
       - '**.md'
   workflow_dispatch:
@@ -123,6 +126,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Publish release
+        if: ${{ !startsWith(github.ref, 'refs/heads/check/') }}
         env:
           GH_TOKEN: ${{ github.token }}
           IS_TEST: ${{ github.ref != 'refs/heads/master' }}

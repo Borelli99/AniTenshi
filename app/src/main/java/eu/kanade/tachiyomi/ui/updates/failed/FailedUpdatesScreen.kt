@@ -293,9 +293,7 @@ private object FailedUpdatesScreenContent {
         preference.set(if (id in current) current - id else current + id)
     }
 
-    private companion object {
-        val MaxContentWidth = 600.dp
-    }
+    private val MaxContentWidth = 600.dp
 }
 
 @Composable

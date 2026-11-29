@@ -2,6 +2,7 @@ package eu.kanade.presentation.entries.anime
 
 import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -59,14 +60,19 @@ import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
 import com.google.android.gms.cast.MediaQueueItem
 import com.google.android.gms.cast.MediaStatus
-import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.common.images.WebImage
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
+import eu.kanade.tachiyomi.ui.player.cast.CastVideoUrl
+import eu.kanade.tachiyomi.ui.player.cast.ExpandedControlsActivity
+import eu.kanade.tachiyomi.ui.player.cast.castWhenConnected
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.QualitySheetHosterContent
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.QualitySheetVideoContent
@@ -81,6 +87,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchUI
@@ -585,15 +592,23 @@ private fun VideoList(
                     // start tail cast
                     onCastClicked = {
                         scope.launch {
-                            if (playerPreferences.enableCast().get()) {
-                                sendChaptersToCast(
-                                    context,
-                                    anime.title,
-                                    episode.name,
-                                    episode.lastSecondSeen,
-                                    anime.thumbnailUrl.orEmpty(),
-                                    currentVideo.videoUrl,
-                                )
+                            if (context.appGraph.playerPreferences.enableCast().get()) {
+                                val source = context.appGraph.animeSourceManager.get(anime.source) as? AnimeHttpSource
+                                val videoUrl = withIOContext { CastVideoUrl.proxied(context, currentVideo, source) }
+                                    ?: currentVideo.videoUrl
+                                castWhenConnected(context) { session ->
+                                    sendChaptersToCast(
+                                        context,
+                                        session,
+                                        episode.id,
+                                        anime.source,
+                                        anime.title,
+                                        episode.name,
+                                        episode.lastSecondSeen,
+                                        anime.thumbnailUrl.orEmpty(),
+                                        videoUrl,
+                                    )
+                                }
                             } else {
                                 context.toast("Cast is disabled")
                             }
@@ -756,18 +771,16 @@ private fun ClickableRow(
 
 private fun sendChaptersToCast(
     context: Context,
+    castSession: CastSession,
+    episodeId: Long,
+    sourceId: Long,
     title: String,
     episode: String,
     lastSecondSeen: Long,
     image: String,
     videoUrl: String,
 ) {
-    val castSession = CastContext.getSharedInstance(context).sessionManager.currentCastSession
-    val remoteMediaClient = castSession?.remoteMediaClient
-    if (castSession == null || !castSession.isConnected) {
-        Toast.makeText(context, "Cast is not connected", Toast.LENGTH_SHORT).show()
-        return
-    }
+    val remoteMediaClient = castSession.remoteMediaClient
     if (remoteMediaClient != null) {
         val mediaMetadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply {
             putString(MediaMetadata.KEY_TITLE, title)
@@ -783,22 +796,39 @@ private fun sendChaptersToCast(
             .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
             .setContentType(contentType)
             .setMetadata(mediaMetadata)
+            .setCustomData(CastProgressSync.episodeData(episodeId, sourceId))
             .build()
         val mediaQueueItem = MediaQueueItem.Builder(mediaInfo)
             .setAutoplay(true)
             .setStartTime(lastSecondSeen.toDouble() / 1000)
             .build()
-        val mediaStatus = remoteMediaClient.mediaStatus
-        if (mediaStatus != null && mediaStatus.playerState == MediaStatus.PLAYER_STATE_PLAYING) {
-            // Si hay un video reproduciéndose, agregar el nuevo video a la cola
-            remoteMediaClient.queueAppendItem(mediaQueueItem, null)
+        // Anything loaded on the device, paused or buffering too, keeps playing and gets the episode
+        // queued after it.
+        val playerState = remoteMediaClient.mediaStatus?.playerState
+        if (playerState != null && playerState != MediaStatus.PLAYER_STATE_IDLE) {
+            remoteMediaClient.queueAppendItem(mediaQueueItem, null).setResultCallback { result ->
+                if (result.status.isSuccess) {
+                    context.toast(TLMR.strings.cast_video_added_to_queue)
+                } else {
+                    castSession.logcat(LogPriority.ERROR) { "Cast device couldn't queue the episode: ${result.status}" }
+                    context.toast(TLMR.strings.cast_error_loading)
+                }
+            }
         } else {
             // Si no hay un video reproduciéndose, cargar el video directamente
             val mediaLoadRequestData = MediaLoadRequestData.Builder()
                 .setMediaInfo(mediaInfo)
+                .setAutoplay(true)
                 .setCurrentTime(lastSecondSeen)
                 .build()
-            remoteMediaClient.load(mediaLoadRequestData)
+            remoteMediaClient.load(mediaLoadRequestData).setResultCallback { result ->
+                if (result.status.isSuccess) {
+                    context.startActivity(Intent(context, ExpandedControlsActivity::class.java))
+                } else {
+                    castSession.logcat(LogPriority.ERROR) { "Cast device couldn't load the episode: ${result.status}" }
+                    context.toast(TLMR.strings.cast_error_loading)
+                }
+            }
         }
     } else {
         Toast.makeText(context, "remoteMediaClient is null", Toast.LENGTH_SHORT).show()

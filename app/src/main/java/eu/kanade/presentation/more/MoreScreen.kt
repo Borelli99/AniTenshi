@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
@@ -271,7 +272,7 @@ fun MoreScreen(
                     CardEntry(
                         title = stringResource(MR.strings.pref_category_about),
                         // getVersionName already starts with the app's name
-                        subtitle = AboutScreen.getVersionName(withBuildDate = false),
+                        subtitle = AboutScreen.getVersionName(LocalContext.current, withBuildDate = false),
                         icon = MaterialSymbols.Rounded.Info,
                         onClick = onClickAbout,
                     )

@@ -14,15 +14,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.CurrentChapter
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import mihon.app.di.appGraph
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.presentation.core.components.material.padding
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /** Below this window width (in dp) the player buttons don't fit side by side: a phone held upright. */
 const val COMPACT_PLAYER_CONTROLS_MAX_WIDTH_DP = 520
@@ -56,7 +56,8 @@ fun CompactBottomPlayerControls(
     onPipClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
+    val context = LocalContext.current
+    val playerPreferences = remember(context) { context.appGraph.playerPreferences }
     val buttonSpacing = if (LocalConfiguration.current.screenWidthDp < TIGHT_PLAYER_BUTTONS_MAX_WIDTH_DP) {
         TightButtonSpacing
     } else {

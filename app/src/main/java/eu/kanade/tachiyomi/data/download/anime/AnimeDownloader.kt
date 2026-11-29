@@ -111,6 +111,10 @@ class AnimeDownloader(
     private val _queueState = MutableStateFlow<List<AnimeDownload>>(emptyList())
     val queueState = _queueState.asStateFlow()
 
+    // AniTenshi: waiting for the network, or stopped by it (see AnimeDownloadJob)
+    private val _networkStatus = MutableStateFlow(AnimeDownloadNetworkStatus())
+    val networkStatus = _networkStatus.asStateFlow()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Held while an episode downloads, see [launchDownloadJob]. */
@@ -156,6 +160,7 @@ class AnimeDownloader(
         val pending = queueState.value.filter { it.status != AnimeDownload.State.DOWNLOADED }
         pending.forEach { if (it.status != AnimeDownload.State.QUEUE) it.status = AnimeDownload.State.QUEUE }
 
+        clearNetworkStatus()
         launchDownloaderJob()
 
         return pending.isNotEmpty()
@@ -176,6 +181,8 @@ class AnimeDownloader(
             notifier.onWarning(reason)
             return
         }
+
+        clearNetworkStatus()
 
         if (queueState.value.isNotEmpty()) {
             notifier.onPaused()
@@ -201,9 +208,46 @@ class AnimeDownloader(
      */
     fun clearQueue() {
         cancelDownloaderJob()
+        clearNetworkStatus()
 
         internalClearQueue()
         notifier.dismissProgress()
+    }
+
+    /**
+     * AniTenshi: the network went away while downloading ([waiting]) or came back. The downloads go on
+     * meanwhile: the queue and the notification say they're waiting for the network.
+     */
+    fun setWaitingForNetwork(waiting: Boolean) {
+        notifier.waitingForNetwork = waiting
+        _networkStatus.update { status ->
+            when {
+                waiting -> status.copy(state = AnimeDownloadNetworkStatus.State.WAITING)
+                status.state == AnimeDownloadNetworkStatus.State.WAITING -> AnimeDownloadNetworkStatus()
+                else -> status
+            }
+        }
+    }
+
+    /**
+     * AniTenshi: stops because there's no network (or no Wi-Fi with [noWifi]). FFmpeg can't go on with a
+     * half-written file, so what was downloading starts over when the queue starts again.
+     */
+    fun stopForNetwork(noWifi: Boolean) {
+        cancelDownloaderJob()
+        val interrupted = queueState.value.filter { it.status == AnimeDownload.State.DOWNLOADING }
+        interrupted.forEach { it.status = AnimeDownload.State.QUEUE }
+        notifier.waitingForNetwork = false
+        _networkStatus.value = AnimeDownloadNetworkStatus(
+            state = if (noWifi) AnimeDownloadNetworkStatus.State.NO_WIFI else AnimeDownloadNetworkStatus.State.OFFLINE,
+            interruptedEpisodeIds = interrupted.map { it.episode.id }.toSet(),
+        )
+        notifier.onStoppedByNetwork(noWifi = noWifi, interrupted = interrupted.isNotEmpty())
+    }
+
+    private fun clearNetworkStatus() {
+        notifier.waitingForNetwork = false
+        _networkStatus.value = AnimeDownloadNetworkStatus()
     }
 
     /**

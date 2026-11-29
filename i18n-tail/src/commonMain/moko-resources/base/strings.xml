@@ -772,4 +772,19 @@
     <!-- AniTenshi: anime downloads stopped by the network -->
     <string name="anitenshi_download_waiting_network">No network connection: downloads will start again when it\'s back</string>
     <string name="anitenshi_download_waiting_wifi">No Wi-Fi connection: downloads will start again on Wi-Fi</string>
+    <string name="anitenshi_downloads_waiting_network">Waiting for the network</string>
+    <string name="anitenshi_downloads_waiting_network_detail">The download goes on as soon as it\'s back</string>
+    <string name="anitenshi_downloads_waiting_start_detail">They start as soon as the network is back</string>
+    <string name="anitenshi_downloads_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="anitenshi_downloads_waiting_wifi_detail">They start as soon as you\'re on Wi-Fi</string>
+    <string name="anitenshi_downloads_interrupted">Download interrupted</string>
+    <string name="anitenshi_downloads_interrupted_detail">They start over when the network is back</string>
+    <string name="anitenshi_downloads_interrupted_wifi_detail">They start over on Wi-Fi</string>
+    <string name="anitenshi_downloads_state_waiting_network">Waiting for the network</string>
+    <string name="anitenshi_downloads_state_restart">Will start over</string>
+    <string name="anitenshi_download_notif_waiting_network">Waiting for the connection to continue</string>
+    <string name="anitenshi_download_notif_waiting_network_progress">Waiting for the connection to continue (%1$d%%)</string>
+    <string name="anitenshi_download_notif_interrupted">Download interrupted</string>
+    <string name="anitenshi_download_notif_interrupted_text">No connection for 2 minutes: the episodes will start over as soon as it\'s back</string>
+    <string name="anitenshi_download_notif_interrupted_wifi_text">No Wi-Fi: the episodes will start over as soon as you\'re on Wi-Fi</string>
 </resources>

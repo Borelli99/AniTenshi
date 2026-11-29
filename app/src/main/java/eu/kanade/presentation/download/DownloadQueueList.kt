@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,12 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.heading
@@ -64,6 +69,7 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.updates.UpdatesColumnItem
 import eu.kanade.presentation.updates.UpdatesProgress
+import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadNetworkStatus
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.source.model.Page
@@ -419,7 +425,8 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val state by remember(download) { download.stateFlow() }.collectAsState(DownloadRowState.Queued)
+    val downloadState by remember(download) { download.stateFlow() }.collectAsState(DownloadRowState.Queued)
+    val state = downloadState.withNetwork(download, LocalAnimeDownloadNetwork.current)
     // The shape alone changes while rows are dragged, never the height, so the list doesn't jump
     val shape = when {
         isDragging -> RoundedCornerShape(14.dp)
@@ -511,6 +518,30 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
             IndeterminateBar()
         }
 
+        // AniTenshi: the network went away; the bar stands still, a little faded, until it's back
+        is DownloadRowState.WaitingForNetwork -> {
+            IconLabel(
+                icon = Icons.Outlined.WifiOff,
+                text = stringResource(TLMR.strings.anitenshi_downloads_state_waiting_network),
+                color = colors.secondary,
+            )
+            if (state.fraction != null) {
+                UpdatesProgress(
+                    fraction = state.fraction,
+                    text = stringResource(AYMR.strings.episode_download_progress, (state.fraction * 100).toInt()),
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .alpha(0.6f),
+                )
+            }
+        }
+
+        DownloadRowState.WillRestart -> IconLabel(
+            icon = Icons.Outlined.RestartAlt,
+            text = stringResource(TLMR.strings.anitenshi_downloads_state_restart),
+            color = colors.onSurfaceVariant,
+        )
+
         is DownloadRowState.Downloading -> {
             DownloadingLabel(stringResource(TLMR.strings.anitenshi_downloads_state_downloading))
             if (state.fraction == null) {
@@ -535,6 +566,27 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun IconLabel(icon: ImageVector, text: String, color: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = color,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = color,
+        )
     }
 }
 
@@ -659,10 +711,19 @@ private val DownloadQueueEntry.itemName: String
         is DownloadQueueEntry.Anime -> download.episode.name
     }
 
+/** AniTenshi: the anime downloads' network status, for the rows of the anime queue. */
+val LocalAnimeDownloadNetwork = compositionLocalOf { AnimeDownloadNetworkStatus() }
+
 private sealed interface DownloadRowState {
     data object Queued : DownloadRowState
     data object Starting : DownloadRowState
     data object Failed : DownloadRowState
+
+    /** AniTenshi: downloading, but the network went away; [fraction] is how far it had got. */
+    data class WaitingForNetwork(val fraction: Float?) : DownloadRowState
+
+    /** AniTenshi: was downloading when the network stopped the queue: it starts over. */
+    data object WillRestart : DownloadRowState
 
     /**
      * @param fraction how much is done, null when the size isn't known.
@@ -697,6 +758,29 @@ private fun MangaDownload.pagesProgressFlow() = pagesFlow.flatMapLatest { pages 
                 totalProgress = states.sumOf { (_, progress) -> progress },
             )
         }
+    }
+}
+
+/** AniTenshi: what the network changes in an anime row's state. */
+private fun DownloadRowState.withNetwork(
+    download: DownloadQueueEntry,
+    network: AnimeDownloadNetworkStatus,
+): DownloadRowState {
+    if (download !is DownloadQueueEntry.Anime) return this
+    val current = this
+    return when (network.state) {
+        AnimeDownloadNetworkStatus.State.NONE -> current
+        AnimeDownloadNetworkStatus.State.WAITING -> when (current) {
+            DownloadRowState.Starting -> DownloadRowState.WaitingForNetwork(fraction = null)
+            is DownloadRowState.Downloading -> DownloadRowState.WaitingForNetwork(current.fraction)
+            else -> current
+        }
+        AnimeDownloadNetworkStatus.State.OFFLINE, AnimeDownloadNetworkStatus.State.NO_WIFI ->
+            if (current == DownloadRowState.Queued && download.download.episode.id in network.interruptedEpisodeIds) {
+                DownloadRowState.WillRestart
+            } else {
+                current
+            }
     }
 }
 

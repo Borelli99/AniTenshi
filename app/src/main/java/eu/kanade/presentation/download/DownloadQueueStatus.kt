@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -31,17 +32,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.PluralsResource
 import eu.kanade.presentation.updates.UpdatesColumnItem
+import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadNetworkStatus
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
- * AniTenshi: the top of the download queue. Says whether downloads are going or paused, how many titles and
- * episodes or chapters are left, and has the one button that pauses or resumes them (resuming also retries
- * the ones that failed).
+ * AniTenshi: the top of the download queue. Says whether downloads are going or paused (or waiting for the
+ * network, or stopped by it), how many titles and episodes or chapters are left, and has the one button that
+ * pauses or resumes them (resuming also retries the ones that failed). The count and the button sit on a row
+ * of their own, so the status never has to wrap or cut the count short on a phone.
  *
  * @param itemsPlural the plural for what is left, episodes or chapters.
+ * @param networkStatus how the network is holding up the downloads (anime only).
  */
 @Composable
 fun DownloadQueueStatusCard(
@@ -52,75 +56,118 @@ fun DownloadQueueStatusCard(
     onPause: () -> Unit,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
+    networkStatus: AnimeDownloadNetworkStatus = AnimeDownloadNetworkStatus(),
 ) {
     val colors = MaterialTheme.colorScheme
+    val interrupted = networkStatus.interruptedEpisodeIds.isNotEmpty()
+    val (title, detail) = when (networkStatus.state) {
+        AnimeDownloadNetworkStatus.State.WAITING -> stringResource(TLMR.strings.anitenshi_downloads_waiting_network) to
+            stringResource(TLMR.strings.anitenshi_downloads_waiting_network_detail)
+        AnimeDownloadNetworkStatus.State.OFFLINE -> if (interrupted) {
+            stringResource(TLMR.strings.anitenshi_downloads_interrupted) to
+                stringResource(TLMR.strings.anitenshi_downloads_interrupted_detail)
+        } else {
+            stringResource(TLMR.strings.anitenshi_downloads_waiting_network) to
+                stringResource(TLMR.strings.anitenshi_downloads_waiting_start_detail)
+        }
+        AnimeDownloadNetworkStatus.State.NO_WIFI -> if (interrupted) {
+            stringResource(TLMR.strings.anitenshi_downloads_interrupted) to
+                stringResource(TLMR.strings.anitenshi_downloads_interrupted_wifi_detail)
+        } else {
+            stringResource(TLMR.strings.anitenshi_downloads_waiting_wifi) to
+                stringResource(TLMR.strings.anitenshi_downloads_waiting_wifi_detail)
+        }
+        AnimeDownloadNetworkStatus.State.NONE -> if (isRunning) {
+            stringResource(TLMR.strings.anitenshi_downloads_running) to null
+        } else {
+            stringResource(TLMR.strings.anitenshi_downloads_paused) to null
+        }
+    }
+    val icon = when {
+        networkStatus.state != AnimeDownloadNetworkStatus.State.NONE -> Icons.Outlined.WifiOff
+        isRunning -> Icons.Outlined.Download
+        else -> Icons.Outlined.Pause
+    }
     UpdatesColumnItem(modifier = modifier) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
             color = colors.surfaceContainerHigh,
         ) {
-            Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center,
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Icon(
-                        imageVector = if (isRunning) Icons.Outlined.Download else Icons.Outlined.Pause,
-                        contentDescription = null,
-                        tint = if (isRunning) colors.secondary else colors.onSurfaceVariant,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceContainerHighest),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = if (icon == Icons.Outlined.Pause) colors.onSurfaceVariant else colors.secondary,
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface,
+                        )
+                        if (detail != null) {
+                            Text(
+                                text = detail,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 58.dp, top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        text = if (isRunning) {
-                            stringResource(TLMR.strings.anitenshi_downloads_running)
-                        } else {
-                            stringResource(TLMR.strings.anitenshi_downloads_paused)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onSurface,
-                    )
                     Text(
                         text = pluralStringResource(TLMR.plurals.anitenshi_downloads_titles, titleCount, titleCount) +
                             " · " + pluralStringResource(itemsPlural, itemCount, itemCount),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-                Button(
-                    onClick = if (isRunning) onPause else onResume,
-                    modifier = Modifier.heightIn(min = 44.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.secondary,
-                        contentColor = colors.onSecondary,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = if (isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = stringResource(if (isRunning) MR.strings.action_pause else MR.strings.action_resume),
-                        modifier = Modifier.padding(start = 8.dp),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Button(
+                        onClick = if (isRunning) onPause else onResume,
+                        modifier = Modifier.heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.secondary,
+                            contentColor = colors.onSecondary,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = if (isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(if (isRunning) MR.strings.action_pause else MR.strings.action_resume),
+                            modifier = Modifier.padding(start = 8.dp),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }

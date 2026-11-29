@@ -685,4 +685,19 @@
   <string name="audio_language_dialog_message">Si usa per questa serie quando si sceglie la traccia audio. Anche scegliere una traccia audio nel player la cambia.</string>
   <string name="anitenshi_download_waiting_network">Nessuna connessione: i download ripartono appena torna la rete</string>
   <string name="anitenshi_download_waiting_wifi">Nessun Wi-Fi: i download ripartono appena ti colleghi al Wi-Fi</string>
+  <string name="anitenshi_downloads_waiting_network">In attesa della rete</string>
+  <string name="anitenshi_downloads_waiting_network_detail">Il download continua appena torna</string>
+  <string name="anitenshi_downloads_waiting_start_detail">Partono appena torna la rete</string>
+  <string name="anitenshi_downloads_waiting_wifi">In attesa del Wi-Fi</string>
+  <string name="anitenshi_downloads_waiting_wifi_detail">Partono appena ti colleghi al Wi-Fi</string>
+  <string name="anitenshi_downloads_interrupted">Download interrotto</string>
+  <string name="anitenshi_downloads_interrupted_detail">Ripartono da capo quando torna la rete</string>
+  <string name="anitenshi_downloads_interrupted_wifi_detail">Ripartono da capo sul Wi-Fi</string>
+  <string name="anitenshi_downloads_state_waiting_network">In attesa della rete</string>
+  <string name="anitenshi_downloads_state_restart">Ripartirà da capo</string>
+  <string name="anitenshi_download_notif_waiting_network">In attesa della connessione per continuare</string>
+  <string name="anitenshi_download_notif_waiting_network_progress">In attesa della connessione per continuare (%1$d%%)</string>
+  <string name="anitenshi_download_notif_interrupted">Download interrotto</string>
+  <string name="anitenshi_download_notif_interrupted_text">Nessuna connessione da 2 minuti: gli episodi ricominceranno da capo appena torna la rete</string>
+  <string name="anitenshi_download_notif_interrupted_wifi_text">Nessun Wi-Fi: gli episodi ricominceranno da capo appena ti colleghi al Wi-Fi</string>
 </resources>

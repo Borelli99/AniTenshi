@@ -72,6 +72,11 @@ class AnimeDownloadManager(
     fun downloaderStart() = downloader.start()
     fun downloaderStop(reason: String? = null) = downloader.stop(reason)
 
+    // AniTenshi: the network and the downloads (see AnimeDownloadJob)
+    val networkStatus get() = downloader.networkStatus
+    fun setWaitingForNetwork(waiting: Boolean) = downloader.setWaitingForNetwork(waiting)
+    fun stopForNetwork(noWifi: Boolean) = downloader.stopForNetwork(noWifi)
+
     val isDownloaderRunning
         get() = AnimeDownloadJob.isRunningFlow(context)
 

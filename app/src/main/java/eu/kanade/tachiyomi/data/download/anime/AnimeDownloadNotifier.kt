@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import java.util.regex.Pattern
 
 /**
@@ -50,6 +51,10 @@ class AnimeDownloadNotifier(
      */
     private var isDownloading = false
 
+    /** AniTenshi: the network went away; the download waits for it (see AnimeDownloader.setWaitingForNetwork). */
+    @Volatile
+    var waitingForNetwork = false
+
     /**
      * Shows a notification from this builder.
      *
@@ -76,6 +81,8 @@ class AnimeDownloadNotifier(
         with(progressNotificationBuilder) {
             if (!isDownloading) {
                 setSmallIcon(android.R.drawable.stat_sys_download)
+                // AniTenshi: drop the long text of a "stopped by the network" notification
+                setStyle(null)
                 clearActions()
                 // Open download manager when clicked
                 setContentIntent(
@@ -95,10 +102,14 @@ class AnimeDownloadNotifier(
                 )
             }
 
-            val downloadingProgressText = if (download.progress == 0) {
-                context.stringResource(AYMR.strings.downloading)
-            } else {
-                context.stringResource(AYMR.strings.episode_downloading_progress, download.progress)
+            val downloadingProgressText = when {
+                waitingForNetwork && download.progress > 0 -> context.stringResource(
+                    TLMR.strings.anitenshi_download_notif_waiting_network_progress,
+                    download.progress,
+                )
+                waitingForNetwork -> context.stringResource(TLMR.strings.anitenshi_download_notif_waiting_network)
+                download.progress == 0 -> context.stringResource(AYMR.strings.downloading)
+                else -> context.stringResource(AYMR.strings.episode_downloading_progress, download.progress)
             }
 
             if (preferences.hideNotificationContent().get()) {
@@ -114,10 +125,11 @@ class AnimeDownloadNotifier(
                 setContentTitle("$title - $episode".chop(30))
                 setContentText(downloadingProgressText)
             }
-            if (download.progress == 0) {
+            // While it waits for the network the bar stands still instead of looking busy
+            if (download.progress == 0 && !waitingForNetwork) {
                 setProgress(100, download.progress, true)
             } else {
-                setProgress(100, download.progress, false)
+                setProgress(100, download.progress.coerceAtLeast(0), false)
             }
             setOngoing(true)
 
@@ -130,6 +142,7 @@ class AnimeDownloadNotifier(
      */
     fun onPaused() {
         with(progressNotificationBuilder) {
+            setStyle(null)
             setContentTitle(context.stringResource(AYMR.strings.download_paused))
             setContentText(context.stringResource(AYMR.strings.download_notifier_download_paused_episodes))
             setSmallIcon(R.drawable.ic_pause_24dp)
@@ -155,6 +168,55 @@ class AnimeDownloadNotifier(
         }
 
         // Reset initial values
+        isDownloading = false
+    }
+
+    /**
+     * AniTenshi: the downloader stopped because of the network. One notification takes the place of the
+     * progress one: what happened, and that the queue starts again by itself, with Resume and Cancel all.
+     *
+     * @param interrupted whether an episode was downloading: it starts over.
+     */
+    fun onStoppedByNetwork(noWifi: Boolean, interrupted: Boolean) {
+        with(progressNotificationBuilder) {
+            setContentTitle(
+                context.stringResource(
+                    if (interrupted) {
+                        TLMR.strings.anitenshi_download_notif_interrupted
+                    } else {
+                        MR.strings.download_notifier_downloader_title
+                    },
+                ),
+            )
+            val text = context.stringResource(
+                when {
+                    interrupted && noWifi -> TLMR.strings.anitenshi_download_notif_interrupted_wifi_text
+                    interrupted -> TLMR.strings.anitenshi_download_notif_interrupted_text
+                    noWifi -> TLMR.strings.anitenshi_download_waiting_wifi
+                    else -> TLMR.strings.anitenshi_download_waiting_network
+                },
+            )
+            setContentText(text)
+            setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            setSmallIcon(R.drawable.ic_warning_white_24dp)
+            setProgress(0, 0, false)
+            setOngoing(false)
+            clearActions()
+            setContentIntent(NotificationHandler.openAnimeDownloadManagerPendingActivity(context))
+            addAction(
+                R.drawable.ic_play_arrow_24dp,
+                context.stringResource(MR.strings.action_resume),
+                NotificationReceiver.resumeAnimeDownloadsPendingBroadcast(context),
+            )
+            addAction(
+                R.drawable.ic_close_24dp,
+                context.stringResource(MR.strings.action_cancel_all),
+                NotificationReceiver.clearAnimeDownloadsPendingBroadcast(context),
+            )
+
+            show(Notifications.ID_DOWNLOAD_EPISODE_PROGRESS)
+        }
+
         isDownloading = false
     }
 

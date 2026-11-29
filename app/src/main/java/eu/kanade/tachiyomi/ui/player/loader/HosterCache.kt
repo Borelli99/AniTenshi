@@ -240,6 +240,9 @@ class HosterCache(
         private const val DEFAULT_MAX_HOSTERS = 300
         private val WRITE_DELAY = 1.seconds
 
+        @Volatile
+        private var sharedInstance: HosterCache? = null
+
         /**
          * Cache shared by the player, the episode options dialog and the downloader, expiring
          * after the durations set in the player settings.

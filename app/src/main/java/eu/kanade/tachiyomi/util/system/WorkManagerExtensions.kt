@@ -25,12 +25,17 @@ fun WorkManager.isRunning(tag: String): Boolean {
  *
  * Moving to foreground service context requires the worker to run a bit longer,
  * allowing Service.startForeground() to be called and avoiding system crash.
+ *
+ * AniTenshi: returns false when the foreground service was refused (e.g. Android 12+ with the app in the
+ * background), so the download jobs can tell.
  */
-suspend fun CoroutineWorker.setForegroundSafely() {
+suspend fun CoroutineWorker.setForegroundSafely(): Boolean {
     try {
         setForeground(getForegroundInfo())
         delay(0.5.seconds)
+        return true
     } catch (e: IllegalStateException) {
         logcat(LogPriority.ERROR, e) { "Not allowed to set foreground job" }
+        return false
     }
 }

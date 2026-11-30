@@ -754,4 +754,7 @@
   <string name="anitenshi_pref_release_check">Cerca i nuovi episodi all\'uscita</string>
   <string name="anitenshi_pref_release_check_summary">Dopo l\'orario di uscita controllo la fonte e ti mando la notifica dei nuovi episodi appena c\'è.</string>
   <string name="anitenshi_pref_release_check_hours">Per quanto tempo controllo</string>
+  <!-- AniTenshi: la rete è tornata ma i download non sono potuti ripartire da soli in background -->
+  <string name="anitenshi_download_notif_network_back">La rete è tornata</string>
+  <string name="anitenshi_download_notif_network_back_text">Tocca per riprendere i download</string>
 </resources>

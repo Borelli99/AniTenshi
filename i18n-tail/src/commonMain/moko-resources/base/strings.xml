@@ -843,4 +843,7 @@
     <string name="anitenshi_pref_release_check">Look for new episodes when they air</string>
     <string name="anitenshi_pref_release_check_summary">After the air time the app checks the source and sends the new episodes notification as soon as it\'s there.</string>
     <string name="anitenshi_pref_release_check_hours">For how long</string>
+    <!-- AniTenshi: the network is back but the downloads couldn't start again by themselves in the background -->
+    <string name="anitenshi_download_notif_network_back">The network is back</string>
+    <string name="anitenshi_download_notif_network_back_text">Tap to resume the downloads</string>
 </resources>

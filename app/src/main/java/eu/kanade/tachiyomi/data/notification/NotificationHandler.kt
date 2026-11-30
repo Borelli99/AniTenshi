@@ -50,6 +50,49 @@ object NotificationHandler {
     }
 
     /**
+     * AniTenshi: with this extra, the download queue opened by [resumeDownloadsPendingActivity] or
+     * [resumeAnimeDownloadsPendingActivity] also starts (see MainActivity).
+     */
+    const val EXTRA_RESUME_DOWNLOADS = "anitenshi.extra.RESUME_DOWNLOADS"
+
+    // Their own request codes: the extra must not end up in the plain "open the queue" intents.
+    private const val REQUEST_RESUME_DOWNLOADS = 1
+    private const val REQUEST_RESUME_ANIME_DOWNLOADS = 2
+
+    /**
+     * AniTenshi: opens the manga download queue and starts it ("the network is back" notification). Opening the
+     * app lets Android run the downloads in the background again.
+     */
+    internal fun resumeDownloadsPendingActivity(context: Context): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            action = Constants.SHORTCUT_DOWNLOADS
+            putExtra(EXTRA_RESUME_DOWNLOADS, true)
+        }
+        return PendingIntent.getActivity(
+            context,
+            REQUEST_RESUME_DOWNLOADS,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    /** AniTenshi: the same as [resumeDownloadsPendingActivity] for the anime queue. */
+    internal fun resumeAnimeDownloadsPendingActivity(context: Context): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            action = Constants.SHORTCUT_ANIME_DOWNLOADS
+            putExtra(EXTRA_RESUME_DOWNLOADS, true)
+        }
+        return PendingIntent.getActivity(
+            context,
+            REQUEST_RESUME_ANIME_DOWNLOADS,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    /**
      * Returns [PendingIntent] that starts a gallery activity
      *
      * @param context context of application

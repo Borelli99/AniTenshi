@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download.anime
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -56,12 +57,22 @@ class AnimeDownloadNotifier(
     var waitingForNetwork = false
 
     /**
+     * AniTenshi: what the progress notification shows now, null once dismissed. The user-initiated download job
+     * uses it as its own notification (see DownloadTransferJobService).
+     */
+    @Volatile
+    var progressNotification: Notification? = null
+        private set
+
+    /**
      * Shows a notification from this builder.
      *
      * @param id the id of the notification.
      */
     private fun NotificationCompat.Builder.show(id: Int) {
-        context.notify(id, build())
+        val notification = build()
+        if (id == Notifications.ID_DOWNLOAD_EPISODE_PROGRESS) progressNotification = notification
+        context.notify(id, notification)
     }
 
     /**
@@ -69,7 +80,23 @@ class AnimeDownloadNotifier(
      * those can only be dismissed by the user.
      */
     fun dismissProgress() {
+        progressNotification = null
         context.notificationManager.cancel(Notifications.ID_DOWNLOAD_EPISODE_PROGRESS)
+    }
+
+    /**
+     * AniTenshi: the notification of a download job that starts: the progress one if an episode is downloading,
+     * otherwise the plain one WorkManager showed too, which the progress then replaces.
+     */
+    fun jobNotification(): Notification {
+        progressNotification?.takeIf { (it.flags and Notification.FLAG_ONGOING_EVENT) != 0 }?.let { return it }
+        return context.notificationBuilder(Notifications.CHANNEL_DOWNLOADER_PROGRESS) {
+            setContentTitle(context.stringResource(MR.strings.download_notifier_downloader_title))
+            setSmallIcon(android.R.drawable.stat_sys_download)
+            setContentIntent(NotificationHandler.openAnimeDownloadManagerPendingActivity(context))
+            setOngoing(true)
+            setOnlyAlertOnce(true)
+        }.build().also { progressNotification = it }
     }
 
     /**
@@ -203,6 +230,38 @@ class AnimeDownloadNotifier(
             setOngoing(false)
             clearActions()
             setContentIntent(NotificationHandler.openAnimeDownloadManagerPendingActivity(context))
+            addAction(
+                R.drawable.ic_play_arrow_24dp,
+                context.stringResource(MR.strings.action_resume),
+                NotificationReceiver.resumeAnimeDownloadsPendingBroadcast(context),
+            )
+            addAction(
+                R.drawable.ic_close_24dp,
+                context.stringResource(MR.strings.action_cancel_all),
+                NotificationReceiver.clearAnimeDownloadsPendingBroadcast(context),
+            )
+
+            show(Notifications.ID_DOWNLOAD_EPISODE_PROGRESS)
+        }
+
+        isDownloading = false
+    }
+
+    /**
+     * AniTenshi: the network is back, but the queue couldn't start again by itself with the app in the
+     * background (see AnimeDownloader.waitForUser). Tapping the notification opens the queue and starts it.
+     */
+    fun onNetworkBack() {
+        with(progressNotificationBuilder) {
+            setContentTitle(context.stringResource(TLMR.strings.anitenshi_download_notif_network_back))
+            val text = context.stringResource(TLMR.strings.anitenshi_download_notif_network_back_text)
+            setContentText(text)
+            setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            setSmallIcon(R.drawable.ic_play_arrow_24dp)
+            setProgress(0, 0, false)
+            setOngoing(false)
+            clearActions()
+            setContentIntent(NotificationHandler.resumeAnimeDownloadsPendingActivity(context))
             addAction(
                 R.drawable.ic_play_arrow_24dp,
                 context.stringResource(MR.strings.action_resume),

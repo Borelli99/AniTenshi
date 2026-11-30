@@ -76,6 +76,7 @@ class AnimeDownloadManager(
     val networkStatus get() = downloader.networkStatus
     fun setWaitingForNetwork(waiting: Boolean) = downloader.setWaitingForNetwork(waiting)
     fun stopForNetwork(noWifi: Boolean) = downloader.stopForNetwork(noWifi)
+    internal val queueControl get() = downloader.queueControl
 
     val isDownloaderRunning
         get() = AnimeDownloadJob.isRunningFlow(context)

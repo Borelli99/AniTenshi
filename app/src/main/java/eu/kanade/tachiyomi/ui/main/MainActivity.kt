@@ -85,6 +85,7 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordRpcManager
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
+import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.player.service.HttpServerService
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
@@ -699,11 +700,18 @@ class MainActivity : BaseActivity() {
             }
 
             Constants.SHORTCUT_DOWNLOADS -> {
+                // AniTenshi: from the "network is back" notification, the queue starts too
+                if (intent.getBooleanExtra(NotificationHandler.EXTRA_RESUME_DOWNLOADS, false)) {
+                    lifecycleScope.launchIO { appGraph.mangaDownloadManager.startDownloads() }
+                }
                 navigator.popToRoot()
                 TabEvent.More(toDownloads = true)
             }
 
             Constants.SHORTCUT_ANIME_DOWNLOADS -> {
+                if (intent.getBooleanExtra(NotificationHandler.EXTRA_RESUME_DOWNLOADS, false)) {
+                    lifecycleScope.launchIO { appGraph.animeDownloadManager.startDownloads() }
+                }
                 navigator.popToRoot()
                 TabEvent.More(toDownloads = true)
             }

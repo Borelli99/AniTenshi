@@ -11,6 +11,7 @@ import eu.kanade.domain.entries.manga.model.getComicInfo
 import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
+import eu.kanade.tachiyomi.data.download.DownloadQueueControl
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
@@ -266,6 +267,34 @@ class MangaDownloader(
     private fun clearNetworkStatus() {
         notifier.waitingForNetwork = false
         _networkStatus.value = DownloadNetworkStatus()
+    }
+
+    /**
+     * AniTenshi: the queue can't run now. A job that started by itself with the app in the background (the
+     * network came back, or the app had been closed or updated) didn't get the foreground service from
+     * Android 12+, and without it the system stops the downloads after a few minutes. The queue stays stopped
+     * and its notification asks to tap it to go on (the pages already saved stay).
+     *
+     * @return false if there's nothing to download.
+     */
+    fun waitForUser(networkBack: Boolean): Boolean {
+        if (isRunning || queueState.value.none { it.status != MangaDownload.State.DOWNLOADED }) return false
+        clearNetworkStatus()
+        if (networkBack) notifier.onNetworkBack() else notifier.onPaused()
+        return true
+    }
+
+    /** AniTenshi: what the download jobs use to run the queue (see DownloadQueueRunner). */
+    internal val queueControl: DownloadQueueControl = object : DownloadQueueControl {
+        override val isRunning get() = this@MangaDownloader.isRunning
+        override suspend fun awaitQueueRestored() = this@MangaDownloader.awaitQueueRestored()
+        override fun start() = this@MangaDownloader.start()
+        override fun stop() = this@MangaDownloader.stop()
+        override fun setWaitingForNetwork(waiting: Boolean) = this@MangaDownloader.setWaitingForNetwork(waiting)
+        override fun stopForNetwork(noWifi: Boolean) = this@MangaDownloader.stopForNetwork(noWifi)
+        override fun waitForUser(networkBack: Boolean) = this@MangaDownloader.waitForUser(networkBack)
+        override val progressNotification get() = notifier.progressNotification
+        override fun jobNotification() = notifier.jobNotification()
     }
 
     /**

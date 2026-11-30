@@ -67,6 +67,9 @@ class MangaDownloadManager(
     // AniTenshi: waiting for the network, or stopped by it (see MangaDownloadJob)
     val networkStatus get() = downloader.networkStatus
 
+    // AniTenshi: for the user-initiated download job (see DownloadTransferJobService)
+    internal val queueControl get() = downloader.queueControl
+
     val isDownloaderRunning
         get() = MangaDownloadJob.isRunningFlow(context)
 

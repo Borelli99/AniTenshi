@@ -280,7 +280,7 @@ class DownloadStreamRelay(
 
         private const val MAX_ATTEMPTS = 4
 
-        // A little longer than AnimeDownloadJob's OFFLINE_GRACE_MILLIS, which stops the download first.
+        // A little longer than DOWNLOAD_OFFLINE_GRACE_MILLIS (DownloadQueueRunner), which stops the download first.
         private const val OFFLINE_WAIT_MILLIS = 150_000L
         private const val OFFLINE_POLL_MILLIS = 1_000L
         private const val MAX_RESUMES = 8

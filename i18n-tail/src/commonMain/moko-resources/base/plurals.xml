@@ -85,4 +85,12 @@
         <item quantity="one">%s title</item>
         <item quantity="other">%s titles</item>
     </plurals>
+    <plurals name="anitenshi_upcoming_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="anitenshi_pref_release_check_hours_value">
+        <item quantity="one">Up to %d hour after it airs</item>
+        <item quantity="other">Up to %d hours after it airs</item>
+    </plurals>
 </resources>

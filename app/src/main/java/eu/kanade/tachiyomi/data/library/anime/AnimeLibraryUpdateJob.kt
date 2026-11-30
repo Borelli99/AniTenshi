@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.animesource.UnmeteredSource
 import eu.kanade.tachiyomi.animesource.model.AnimeUpdateStrategy
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.data.airing.AnimeAiringRefreshJob
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.library.FailedUpdate
 import eu.kanade.tachiyomi.data.library.FailedUpdates
@@ -112,6 +113,9 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
     private var animeToUpdate: List<LibraryAnime> = mutableListOf()
 
+    // AniTenshi: an update of a few anime whose new episode just aired (see AnimeReleaseCheckJob)
+    private var releaseCheckIds: Set<Long>? = null
+
     override suspend fun doWork(): Result {
         graph.inject(this)
 
@@ -130,7 +134,9 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             logcat(LogPriority.ERROR, e) { "Not allowed to set foreground job" }
         }
 
-        libraryPreferences.lastUpdatedTimestamp.set(Instant.now().toEpochMilli())
+        releaseCheckIds = inputData.getLongArray(KEY_ANIME_IDS)?.toSet()
+        // AniTenshi: a check of a few anime isn't an update of the library ("Library updated 10 minutes ago")
+        if (releaseCheckIds == null) libraryPreferences.lastUpdatedTimestamp.set(Instant.now().toEpochMilli())
 
         val categoryId = inputData.getLong(KEY_CATEGORY, -1L)
         // SY -->
@@ -144,7 +150,13 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         withTimeoutOrNull(SOURCES_LOAD_TIMEOUT) { sourceManager.isInitialized.first { it } }
 
         // AniTenshi: "Retry" on the failed updates tries those titles alone
-        if (inputData.getBoolean(KEY_ONLY_FAILED, false)) {
+        val onlyIds = releaseCheckIds
+        if (onlyIds != null) {
+            // The anime whose episode just aired, whatever the "skip" rules of the updates: the user follows them
+            animeToUpdate = getLibraryAnime.await()
+                .filter { it.anime.id in onlyIds }
+                .distinctBy { it.anime.id }
+        } else if (inputData.getBoolean(KEY_ONLY_FAILED, false)) {
             val failedIds = FailedUpdates.read(libraryPreferences.failedAnimeUpdates).items.mapTo(HashSet()) { it.id }
             animeToUpdate = getLibraryAnime.await()
                 .filter { it.anime.id in failedIds }
@@ -156,6 +168,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         return withIOContext {
             try {
                 updateEpisodeList()
+                // AniTenshi: then the next-episode dates (only after a real update, not after a check)
+                if (releaseCheckIds == null) AnimeAiringRefreshJob.runNow(context)
                 Result.success()
             } catch (e: Exception) {
                 if (e is CancellationException) {
@@ -444,6 +458,9 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             }
         }
 
+        // AniTenshi: a check after an episode aired is quiet when the site doesn't answer: it's tried again soon
+        if (releaseCheckIds != null) return
+
         // AniTenshi: the failures go in the app's own list instead of a text file; a title that worked this time
         // leaves it. The notification counts anime and manga together.
         FailedUpdates.record(
@@ -534,6 +551,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
         // AniTenshi
         private const val KEY_ONLY_FAILED = "only_failed"
+        private const val KEY_ANIME_IDS = "anime_ids"
+        private const val WORK_NAME_RELEASE = "AnimeLibraryUpdate-release"
 
         // AniTenshi: how long an update waits for the extensions to load before it goes on without them
         private val SOURCES_LOAD_TIMEOUT = 30.seconds
@@ -602,12 +621,25 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             // SY <--
             // AniTenshi: only the titles whose last update failed
             onlyFailed: Boolean = false,
+            // AniTenshi: only these anime, whose new episode just aired (see AnimeReleaseCheckJob)
+            animeIds: List<Long>? = null,
         ): Boolean {
             val wm = context.workManager
             // Check if the AnimeLibraryUpdateJob is already running
             if (wm.isRunning(TAG)) {
                 // Already running either as a scheduled or manual job
                 return false
+            }
+
+            // AniTenshi: a check of a few anime: no sync before it, and it never holds up the user's own update
+            if (animeIds != null) {
+                val request = OneTimeWorkRequestBuilder<AnimeLibraryUpdateJob>()
+                    .addTag(TAG)
+                    .addTag(WORK_NAME_RELEASE)
+                    .setInputData(workDataOf(KEY_ANIME_IDS to animeIds.toLongArray()))
+                    .build()
+                wm.enqueueUniqueWork(WORK_NAME_RELEASE, ExistingWorkPolicy.KEEP, request)
+                return true
             }
 
             val inputData = workDataOf(

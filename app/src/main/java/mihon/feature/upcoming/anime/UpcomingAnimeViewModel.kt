@@ -1,7 +1,6 @@
 package mihon.feature.upcoming.anime
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMapIndexedNotNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,7 +9,9 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import eu.kanade.core.util.insertSeparatorsReversed
+import eu.kanade.domain.track.service.TrackPreferences
+import eu.kanade.tachiyomi.data.airing.AiringEntry
+import eu.kanade.tachiyomi.data.airing.AnimeAirings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +32,6 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
 import mihon.domain.upcoming.anime.interactor.GetUpcomingAnime
 import tachiyomi.core.common.preference.getAndSet
-import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.anime.model.Anime
@@ -46,6 +46,9 @@ class UpcomingAnimeViewModel(
     private val getUpcomingAnime: GetUpcomingAnime,
     val getCategories: GetAnimeCategories,
     val upcomingPreferences: UpcomingPreferences,
+    // AniTenshi: the real dates (AniList) of the library, and whether the sources are checked after they air
+    private val animeAirings: AnimeAirings,
+    val trackPreferences: TrackPreferences,
 ) : ViewModel() {
 
     val excludedCategories = upcomingPreferences.animeFilterExcludedCategories
@@ -70,15 +73,20 @@ class UpcomingAnimeViewModel(
         }
         .distinctUntilChanged()
 
+    // AniTenshi: the episodes with an AniList date first-hand; the day guessed from how often the source updates
+    // (Mihon's "Upcoming") only for the anime that have no AniList date
     private val upcoming = getUpcomingItemPreferenceFlow()
         .distinctUntilChanged()
         .flatMapLatest { prefs ->
-            getUpcomingAnime.subscribe(
-                excludedCategories = prefs.filterExcludedCategories,
-                includedCategories = prefs.filterIncludedCategories,
-            )
+            combine(
+                animeAirings.subscribe(),
+                getUpcomingAnime.subscribe(
+                    excludedCategories = prefs.filterExcludedCategories,
+                    includedCategories = prefs.filterIncludedCategories,
+                ),
+            ) { airings, estimated -> merge(airings.filter { it.matches(prefs) }, estimated) }
                 .distinctUntilChanged()
-                .map { items -> items.toUpcomingAnimeUIModels() }
+                .map { entries -> entries.toUpcomingAnimeUIModels() }
         }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
@@ -93,6 +101,7 @@ class UpcomingAnimeViewModel(
             selectedYearMonth = selectedYearMonth,
             items = upcoming,
             events = upcoming.toEvents(),
+            dots = upcoming.toDots(),
             headerIndexes = upcoming.getHeaderIndexes(),
             hasActiveFilters = hasActiveFilters,
             dialog = dialog,
@@ -104,33 +113,49 @@ class UpcomingAnimeViewModel(
             State(selectedYearMonth = selectedYearMonth.value),
         )
 
-    private fun List<Anime>.toUpcomingAnimeUIModels(): List<UpcomingAnimeUIModel> {
-        var animeCount = 0
-        return fastMap { UpcomingAnimeUIModel.Item(it) }
-            .insertSeparatorsReversed { before, after ->
-                if (after != null) animeCount++
-
-                val beforeDate = before?.anime
-                    ?.expectedNextUpdate
-                    ?.toLocalDateTime(TimeZone.currentSystemDefault())
-                    ?.date
-                val afterDate = after?.anime
-                    ?.expectedNextUpdate
-                    ?.toLocalDateTime(TimeZone.currentSystemDefault())
-                    ?.date
-
-                if (beforeDate != afterDate && afterDate != null) {
-                    UpcomingAnimeUIModel.Header(afterDate, animeCount).also { animeCount = 0 }
-                } else {
-                    null
+    private fun merge(real: List<AiringEntry>, estimated: List<Anime>): List<AiringEntry> {
+        val withDates = real.mapTo(HashSet()) { it.anime.id }
+        val guesses = estimated
+            .filter { it.id !in withDates }
+            .mapNotNull { anime ->
+                anime.expectedNextUpdate?.let { at ->
+                    AiringEntry(
+                        anime = anime,
+                        episode = null,
+                        airingAt = at.toEpochMilliseconds(),
+                        isEstimate = true,
+                        state = AiringEntry.State.UPCOMING,
+                    )
                 }
             }
-            .toList()
+        return (real + guesses).sortedBy { it.airingAt }
+    }
+
+    /** The category filter of "Upcoming", as [GetUpcomingAnime] applies it to the guessed days. */
+    private fun AiringEntry.matches(prefs: ItemPreferences): Boolean {
+        val included = prefs.filterIncludedCategories
+        val excluded = prefs.filterExcludedCategories
+        return (included.isEmpty() || categories.any { it in included }) && categories.none { it in excluded }
+    }
+
+    private fun List<AiringEntry>.toUpcomingAnimeUIModels(): List<UpcomingAnimeUIModel> {
+        return groupBy { it.date }.flatMap { (date, entries) ->
+            listOf(UpcomingAnimeUIModel.Header(date, entries.size)) + entries.map(UpcomingAnimeUIModel::Item)
+        }
     }
 
     private fun List<UpcomingAnimeUIModel>.toEvents(): Map<LocalDate, Int> {
         return filterIsInstance<UpcomingAnimeUIModel.Header>()
             .associate { it.date to it.animeCount }
+    }
+
+    private fun List<UpcomingAnimeUIModel>.toDots(): Map<LocalDate, UpcomingDayDots> {
+        return filterIsInstance<UpcomingAnimeUIModel.Item>()
+            .groupBy { it.entry.date }
+            .mapValues { (_, items) ->
+                val estimated = items.count { it.entry.isEstimate }
+                UpcomingDayDots(real = items.size - estimated, estimated = estimated)
+            }
     }
 
     private fun List<UpcomingAnimeUIModel>.getHeaderIndexes(): Map<LocalDate, Int> {
@@ -191,6 +216,7 @@ class UpcomingAnimeViewModel(
         val selectedYearMonth: YearMonth,
         val items: List<UpcomingAnimeUIModel> = listOf(),
         val events: Map<LocalDate, Int> = mapOf(),
+        val dots: Map<LocalDate, UpcomingDayDots> = mapOf(),
         val headerIndexes: Map<LocalDate, Int> = mapOf(),
         val hasActiveFilters: Boolean = false,
         val dialog: Dialog? = null,

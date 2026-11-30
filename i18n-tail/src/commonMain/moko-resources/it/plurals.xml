@@ -84,4 +84,12 @@
     <item quantity="one">%s titolo</item>
     <item quantity="other">%s titoli</item>
   </plurals>
+  <plurals name="anitenshi_upcoming_episodes">
+    <item quantity="one">%d episodio</item>
+    <item quantity="other">%d episodi</item>
+  </plurals>
+  <plurals name="anitenshi_pref_release_check_hours_value">
+    <item quantity="one">Fino a %d ora dopo l\'uscita</item>
+    <item quantity="other">Fino a %d ore dopo l\'uscita</item>
+  </plurals>
 </resources>

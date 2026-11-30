@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.track.model.AutoTrackState
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.data.airing.AnimeReleaseCheckJob
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.Tracker
@@ -75,7 +76,9 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 data object SettingsTrackingScreen : SearchableSettings {
@@ -100,6 +103,8 @@ data object SettingsTrackingScreen : SearchableSettings {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val trackPreferences = remember { context.appGraph.trackPreferences }
+        // AniTenshi: "For how long" only matters while the sources are checked after an episode airs
+        val releaseCheck by trackPreferences.anitenshiReleaseCheck.collectAsState()
         val trackerManager = remember { context.appGraph.trackerManager }
         val anitenshiTrackers = remember {
             listOf(trackerManager.myAnimeList, trackerManager.aniList, trackerManager.kitsu, trackerManager.mangaUpdates)
@@ -207,6 +212,30 @@ data object SettingsTrackingScreen : SearchableSettings {
                         preference = trackPreferences.showNextEpisodeAiringTime,
                         title = stringResource(AYMR.strings.pref_show_next_episode_airing_time),
                         subtitle = stringResource(TLMR.strings.anitenshi_pref_next_episode_summary),
+                    ),
+                    // AniTenshi: the check of the sources after an episode airs, and "Airing today" in Home
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = trackPreferences.anitenshiReleaseCheck,
+                        title = stringResource(TLMR.strings.anitenshi_pref_release_check),
+                        subtitle = stringResource(TLMR.strings.anitenshi_pref_release_check_summary),
+                        onValueChanged = {
+                            trackPreferences.anitenshiReleaseCheck.set(it)
+                            AnimeReleaseCheckJob.schedule(context)
+                            true
+                        },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = trackPreferences.anitenshiReleaseCheckHours,
+                        entries = listOf(6, 12, 24).associateWith {
+                            pluralStringResource(TLMR.plurals.anitenshi_pref_release_check_hours_value, it, it)
+                        },
+                        title = stringResource(TLMR.strings.anitenshi_pref_release_check_hours),
+                        enabled = releaseCheck,
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = trackPreferences.anitenshiHomeAiringToday,
+                        title = stringResource(TLMR.strings.anitenshi_pref_home_airing_today),
+                        subtitle = stringResource(TLMR.strings.anitenshi_pref_home_airing_today_summary),
                     ),
                 ),
             ),

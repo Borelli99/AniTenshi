@@ -76,6 +76,25 @@ class TrackPreferences(
     // AniTenshi: look anime that aren't linked in Tracking up on AniList by title (dates, next episode, auto links)
     val anitenshiTitleSearch: Preference<Boolean> = preferenceStore.getBoolean("anitenshi_title_search", true)
 
+    // AniTenshi: after an episode's air time (AniList), its source is checked for it for a few hours, and the
+    // usual "new episodes" notification comes as soon as it's there (see AnimeReleaseCheckJob)
+    val anitenshiReleaseCheck: Preference<Boolean> = preferenceStore.getBoolean("anitenshi_release_check", true)
+    val anitenshiReleaseCheckHours: Preference<Int> = preferenceStore.getInt("anitenshi_release_check_hours", 12)
+
+    // AniTenshi: the "Airing today" row in Home
+    val anitenshiHomeAiringToday: Preference<Boolean> = preferenceStore.getBoolean("anitenshi_home_airing_today", true)
+
+    // AniTenshi: the episodes that aired lately (still looked for on their source) and when the next-episode dates
+    // of the library were last refreshed. App state: not backed up nor synced.
+    val anitenshiRecentAirings: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("anitenshi_recent_airings"),
+        "",
+    )
+    val anitenshiAiringRefreshedAt: Preference<Long> = preferenceStore.getLong(
+        Preference.appStateKey("anitenshi_airing_refreshed_at"),
+        0L,
+    )
+
     // AM -->
     fun syncEnhancedTrackers() = preferenceStore.getBoolean("sync_enhanced_trackers", true)
 

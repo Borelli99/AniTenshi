@@ -75,6 +75,7 @@ import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.formatEpisodeNumber
 import mihon.presentation.core.util.isTabletUi
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.airing.AiringEntry
 import eu.kanade.tachiyomi.ui.home.ContinueEntry
 import eu.kanade.tachiyomi.ui.home.HomeState
 import eu.kanade.tachiyomi.ui.home.LatestRow
@@ -132,6 +133,9 @@ fun HomeContent(
     onClickManga: (Manga) -> Unit,
     onClickRefresh: () -> Unit,
     onClickMore: () -> Unit,
+    // AniTenshi: "Airing today"
+    onClickAiring: (AiringEntry) -> Unit,
+    onClickCalendar: () -> Unit,
 ) {
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
 
@@ -253,6 +257,7 @@ fun HomeContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
                     Column(modifier = Modifier.weight(1f)) {
                         continueAnime()
+                        AiringTodaySection(state.airingToday, onClickAiring, onClickCalendar)
                         latestAnime()
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -262,6 +267,8 @@ fun HomeContent(
                 }
             } else {
                 continueAnime()
+                // AniTenshi: what airs today, right under what's left to watch
+                AiringTodaySection(state.airingToday, onClickAiring, onClickCalendar)
                 continueManga()
                 latestAnime()
                 latestManga()

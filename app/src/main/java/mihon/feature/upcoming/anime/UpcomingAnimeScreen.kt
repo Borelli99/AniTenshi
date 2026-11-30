@@ -10,11 +10,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +25,10 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
+import eu.kanade.tachiyomi.data.airing.AnimeAiringRefreshJob
+import eu.kanade.tachiyomi.ui.main.MainActivity
+import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.core.common.preference.TriState
@@ -39,6 +46,13 @@ fun UpcomingAnimeScreen() {
 
     val viewModel = metroViewModel<UpcomingAnimeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // AniTenshi: whether a notification will come for an episode that aired and isn't on its source yet
+    val releaseCheck by viewModel.trackPreferences.anitenshiReleaseCheck.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // AniTenshi: the AniList dates of the library are fetched again if they are a few hours old
+    LaunchedEffect(Unit) { AnimeAiringRefreshJob.runIfStale(context) }
 
     when (state.dialog) {
         is UpcomingAnimeViewModel.Dialog.FilterSheet -> {
@@ -52,8 +66,18 @@ fun UpcomingAnimeScreen() {
 
     UpcomingAnimeScreenContent(
         state = state,
+        releaseCheck = releaseCheck,
         setSelectedYearMonth = viewModel::setSelectedYearMonth,
         onClickUpcoming = { navigator.push(AnimeRoute(it.id)) },
+        onWatch = { entry ->
+            val episodeId = entry.episodeId
+            if (episodeId != null) {
+                scope.launch {
+                    val extPlayer = context.appGraph.playerPreferences.alwaysUseExternalPlayer().get()
+                    MainActivity.startPlayerActivity(context, entry.anime.id, episodeId, extPlayer)
+                }
+            }
+        },
         hasActiveFilters = state.hasActiveFilters,
         onClickFilter = viewModel::showFilterDialog,
     )

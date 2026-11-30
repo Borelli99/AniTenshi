@@ -71,6 +71,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.App
 import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.data.airing.AnimeAirings
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
@@ -438,6 +439,9 @@ interface AppGraph : ViewModelGraph {
     val updateAnimeFromRemote: UpdateAnimeFromRemote
     val imageSaver: ImageSaver
     val setAnimeViewerFlags: SetAnimeViewerFlags
+
+    // AniTenshi: real next-episode dates of the library ("Upcoming", "Airing today", the checks after they air)
+    val animeAirings: AnimeAirings
     val getAnimeAudioLanguage: GetAnimeAudioLanguage
     val setAnimeAudioLanguage: SetAnimeAudioLanguage
     val setMangaViewerFlags: SetMangaViewerFlags

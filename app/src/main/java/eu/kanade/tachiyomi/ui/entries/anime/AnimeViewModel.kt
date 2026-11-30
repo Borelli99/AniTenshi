@@ -64,6 +64,7 @@ import eu.kanade.tachiyomi.animesource.model.Credit
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.Video
+import eu.kanade.tachiyomi.data.airing.AnimeAirings
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
@@ -2008,6 +2009,8 @@ class AnimeViewModel(
                 !isDubTitle(anime.title) && !isDubTitle(anime.ogTitle)
             if (search) findAnilistAnime.await(anime)?.id else null
         }
+        // AniTenshi: the episode that just aired stays in the calendar and is still looked for on the source
+        AnimeAirings.rememberAired(trackPreferences, anime, airingEpisodeData)
         setAnimeViewerFlags.awaitSetNextEpisodeAiring(anime.id, airingEpisodeData)
         updateSuccessState { it.copy(nextAiringEpisode = airingEpisodeData) }
     }

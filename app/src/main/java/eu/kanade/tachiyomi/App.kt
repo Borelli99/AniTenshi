@@ -86,6 +86,7 @@ import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.crash.CrashActivity
 import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
+import eu.kanade.tachiyomi.data.airing.AnimeAiringRefreshJob
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
@@ -400,6 +401,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         }
 
         initializeMigrator()
+        // AniTenshi: next-episode dates of the library for the "Upcoming" calendar, every 12 hours
+        AnimeAiringRefreshJob.setupTask(this)
         // AniTenshi: the sync on opening moved to onStart: the process also starts in the background
         // (library updates, notifications), and that isn't opening the app
     }

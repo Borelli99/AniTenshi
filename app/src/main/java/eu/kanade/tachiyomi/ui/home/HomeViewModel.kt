@@ -14,8 +14,11 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.entries.anime.model.toDomainAnime
 import eu.kanade.domain.entries.manga.model.toDomainManga
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
+import eu.kanade.tachiyomi.data.airing.AiringEntry
+import eu.kanade.tachiyomi.data.airing.AnimeAirings
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.CancellationException
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.toJavaLocalDate
 import logcat.LogPriority
 import kotlin.math.max
 import tachiyomi.core.common.util.lang.withIOContext
@@ -79,6 +83,9 @@ class HomeViewModel(
     private val mangaSourceManager: MangaSourceManager,
     private val sourcePreferences: SourcePreferences,
     private val uiPreferences: UiPreferences,
+    // AniTenshi: "Airing today"
+    private val animeAirings: AnimeAirings,
+    private val trackPreferences: TrackPreferences,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -133,6 +140,19 @@ class HomeViewModel(
                 .collectLatest { (visible, hiddenEntries) ->
                     _state.update { it.copy(continueManga = visible, hiddenManga = hiddenEntries) }
                 }
+        }
+        // AniTenshi: "Airing today": the library episodes with an AniList time today, unless turned off
+        viewModelScope.launch {
+            combine(
+                animeAirings.subscribe(),
+                trackPreferences.anitenshiHomeAiringToday.changes(),
+            ) { airings, show ->
+                if (!show) return@combine emptyList<AiringEntry>()
+                val today = java.time.LocalDate.now()
+                airings.filter { !it.isEstimate && it.date.toJavaLocalDate() == today }
+            }
+                .distinctUntilChanged()
+                .collectLatest { today -> _state.update { it.copy(airingToday = today) } }
         }
         observeLatestAnime()
         observeLatestManga()
@@ -352,6 +372,8 @@ data class HomeState(
     val hiddenAnime: List<ContinueEntry> = emptyList(),
     /** Library manga the user hid from "Continue reading". */
     val hiddenManga: List<ContinueEntry> = emptyList(),
+    /** AniTenshi: the library episodes airing today (AniList time). */
+    val airingToday: List<AiringEntry> = emptyList(),
     /** One row per pinned anime source; null until the sources are loaded. */
     val latestAnime: List<LatestRow<Anime>>? = null,
     /** One row per pinned manga source; null until the sources are loaded. */

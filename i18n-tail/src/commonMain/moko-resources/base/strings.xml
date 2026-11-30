@@ -818,4 +818,37 @@
     <!-- Webtoon detection -->
     <string name="pref_detect_webtoons">Detect webtoons automatically</string>
     <string name="pref_detect_webtoons_summary">Open series tagged as webtoon, manhwa or manhua, or with very tall pages, in long strip without gaps. A reading mode set on a series always wins.</string>
+    <!-- AniTenshi: "Upcoming" calendar with AniList dates, "Airing today" in Home, checks after an episode airs -->
+    <string name="anitenshi_upcoming_today_day">Today · %s</string>
+    <string name="anitenshi_upcoming_tomorrow_day">Tomorrow · %s</string>
+    <string name="anitenshi_upcoming_yesterday_day">Yesterday · %s</string>
+    <string name="anitenshi_upcoming_episode_at">Ep. %1$d · at %2$s</string>
+    <string name="anitenshi_upcoming_episode_aired_at">Ep. %1$d · aired at %2$s</string>
+    <string name="anitenshi_upcoming_episode_no_time">Ep. %d · time not known</string>
+    <string name="anitenshi_upcoming_next_no_time">Next episode · time not known</string>
+    <string name="anitenshi_upcoming_on_source">Already on %s</string>
+    <string name="anitenshi_upcoming_waiting_source">Not on the source yet: you\'ll get a notification</string>
+    <string name="anitenshi_upcoming_not_on_source">Not on the source yet</string>
+    <string name="anitenshi_upcoming_in">in %s</string>
+    <string name="anitenshi_upcoming_hours">%d h</string>
+    <string name="anitenshi_upcoming_minutes">%d min</string>
+    <string name="anitenshi_upcoming_about">about</string>
+    <string name="anitenshi_upcoming_hint">Times from AniList, in the phone\'s time. “about”: AniList has no date, it\'s a guess from how often the source updates.</string>
+    <string name="anitenshi_upcoming_today">Today</string>
+    <string name="anitenshi_upcoming_legend_real">AniList date</string>
+    <string name="anitenshi_upcoming_legend_estimate">about (estimate)</string>
+    <string name="anitenshi_upcoming_show_month">Show the whole month</string>
+    <string name="anitenshi_upcoming_show_week">Show the week</string>
+    <string name="anitenshi_upcoming_empty">Nothing coming up for the anime you follow</string>
+    <string name="anitenshi_home_airing_today">Airing today</string>
+    <string name="anitenshi_home_calendar">Calendar</string>
+    <string name="anitenshi_home_airing_ready">Ready</string>
+    <string name="anitenshi_home_airing_aired">Aired %s</string>
+    <string name="anitenshi_home_airing_episode">Ep. %d</string>
+    <string name="anitenshi_home_airing_waiting">Ep. %d · not on the source yet</string>
+    <string name="anitenshi_pref_release_check">Look for new episodes when they air</string>
+    <string name="anitenshi_pref_release_check_summary">After the air time the app checks the source and sends the new episodes notification as soon as it\'s there.</string>
+    <string name="anitenshi_pref_release_check_hours">For how long</string>
+    <string name="anitenshi_pref_home_airing_today">Show “Airing today” in Home</string>
+    <string name="anitenshi_pref_home_airing_today_summary">Only on days when something you follow comes out.</string>
 </resources>

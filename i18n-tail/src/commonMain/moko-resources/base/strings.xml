@@ -825,6 +825,7 @@
     <string name="pref_fast_video_start_summary">Analyzes less of the video before playing it so it starts sooner. If a video plays without audio, without picture or with the wrong size, turn this option off. Applies the next time the player opens</string>
     <string name="pref_retry_failed_video_parts">Retry parts of the video that fail</string>
     <string name="pref_retry_failed_video_parts_summary">When the connection or the server fails, waits and downloads that part again instead of skipping it, so playback doesn\'t jump ahead or show a broken picture. Applies the next time the player opens</string>
+    <string name="player_video_stalled">No playback progress for %d seconds</string>
     <string name="opening_external_player">Opening in external player…</string>
     <!-- Webtoon detection -->
     <string name="pref_detect_webtoons">Detect webtoons automatically</string>

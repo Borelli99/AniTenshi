@@ -364,6 +364,10 @@ class PlayerActivity : BaseActivity() {
                         setVideo(event.video)
                     }
 
+                    is PlayerViewModel.Event.StopPlayback -> {
+                        if (event.playbackId == viewModel.playbackId) mpv.command("stop")
+                    }
+
                     is PlayerViewModel.Event.SetKeyboardVisibility -> {
                         when (event.visible) {
                             true -> showSoftwareKeyboard()
@@ -501,6 +505,7 @@ class PlayerActivity : BaseActivity() {
         }
 
         player.isExiting = true
+        viewModel.suspendStallWatchdog()
         if (isFinishing) {
             viewModel.deletePendingEpisodes()
             Thread { runCatching { mpv.command("stop") } }.start()
@@ -726,6 +731,7 @@ class PlayerActivity : BaseActivity() {
         }
 
         player.isExiting = false
+        viewModel.resumeStallWatchdog()
         super.onResume()
 
         viewModel.syncVolumeFromSystem()
@@ -887,7 +893,11 @@ class PlayerActivity : BaseActivity() {
 
             MPV.mpvEvent.MPV_EVENT_SEEK -> viewModel.isLoading.update { true }
 
-            MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> player.isExiting = false
+            MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
+                player.isExiting = false
+                // Read from mpv: the observed position can still be the previous file's
+                viewModel.onPlaybackRestart(playbackId, mpv.getPropertyDouble("time-pos")?.toFloat() ?: 0f)
+            }
 
             MPV.mpvEvent.MPV_EVENT_END_FILE -> {
                 val errorNode = data.asMap()?.get("file_error") ?: return
@@ -1335,7 +1345,7 @@ class PlayerActivity : BaseActivity() {
     fun setVideo(video: Video?, position: Long? = null, useVideoCache: Boolean = true) {
         if (player.isExiting) return
         if (video == null) return
-        viewModel.onVideoHandedToPlayer()
+        val playbackId = viewModel.onVideoHandedToPlayer()
         httpServer?.stop()
         httpServer = null
 
@@ -1414,6 +1424,8 @@ class PlayerActivity : BaseActivity() {
                     "0",
                     videoOptions,
                 )
+                // Not for torrents above: they can buffer for longer than the stall timeout
+                viewModel.startStallWatchdog(playbackId)
             }
         }
         updateDiscordRPC(exitingPlayer = false)

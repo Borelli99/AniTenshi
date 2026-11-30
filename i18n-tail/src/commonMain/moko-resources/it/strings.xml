@@ -737,6 +737,7 @@
   <string name="pref_fast_video_start_summary">Analizza meno del video prima di riprodurlo, così parte prima. Se un video non ha audio, non ha immagine o ha le dimensioni sbagliate, disattiva questa opzione. Vale dalla prossima apertura del player</string>
   <string name="pref_retry_failed_video_parts">Riprova le parti non scaricate</string>
   <string name="pref_retry_failed_video_parts_summary">Se la connessione o il server hanno un problema, aspetta e scarica di nuovo quella parte invece di saltarla: il video non va avanti di colpo e l\'immagine non si rovina. Vale dalla prossima apertura del player</string>
+  <string name="player_video_stalled">Il video è fermo da %d secondi</string>
   <string name="opening_external_player">Apertura nel player esterno…</string>
     <string name="download_slots_anime_info">Quanti episodi si scaricano insieme, ognuno da una fonte diversa. Gli episodi della stessa fonte si scaricano uno alla volta.</string>
     <string name="pref_detect_webtoons">Riconosci i webtoon automaticamente</string>

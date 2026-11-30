@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Refresh
@@ -75,7 +76,6 @@ import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.formatEpisodeNumber
 import mihon.presentation.core.util.isTabletUi
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.data.airing.AiringEntry
 import eu.kanade.tachiyomi.ui.home.ContinueEntry
 import eu.kanade.tachiyomi.ui.home.HomeState
 import eu.kanade.tachiyomi.ui.home.LatestRow
@@ -133,8 +133,7 @@ fun HomeContent(
     onClickManga: (Manga) -> Unit,
     onClickRefresh: () -> Unit,
     onClickMore: () -> Unit,
-    // AniTenshi: "Airing today"
-    onClickAiring: (AiringEntry) -> Unit,
+    // AniTenshi: the "Upcoming" calendar, from the top bar
     onClickCalendar: () -> Unit,
 ) {
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
@@ -146,6 +145,13 @@ fun HomeContent(
                 actions = {
                     AppBarActions(
                         persistentListOf(
+                            // AniTenshi: "Upcoming", with how many episodes air today until it's opened today
+                            AppBar.Action(
+                                title = stringResource(MR.strings.label_upcoming),
+                                icon = Icons.Outlined.CalendarMonth,
+                                onClick = onClickCalendar,
+                                badge = state.calendarBadge,
+                            ),
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_webview_refresh),
                                 icon = Icons.Outlined.Refresh,
@@ -257,7 +263,6 @@ fun HomeContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
                     Column(modifier = Modifier.weight(1f)) {
                         continueAnime()
-                        AiringTodaySection(state.airingToday, onClickAiring, onClickCalendar)
                         latestAnime()
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -267,8 +272,6 @@ fun HomeContent(
                 }
             } else {
                 continueAnime()
-                // AniTenshi: what airs today, right under what's left to watch
-                AiringTodaySection(state.airingToday, onClickAiring, onClickCalendar)
                 continueManga()
                 latestAnime()
                 latestManga()

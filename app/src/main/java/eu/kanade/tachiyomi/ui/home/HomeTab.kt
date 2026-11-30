@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.home.HomeContent
-import eu.kanade.tachiyomi.data.airing.AiringEntry
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.toast
@@ -127,18 +126,6 @@ fun HomeTab() {
         },
         onClickRefresh = viewModel::refresh,
         onClickMore = { navigator.push(TopLevelRoute.More) },
-        // AniTenshi: an episode that's on its source plays; otherwise the anime page opens
-        onClickAiring = { entry ->
-            val episodeId = entry.episodeId
-            if (entry.state == AiringEntry.State.AVAILABLE && episodeId != null) {
-                scope.launch {
-                    val extPlayer = context.appGraph.playerPreferences.alwaysUseExternalPlayer().get()
-                    MainActivity.startPlayerActivity(context, entry.anime.id, episodeId, extPlayer)
-                }
-            } else {
-                navigator.push(AnimeRoute(entry.anime.id))
-            }
-        },
         onClickCalendar = { navigator.push(UpcomingAnimeRoute) },
     )
 

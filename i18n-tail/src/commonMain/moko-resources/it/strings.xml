@@ -751,15 +751,7 @@
   <string name="anitenshi_upcoming_show_month">Mostra tutto il mese</string>
   <string name="anitenshi_upcoming_show_week">Mostra la settimana</string>
   <string name="anitenshi_upcoming_empty">Niente in arrivo per gli anime che segui</string>
-  <string name="anitenshi_home_airing_today">Esce oggi</string>
-  <string name="anitenshi_home_calendar">Calendario</string>
-  <string name="anitenshi_home_airing_ready">Pronto</string>
-  <string name="anitenshi_home_airing_aired">Uscito %s</string>
-  <string name="anitenshi_home_airing_episode">Ep. %d</string>
-  <string name="anitenshi_home_airing_waiting">Ep. %d · non ancora sulla fonte</string>
   <string name="anitenshi_pref_release_check">Cerca i nuovi episodi all\'uscita</string>
   <string name="anitenshi_pref_release_check_summary">Dopo l\'orario di uscita controllo la fonte e ti mando la notifica dei nuovi episodi appena c\'è.</string>
   <string name="anitenshi_pref_release_check_hours">Per quanto tempo controllo</string>
-  <string name="anitenshi_pref_home_airing_today">Mostra «Esce oggi» nella Home</string>
-  <string name="anitenshi_pref_home_airing_today_summary">Solo nei giorni in cui esce qualcosa che segui.</string>
 </resources>

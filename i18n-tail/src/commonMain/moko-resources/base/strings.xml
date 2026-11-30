@@ -818,7 +818,7 @@
     <!-- Webtoon detection -->
     <string name="pref_detect_webtoons">Detect webtoons automatically</string>
     <string name="pref_detect_webtoons_summary">Open series tagged as webtoon, manhwa or manhua, or with very tall pages, in long strip without gaps. A reading mode set on a series always wins.</string>
-    <!-- AniTenshi: "Upcoming" calendar with AniList dates, "Airing today" in Home, checks after an episode airs -->
+    <!-- AniTenshi: "Upcoming" calendar with AniList dates, checks after an episode airs -->
     <string name="anitenshi_upcoming_today_day">Today · %s</string>
     <string name="anitenshi_upcoming_tomorrow_day">Tomorrow · %s</string>
     <string name="anitenshi_upcoming_yesterday_day">Yesterday · %s</string>
@@ -840,15 +840,7 @@
     <string name="anitenshi_upcoming_show_month">Show the whole month</string>
     <string name="anitenshi_upcoming_show_week">Show the week</string>
     <string name="anitenshi_upcoming_empty">Nothing coming up for the anime you follow</string>
-    <string name="anitenshi_home_airing_today">Airing today</string>
-    <string name="anitenshi_home_calendar">Calendar</string>
-    <string name="anitenshi_home_airing_ready">Ready</string>
-    <string name="anitenshi_home_airing_aired">Aired %s</string>
-    <string name="anitenshi_home_airing_episode">Ep. %d</string>
-    <string name="anitenshi_home_airing_waiting">Ep. %d · not on the source yet</string>
     <string name="anitenshi_pref_release_check">Look for new episodes when they air</string>
     <string name="anitenshi_pref_release_check_summary">After the air time the app checks the source and sends the new episodes notification as soon as it\'s there.</string>
     <string name="anitenshi_pref_release_check_hours">For how long</string>
-    <string name="anitenshi_pref_home_airing_today">Show “Airing today” in Home</string>
-    <string name="anitenshi_pref_home_airing_today_summary">Only on days when something you follow comes out.</string>
 </resources>

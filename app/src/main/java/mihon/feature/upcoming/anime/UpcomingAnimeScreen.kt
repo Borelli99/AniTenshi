@@ -51,8 +51,12 @@ fun UpcomingAnimeScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // AniTenshi: the AniList dates of the library are fetched again if they are a few hours old
-    LaunchedEffect(Unit) { AnimeAiringRefreshJob.runIfStale(context) }
+    // AniTenshi: the AniList dates of the library are fetched again if they are a few hours old, and the number
+    // of today's episodes on the calendar icon in Home goes away for today
+    LaunchedEffect(Unit) {
+        AnimeAiringRefreshJob.runIfStale(context)
+        viewModel.trackPreferences.anitenshiCalendarSeenDay.set(java.time.LocalDate.now().toEpochDay())
+    }
 
     when (state.dialog) {
         is UpcomingAnimeViewModel.Dialog.FilterSheet -> {

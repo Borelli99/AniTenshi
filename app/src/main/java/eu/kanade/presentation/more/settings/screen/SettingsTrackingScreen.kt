@@ -213,7 +213,7 @@ data object SettingsTrackingScreen : SearchableSettings {
                         title = stringResource(AYMR.strings.pref_show_next_episode_airing_time),
                         subtitle = stringResource(TLMR.strings.anitenshi_pref_next_episode_summary),
                     ),
-                    // AniTenshi: the check of the sources after an episode airs, and "Airing today" in Home
+                    // AniTenshi: the check of the sources after an episode airs
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.anitenshiReleaseCheck,
                         title = stringResource(TLMR.strings.anitenshi_pref_release_check),
@@ -231,11 +231,6 @@ data object SettingsTrackingScreen : SearchableSettings {
                         },
                         title = stringResource(TLMR.strings.anitenshi_pref_release_check_hours),
                         enabled = releaseCheck,
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = trackPreferences.anitenshiHomeAiringToday,
-                        title = stringResource(TLMR.strings.anitenshi_pref_home_airing_today),
-                        subtitle = stringResource(TLMR.strings.anitenshi_pref_home_airing_today_summary),
                     ),
                 ),
             ),

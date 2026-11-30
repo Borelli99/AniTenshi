@@ -17,7 +17,6 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
-import eu.kanade.tachiyomi.data.airing.AiringEntry
 import eu.kanade.tachiyomi.data.airing.AnimeAirings
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -83,7 +82,7 @@ class HomeViewModel(
     private val mangaSourceManager: MangaSourceManager,
     private val sourcePreferences: SourcePreferences,
     private val uiPreferences: UiPreferences,
-    // AniTenshi: "Airing today"
+    // AniTenshi: the number on the calendar icon
     private val animeAirings: AnimeAirings,
     private val trackPreferences: TrackPreferences,
 ) : ViewModel() {
@@ -141,18 +140,22 @@ class HomeViewModel(
                     _state.update { it.copy(continueManga = visible, hiddenManga = hiddenEntries) }
                 }
         }
-        // AniTenshi: "Airing today": the library episodes with an AniList time today, unless turned off
+        // AniTenshi: the number on the calendar icon: the library episodes airing today (AniList time), until
+        // "Upcoming" is opened today
         viewModelScope.launch {
             combine(
                 animeAirings.subscribe(),
-                trackPreferences.anitenshiHomeAiringToday.changes(),
-            ) { airings, show ->
-                if (!show) return@combine emptyList<AiringEntry>()
+                trackPreferences.anitenshiCalendarSeenDay.changes(),
+            ) { airings, seenDay ->
                 val today = java.time.LocalDate.now()
-                airings.filter { !it.isEstimate && it.date.toJavaLocalDate() == today }
+                if (seenDay == today.toEpochDay()) {
+                    0
+                } else {
+                    airings.count { !it.isEstimate && it.date.toJavaLocalDate() == today }
+                }
             }
                 .distinctUntilChanged()
-                .collectLatest { today -> _state.update { it.copy(airingToday = today) } }
+                .collectLatest { count -> _state.update { it.copy(calendarBadge = count) } }
         }
         observeLatestAnime()
         observeLatestManga()
@@ -372,8 +375,8 @@ data class HomeState(
     val hiddenAnime: List<ContinueEntry> = emptyList(),
     /** Library manga the user hid from "Continue reading". */
     val hiddenManga: List<ContinueEntry> = emptyList(),
-    /** AniTenshi: the library episodes airing today (AniList time). */
-    val airingToday: List<AiringEntry> = emptyList(),
+    /** AniTenshi: the number on the calendar icon: episodes airing today, 0 once "Upcoming" was opened today. */
+    val calendarBadge: Int = 0,
     /** One row per pinned anime source; null until the sources are loaded. */
     val latestAnime: List<LatestRow<Anime>>? = null,
     /** One row per pinned manga source; null until the sources are loaded. */

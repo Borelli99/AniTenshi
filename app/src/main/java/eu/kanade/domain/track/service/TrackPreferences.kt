@@ -81,8 +81,11 @@ class TrackPreferences(
     val anitenshiReleaseCheck: Preference<Boolean> = preferenceStore.getBoolean("anitenshi_release_check", true)
     val anitenshiReleaseCheckHours: Preference<Int> = preferenceStore.getInt("anitenshi_release_check_hours", 12)
 
-    // AniTenshi: the "Airing today" row in Home
-    val anitenshiHomeAiringToday: Preference<Boolean> = preferenceStore.getBoolean("anitenshi_home_airing_today", true)
+    // AniTenshi: the day (epoch day) "Upcoming" was last opened: the number on its icon in Home goes until then
+    val anitenshiCalendarSeenDay: Preference<Long> = preferenceStore.getLong(
+        Preference.appStateKey("anitenshi_calendar_seen_day"),
+        -1L,
+    )
 
     // AniTenshi: the episodes that aired lately (still looked for on their source) and when the next-episode dates
     // of the library were last refreshed. App state: not backed up nor synced.

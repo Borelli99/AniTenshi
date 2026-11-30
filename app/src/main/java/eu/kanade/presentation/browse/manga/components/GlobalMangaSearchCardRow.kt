@@ -1,6 +1,5 @@
 package eu.kanade.presentation.browse.manga.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -36,9 +35,9 @@ fun GlobalMangaSearchCardRow(
         return
     }
 
+    // AniTenshi: inside the source's card; each cover keeps 4 dp of its own around it
     LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 6.dp),
     ) {
         items(titles) {
             val title by getManga(it)
@@ -61,10 +60,11 @@ private fun MangaItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.width(96.dp)) {
+    // AniTenshi: 96 dp covers and titles on two lines, the same height on every card
+    Box(modifier = Modifier.width(104.dp)) {
         EntryComfortableGridItem(
             title = title,
-            titleMaxLines = 3,
+            titleMaxLines = 2,
             coverData = cover,
             coverBadgeStart = {
                 InLibraryBadge(enabled = isFavorite)

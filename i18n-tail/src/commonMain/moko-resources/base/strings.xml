@@ -846,4 +846,25 @@
     <!-- AniTenshi: the network is back but the downloads couldn't start again by themselves in the background -->
     <string name="anitenshi_download_notif_network_back">The network is back</string>
     <string name="anitenshi_download_notif_network_back_text">Tap to resume the downloads</string>
+    <!-- AniTenshi: global search with the AniTenshi look -->
+    <string name="anitenshi_global_search_hint">Search for a title…</string>
+    <string name="anitenshi_global_search_filter_pinned">Pinned · %1$d</string>
+    <string name="anitenshi_global_search_filter_all">All · %1$d</string>
+    <string name="anitenshi_global_search_results_more">%1$d+ results</string>
+    <string name="anitenshi_global_search_pending">Still searching · %1$d</string>
+    <string name="anitenshi_global_search_no_results_group">No results · %1$d</string>
+    <string name="anitenshi_global_search_tap_source">Tap a source to open it</string>
+    <string name="anitenshi_global_search_errors">No answer · %1$d</string>
+    <string name="anitenshi_global_search_show_sources">Show the sources</string>
+    <string name="anitenshi_global_search_hide_sources">Hide the sources</string>
+    <string name="anitenshi_global_search_pinned_source">Pinned source</string>
+    <string name="anitenshi_global_search_nothing_found">No results for “%1$s”</string>
+    <string name="anitenshi_global_search_only_pinned">Only your pinned sources were searched.</string>
+    <string name="anitenshi_global_search_search_all">Search all sources</string>
+    <string name="anitenshi_global_search_tip">Also try a shorter title or the original name.</string>
+    <string name="anitenshi_global_search_start_title">Search your sources for a title</string>
+    <string name="anitenshi_global_search_start_text">Results come in one source at a time; the ones that find something go to the top.</string>
+    <string name="anitenshi_global_search_no_sources_title">No sources to search</string>
+    <string name="anitenshi_global_search_no_sources_text">Install an extension from Browse, then try again.</string>
+    <string name="anitenshi_global_search_current">Current</string>
 </resources>

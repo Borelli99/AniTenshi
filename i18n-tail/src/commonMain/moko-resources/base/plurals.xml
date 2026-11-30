@@ -93,4 +93,17 @@
         <item quantity="one">Up to %d hour after it airs</item>
         <item quantity="other">Up to %d hours after it airs</item>
     </plurals>
+    <!-- AniTenshi: global search -->
+    <plurals name="anitenshi_global_search_searching">
+        <item quantity="one">Searching %d source…</item>
+        <item quantity="other">Searching %d sources…</item>
+    </plurals>
+    <plurals name="anitenshi_global_search_found">
+        <item quantity="one">Found in %1$d of %2$d sources</item>
+        <item quantity="other">Found in %1$d of %2$d sources</item>
+    </plurals>
+    <plurals name="anitenshi_global_search_results">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
 </resources>

@@ -66,6 +66,7 @@ fun GlobalMangaSearchScreen(
             },
             onClickItem = { navigator.push(MangaRoute(it.id, true)) },
             onLongClickItem = { navigator.push(MangaRoute(it.id, true)) },
+            onRetrySource = viewModel::retrySource,
         )
     }
 }

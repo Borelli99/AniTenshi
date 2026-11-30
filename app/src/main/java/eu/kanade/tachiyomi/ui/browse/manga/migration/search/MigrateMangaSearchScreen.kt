@@ -62,6 +62,7 @@ fun MigrateMangaSearchScreen(mangaId: Long) {
             }
         },
         onLongClickItem = { navigator.push(MangaRoute(it.id, true)) },
+        onRetrySource = screenModel::retrySource,
     )
 
     when (val dialog = dialogState.dialog) {

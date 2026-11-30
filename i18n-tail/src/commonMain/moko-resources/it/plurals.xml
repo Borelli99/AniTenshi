@@ -92,4 +92,17 @@
     <item quantity="one">Fino a %d ora dopo l\'uscita</item>
     <item quantity="other">Fino a %d ore dopo l\'uscita</item>
   </plurals>
+  <!-- AniTenshi: ricerca globale -->
+  <plurals name="anitenshi_global_search_searching">
+    <item quantity="one">Cerco in %d fonte…</item>
+    <item quantity="other">Cerco in %d fonti…</item>
+  </plurals>
+  <plurals name="anitenshi_global_search_found">
+    <item quantity="one">Trovato in %1$d fonte su %2$d</item>
+    <item quantity="other">Trovato in %1$d fonti su %2$d</item>
+  </plurals>
+  <plurals name="anitenshi_global_search_results">
+    <item quantity="one">%d risultato</item>
+    <item quantity="other">%d risultati</item>
+  </plurals>
 </resources>

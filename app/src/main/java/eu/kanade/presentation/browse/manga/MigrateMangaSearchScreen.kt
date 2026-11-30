@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse.manga
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import eu.kanade.presentation.browse.globalSearchMessage
 import eu.kanade.presentation.browse.manga.components.GlobalMangaSearchToolbar
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSearchViewModel
@@ -23,13 +24,18 @@ fun MigrateMangaSearchScreen(
     onClickSource: (CatalogueSource) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
+    // AniTenshi: "Retry" on a source that did not answer
+    onRetrySource: (CatalogueSource) -> Unit,
 ) {
+    // AniTenshi: the look of the global search; the sources were chosen on the screen before, so no "Pinned" pill
+    val found = state.foundCount()
     Scaffold(
-        topBar = { scrollBehavior ->
+        topBar = {
             GlobalMangaSearchToolbar(
                 searchQuery = state.searchQuery,
                 progress = state.progress,
                 total = state.total,
+                found = found,
                 navigateUp = navigateUp,
                 onChangeSearchQuery = onChangeSearchQuery,
                 onSearch = onSearch,
@@ -37,20 +43,32 @@ fun MigrateMangaSearchScreen(
                 onChangeSearchFilter = onChangeSearchFilter,
                 onlyShowHasResults = state.onlyShowHasResults,
                 onToggleResults = onToggleResults,
-                scrollBehavior = scrollBehavior,
-                showPinnedFilter = false,
+                pinnedCount = null,
+                allCount = state.total.takeIf { it > 0 },
             )
         },
     ) { paddingValues ->
         GlobalSearchContent(
             fromSourceId = fromSourceId,
             pinnedSourceIds = pinnedSourceIds,
-            items = state.filteredItems,
+            items = state.items,
+            onlyShowHasResults = state.onlyShowHasResults,
+            message = globalSearchMessage(
+                searchedQuery = state.searchedQuery,
+                sourceCount = null,
+                pinnedOnly = false,
+                progress = state.progress,
+                total = state.total,
+                found = found,
+            ),
+            searchedQuery = state.searchedQuery,
+            onSearchAll = {},
             contentPadding = paddingValues,
             getManga = getManga,
             onClickSource = onClickSource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
+            onRetrySource = onRetrySource,
         )
     }
 }

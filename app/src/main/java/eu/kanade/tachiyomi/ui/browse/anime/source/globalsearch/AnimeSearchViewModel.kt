@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -55,6 +56,9 @@ abstract class AnimeSearchViewModel(
 
     private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(5)
     private var searchJob: Job? = null
+
+    // AniTenshi: the sources searched again on their own; a new search stops them
+    private val retryJobs = mutableListOf<Job>()
 
     private val enabledLanguages = sourcePreferences.enabledLanguages.get()
     private val disabledSources = sourcePreferences.disabledAnimeSources.get()
@@ -117,8 +121,11 @@ abstract class AnimeSearchViewModel(
     }
 
     private suspend fun getSelectedSources(): List<AnimeSource> {
-        val enabledSources = getEnabledSources()
+        return filterByExtension(getEnabledSources())
+    }
 
+    // AniTenshi: split from getSelectedSources, to count the sources behind the filter pills too
+    private suspend fun filterByExtension(enabledSources: List<AnimeSource>): List<AnimeSource> {
         val filter = extensionFilter
         if (filter.isNullOrEmpty()) {
             return enabledSources
@@ -128,6 +135,27 @@ abstract class AnimeSearchViewModel(
             .filter { it.pkgName == filter }
             .flatMap { it.sources }
             .filter { it in enabledSources }
+    }
+
+    /**
+     * AniTenshi: counts the sources behind the filter pills, the extension filter included: all those a search can
+     * go through, and the pinned ones among them. A search starts from "Pinned" only when one of them is pinned and
+     * no extension filter is set: with none pinned, it searched nothing and the page stayed empty.
+     */
+    protected suspend fun countSources(enabledSources: List<AnimeSource>) {
+        val sources = filterByExtension(enabledSources)
+        val pinnedCount = sources.count { "${it.id}" in pinnedSources }
+        state.update { currentState ->
+            currentState.copy(
+                allSourceCount = sources.size,
+                pinnedSourceCount = pinnedCount,
+                sourceFilter = if (extensionFilter != null || pinnedCount == 0) {
+                    AnimeSourceFilter.All
+                } else {
+                    currentState.sourceFilter
+                },
+            )
+        }
     }
 
     fun updateSearchQuery(query: String?) {
@@ -153,8 +181,11 @@ abstract class AnimeSearchViewModel(
 
         this.lastQuery = query
         this.lastSourceFilter = sourceFilter
+        state.update { it.copy(searchedQuery = query) }
 
         searchJob?.cancel()
+        retryJobs.forEach { it.cancel() }
+        retryJobs.clear()
 
         searchJob = viewModelScope.launch {
             val sources = getSelectedSources()
@@ -179,34 +210,52 @@ abstract class AnimeSearchViewModel(
                     if (state.value.items[source] !is AnimeSearchItemResult.Loading) {
                         return@async
                     }
-                    try {
-                        val filterList = try {
-                            source.getFilterList()
-                        } catch (_: LinkageError) {
-                            AnimeFilterList()
-                        } catch (_: AbstractMethodError) {
-                            AnimeFilterList()
-                        }
-                        val page = withContext(coroutineDispatcher) {
-                            source.getSearchAnime(1, query, filterList)
-                        }
-
-                        val titles = page.animes.map {
-                            networkToLocalAnime.await(it.toDomainAnime(source.id))
-                        }
-
-                        if (isActive) {
-                            updateItem(source, AnimeSearchItemResult.Success(titles))
-                        }
-                    } catch (e: Throwable) {
-                        if (e is CancellationException) throw e
-                        if (isActive) {
-                            updateItem(source, AnimeSearchItemResult.Error(e))
-                        }
-                    }
+                    searchSource(source, query)
                 }
             }
                 .awaitAll()
+        }
+    }
+
+    /** AniTenshi: searches one source again, for the "Retry" of a source that did not answer. */
+    fun retrySource(source: AnimeSource) {
+        val query = lastQuery ?: return
+        if (state.value.items[source] !is AnimeSearchItemResult.Error) return
+
+        updateItem(source, AnimeSearchItemResult.Loading)
+        retryJobs.removeAll { it.isCompleted }
+        retryJobs += viewModelScope.launch {
+            searchSource(source, query)
+        }
+    }
+
+    // AniTenshi: one source's search, taken out of search() so that retrySource can run it alone
+    private suspend fun searchSource(source: AnimeSource, query: String) {
+        try {
+            val filterList = try {
+                source.getFilterList()
+            } catch (_: LinkageError) {
+                AnimeFilterList()
+            } catch (_: AbstractMethodError) {
+                AnimeFilterList()
+            }
+            val page = withContext(coroutineDispatcher) {
+                source.getSearchAnime(1, query, filterList)
+            }
+
+            val titles = page.animes.map {
+                networkToLocalAnime.await(it.toDomainAnime(source.id))
+            }
+
+            if (currentCoroutineContext().isActive) {
+                // AniTenshi: hasNextPage tells "20+ results" from "20 results"
+                updateItem(source, AnimeSearchItemResult.Success(titles, page.hasNextPage))
+            }
+        } catch (e: Throwable) {
+            if (e is CancellationException) throw e
+            if (currentCoroutineContext().isActive) {
+                updateItem(source, AnimeSearchItemResult.Error(e))
+            }
         }
     }
 
@@ -238,6 +287,11 @@ abstract class AnimeSearchViewModel(
         val sourceFilter: AnimeSourceFilter = AnimeSourceFilter.PinnedOnly,
         val onlyShowHasResults: Boolean = false,
         val items: PersistentMap<AnimeSource, AnimeSearchItemResult> = persistentMapOf(),
+        // AniTenshi: the query of the last search, for "No results for …"; null before the first one
+        val searchedQuery: String? = null,
+        // AniTenshi: how many sources the filter pills stand for; null until they are counted
+        val allSourceCount: Int? = null,
+        val pinnedSourceCount: Int = 0,
     ) {
         val progress: Int = items.count { it.value !is AnimeSearchItemResult.Loading }
         val total: Int = items.size
@@ -259,6 +313,8 @@ sealed interface AnimeSearchItemResult {
 
     data class Success(
         val result: List<Anime>,
+        // AniTenshi: the source has more than this first page
+        val hasNextPage: Boolean = false,
     ) : AnimeSearchItemResult {
         val isEmpty: Boolean
             get() = result.isEmpty()

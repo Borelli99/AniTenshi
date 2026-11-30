@@ -1,43 +1,22 @@
 package eu.kanade.presentation.browse.manga.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.browse.GlobalSearchTopBar
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSourceFilter
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.rounded.PushPin
-import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.i18n.stringResource
 
+/**
+ * AniTenshi: the AniTenshi bar of the global search (rounded field, filter pills as in Browse with how many sources
+ * each one searches, the gold progress line), see [GlobalSearchTopBar].
+ *
+ * @param pinnedCount null in the migration, whose sources are chosen on the screen before; there "Pinned" only
+ * narrowed that choice down, to nothing when none of the chosen sources was pinned.
+ */
 @Composable
 fun GlobalMangaSearchToolbar(
     searchQuery: String?,
     progress: Int,
     total: Int,
+    found: Int,
     navigateUp: () -> Unit,
     onChangeSearchQuery: (String?) -> Unit,
     onSearch: (String) -> Unit,
@@ -45,91 +24,24 @@ fun GlobalMangaSearchToolbar(
     onChangeSearchFilter: (MangaSourceFilter) -> Unit,
     onlyShowHasResults: Boolean,
     onToggleResults: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior,
-    // AniTenshi: false in the migration, whose sources are chosen on the screen before; there "Pinned" only
-    // narrowed that choice down, to nothing when none of the chosen sources was pinned
-    showPinnedFilter: Boolean = true,
+    pinnedCount: Int?,
+    allCount: Int?,
 ) {
-    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-        Box {
-            SearchToolbar(
-                searchQuery = searchQuery,
-                onChangeSearchQuery = onChangeSearchQuery,
-                onSearch = onSearch,
-                onClickCloseSearch = navigateUp,
-                navigateUp = navigateUp,
-                scrollBehavior = scrollBehavior,
-            )
-            if (progress in 1..<total) {
-                LinearProgressIndicator(
-                    progress = { progress / total.toFloat() },
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth(),
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = MaterialTheme.padding.small),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // TODO: make this UX better; it only applies when triggering a new search
-            if (showPinnedFilter) {
-                FilterChip(
-                    selected = sourceFilter == MangaSourceFilter.PinnedOnly,
-                    onClick = { onChangeSearchFilter(MangaSourceFilter.PinnedOnly) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.PushPin,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(FilterChipDefaults.IconSize),
-                        )
-                    },
-                    label = {
-                        Text(text = stringResource(MR.strings.pinned_sources))
-                    },
-                )
-            }
-            FilterChip(
-                selected = sourceFilter == MangaSourceFilter.All,
-                onClick = { onChangeSearchFilter(MangaSourceFilter.All) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.DoneAll,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(FilterChipDefaults.IconSize),
-                    )
-                },
-                label = {
-                    Text(text = stringResource(MR.strings.all))
-                },
-            )
-
-            VerticalDivider(modifier = Modifier.height(FilterChipDefaults.Height))
-
-            FilterChip(
-                selected = onlyShowHasResults,
-                onClick = { onToggleResults() },
-                leadingIcon = {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.FilterList,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(FilterChipDefaults.IconSize),
-                    )
-                },
-                label = {
-                    Text(text = stringResource(MR.strings.has_results))
-                },
-            )
-        }
-
-        HorizontalDivider()
-    }
+    GlobalSearchTopBar(
+        searchQuery = searchQuery,
+        onChangeSearchQuery = onChangeSearchQuery,
+        onSearch = onSearch,
+        navigateUp = navigateUp,
+        pinnedOnly = sourceFilter == MangaSourceFilter.PinnedOnly,
+        pinnedCount = pinnedCount,
+        allCount = allCount,
+        onSelectPinnedOnly = { pinnedOnly ->
+            onChangeSearchFilter(if (pinnedOnly) MangaSourceFilter.PinnedOnly else MangaSourceFilter.All)
+        },
+        onlyShowHasResults = onlyShowHasResults,
+        onToggleResults = onToggleResults,
+        progress = progress,
+        total = total,
+        found = found,
+    )
 }

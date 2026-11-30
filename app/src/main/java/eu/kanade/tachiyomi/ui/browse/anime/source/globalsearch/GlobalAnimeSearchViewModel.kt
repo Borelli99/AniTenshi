@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch
 
+import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -10,6 +11,7 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
+import kotlinx.coroutines.launch
 import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
@@ -43,17 +45,23 @@ class GlobalAnimeSearchViewModel(
 
     init {
         extensionFilter = initialExtensionFilter
-        if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank()) {
-            if (extensionFilter != null) {
-                // we're going to use custom extension filter instead
-                setSourceFilter(AnimeSourceFilter.All)
+        viewModelScope.launch {
+            // AniTenshi: counts the sources for the filter pills and picks the filter to start from ("All" with an
+            // extension filter, as before, or with no source pinned); then the search, as before
+            countSources(allEnabledSources())
+            if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank()) {
+                search()
             }
-            search()
         }
     }
 
     override fun getEnabledSources(): List<AnimeSource> {
-        return super.getEnabledSources()
+        return allEnabledSources()
             .filter { state.value.sourceFilter != AnimeSourceFilter.PinnedOnly || "${it.id}" in pinnedSources }
+    }
+
+    // AniTenshi: every enabled source, whatever the filter
+    private fun allEnabledSources(): List<AnimeSource> {
+        return super.getEnabledSources()
     }
 }

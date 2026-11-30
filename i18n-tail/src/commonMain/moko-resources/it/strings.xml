@@ -757,4 +757,25 @@
   <!-- AniTenshi: la rete è tornata ma i download non sono potuti ripartire da soli in background -->
   <string name="anitenshi_download_notif_network_back">La rete è tornata</string>
   <string name="anitenshi_download_notif_network_back_text">Tocca per riprendere i download</string>
+  <!-- AniTenshi: ricerca globale con il look AniTenshi -->
+  <string name="anitenshi_global_search_hint">Cerca un titolo…</string>
+  <string name="anitenshi_global_search_filter_pinned">Fissate · %1$d</string>
+  <string name="anitenshi_global_search_filter_all">Tutte · %1$d</string>
+  <string name="anitenshi_global_search_results_more">%1$d+ risultati</string>
+  <string name="anitenshi_global_search_pending">Ancora in corso · %1$d</string>
+  <string name="anitenshi_global_search_no_results_group">Senza risultati · %1$d</string>
+  <string name="anitenshi_global_search_tap_source">Tocca una fonte per aprirla</string>
+  <string name="anitenshi_global_search_errors">Non hanno risposto · %1$d</string>
+  <string name="anitenshi_global_search_show_sources">Mostra le fonti</string>
+  <string name="anitenshi_global_search_hide_sources">Nascondi le fonti</string>
+  <string name="anitenshi_global_search_pinned_source">Fonte fissata</string>
+  <string name="anitenshi_global_search_nothing_found">Nessun risultato per «%1$s»</string>
+  <string name="anitenshi_global_search_only_pinned">Hai cercato solo nelle fonti fissate.</string>
+  <string name="anitenshi_global_search_search_all">Cerca in tutte le fonti</string>
+  <string name="anitenshi_global_search_tip">Prova anche con un titolo più corto o con il nome originale.</string>
+  <string name="anitenshi_global_search_start_title">Cerca un titolo nelle tue fonti</string>
+  <string name="anitenshi_global_search_start_text">I risultati arrivano una fonte alla volta; quelle che trovano qualcosa vanno in cima.</string>
+  <string name="anitenshi_global_search_no_sources_title">Nessuna fonte da cercare</string>
+  <string name="anitenshi_global_search_no_sources_text">Installa un\'estensione da Sfoglia, poi riprova.</string>
+  <string name="anitenshi_global_search_current">Attuale</string>
 </resources>

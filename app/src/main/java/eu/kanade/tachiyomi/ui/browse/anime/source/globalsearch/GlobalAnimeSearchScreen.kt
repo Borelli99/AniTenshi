@@ -79,5 +79,6 @@ fun GlobalAnimeSearchScreen(
         },
         onClickItem = { navigator.push(AnimeRoute(it.id, true)) },
         onLongClickItem = { navigator.push(AnimeRoute(it.id, true)) },
+        onRetrySource = viewModel::retrySource,
     )
 }

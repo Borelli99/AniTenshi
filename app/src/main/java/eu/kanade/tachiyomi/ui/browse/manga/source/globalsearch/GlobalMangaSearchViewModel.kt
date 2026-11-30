@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch
 
+import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -10,6 +11,9 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.tachiyomi.source.CatalogueSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tachiyomi.domain.entries.manga.interactor.GetManga
 import tachiyomi.domain.entries.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.source.manga.service.MangaSourceManager
@@ -43,17 +47,25 @@ class GlobalMangaSearchViewModel(
 
     init {
         extensionFilter = initialExtensionFilter
-        if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank()) {
-            if (extensionFilter != null) {
-                // we're going to use custom extension filter instead
-                setSourceFilter(MangaSourceFilter.All)
+        viewModelScope.launch {
+            // AniTenshi: counts the sources for the filter pills and picks the filter to start from ("All" with an
+            // extension filter, as before, or with no source pinned); then the search, as before. The counts and
+            // the search start on the main thread one after the other, so the page never shows "Start" in between.
+            val sources = withContext(Dispatchers.IO) { allEnabledSources() }
+            countSources(sources)
+            if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank()) {
+                search()
             }
-            search()
         }
     }
 
     override suspend fun getEnabledSources(): List<CatalogueSource> {
-        return super.getEnabledSources()
+        return allEnabledSources()
             .filter { state.value.sourceFilter != MangaSourceFilter.PinnedOnly || "${it.id}" in pinnedSources }
+    }
+
+    // AniTenshi: every enabled source, whatever the filter
+    private suspend fun allEnabledSources(): List<CatalogueSource> {
+        return super.getEnabledSources()
     }
 }

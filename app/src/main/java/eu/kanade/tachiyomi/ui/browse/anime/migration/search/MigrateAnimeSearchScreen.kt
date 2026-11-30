@@ -63,6 +63,7 @@ fun MigrateAnimeSearchScreen(animeId: Long) {
             }
         },
         onLongClickItem = { navigator.push(AnimeRoute(it.id, true)) },
+        onRetrySource = viewModel::retrySource,
     )
 
     when (val dialog = dialogState.dialog) {

@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -51,6 +52,9 @@ abstract class MangaSearchViewModel(
 
     private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(5)
     private var searchJob: Job? = null
+
+    // AniTenshi: the sources searched again on their own; a new search stops them
+    private val retryJobs = mutableListOf<Job>()
 
     private val enabledLanguages = sourcePreferences.enabledLanguages.get()
     private val disabledSources = sourcePreferences.disabledMangaSources.get()
@@ -113,8 +117,11 @@ abstract class MangaSearchViewModel(
     }
 
     private suspend fun getSelectedSources(): List<CatalogueSource> {
-        val enabledSources = getEnabledSources()
+        return filterByExtension(getEnabledSources())
+    }
 
+    // AniTenshi: split from getSelectedSources, to count the sources behind the filter pills too
+    private suspend fun filterByExtension(enabledSources: List<CatalogueSource>): List<CatalogueSource> {
         val filter = extensionFilter
         if (filter.isNullOrEmpty()) {
             return enabledSources
@@ -125,6 +132,27 @@ abstract class MangaSearchViewModel(
             .flatMap { it.sources }
             .filterIsInstance<CatalogueSource>()
             .filter { it in enabledSources }
+    }
+
+    /**
+     * AniTenshi: counts the sources behind the filter pills, the extension filter included: all those a search can
+     * go through, and the pinned ones among them. A search starts from "Pinned" only when one of them is pinned and
+     * no extension filter is set: with none pinned, it searched nothing and the page stayed empty.
+     */
+    protected suspend fun countSources(enabledSources: List<CatalogueSource>) {
+        val sources = filterByExtension(enabledSources)
+        val pinnedCount = sources.count { "${it.id}" in pinnedSources }
+        state.update { currentState ->
+            currentState.copy(
+                allSourceCount = sources.size,
+                pinnedSourceCount = pinnedCount,
+                sourceFilter = if (extensionFilter != null || pinnedCount == 0) {
+                    MangaSourceFilter.All
+                } else {
+                    currentState.sourceFilter
+                },
+            )
+        }
     }
 
     fun updateSearchQuery(query: String?) {
@@ -150,8 +178,11 @@ abstract class MangaSearchViewModel(
 
         this.lastQuery = query
         this.lastSourceFilter = sourceFilter
+        state.update { it.copy(searchedQuery = query) }
 
         searchJob?.cancel()
+        retryJobs.forEach { it.cancel() }
+        retryJobs.clear()
 
         searchJob = viewModelScope.launchIO {
             val sources = getSelectedSources()
@@ -175,34 +206,52 @@ abstract class MangaSearchViewModel(
                     if (state.value.items[source] !is MangaSearchItemResult.Loading) {
                         return@async
                     }
-                    try {
-                        val filterList = try {
-                            source.getFilterList()
-                        } catch (_: LinkageError) {
-                            FilterList()
-                        } catch (_: AbstractMethodError) {
-                            FilterList()
-                        }
-                        val page = withContext(coroutineDispatcher) {
-                            source.getSearchManga(1, query, filterList)
-                        }
-
-                        val titles = page.mangas.map {
-                            networkToLocalManga.await(it.toDomainManga(source.id))
-                        }
-
-                        if (isActive) {
-                            updateItem(source, MangaSearchItemResult.Success(titles))
-                        }
-                    } catch (e: Throwable) {
-                        if (e is CancellationException) throw e
-                        if (isActive) {
-                            updateItem(source, MangaSearchItemResult.Error(e))
-                        }
-                    }
+                    searchSource(source, query)
                 }
             }
                 .awaitAll()
+        }
+    }
+
+    /** AniTenshi: searches one source again, for the "Retry" of a source that did not answer. */
+    fun retrySource(source: CatalogueSource) {
+        val query = lastQuery ?: return
+        if (state.value.items[source] !is MangaSearchItemResult.Error) return
+
+        updateItem(source, MangaSearchItemResult.Loading)
+        retryJobs.removeAll { it.isCompleted }
+        retryJobs += viewModelScope.launchIO {
+            searchSource(source, query)
+        }
+    }
+
+    // AniTenshi: one source's search, taken out of search() so that retrySource can run it alone
+    private suspend fun searchSource(source: CatalogueSource, query: String) {
+        try {
+            val filterList = try {
+                source.getFilterList()
+            } catch (_: LinkageError) {
+                FilterList()
+            } catch (_: AbstractMethodError) {
+                FilterList()
+            }
+            val page = withContext(coroutineDispatcher) {
+                source.getSearchManga(1, query, filterList)
+            }
+
+            val titles = page.mangas.map {
+                networkToLocalManga.await(it.toDomainManga(source.id))
+            }
+
+            if (currentCoroutineContext().isActive) {
+                // AniTenshi: hasNextPage tells "20+ results" from "20 results"
+                updateItem(source, MangaSearchItemResult.Success(titles, page.hasNextPage))
+            }
+        } catch (e: Throwable) {
+            if (e is CancellationException) throw e
+            if (currentCoroutineContext().isActive) {
+                updateItem(source, MangaSearchItemResult.Error(e))
+            }
         }
     }
 
@@ -244,6 +293,11 @@ abstract class MangaSearchViewModel(
         val onlyShowHasResults: Boolean = false,
         val items: Map<CatalogueSource, MangaSearchItemResult> = mapOf(),
         val dialog: Dialog? = null,
+        // AniTenshi: the query of the last search, for "No results for …"; null before the first one
+        val searchedQuery: String? = null,
+        // AniTenshi: how many sources the filter pills stand for; null until they are counted
+        val allSourceCount: Int? = null,
+        val pinnedSourceCount: Int = 0,
     ) {
         val progress: Int = items.count { it.value !is MangaSearchItemResult.Loading }
         val total: Int = items.size
@@ -269,6 +323,8 @@ sealed interface MangaSearchItemResult {
 
     data class Success(
         val result: List<Manga>,
+        // AniTenshi: the source has more than this first page
+        val hasNextPage: Boolean = false,
     ) : MangaSearchItemResult {
         val isEmpty: Boolean
             get() = result.isEmpty()

@@ -87,11 +87,18 @@ fun BrowseSectionTitle(
     )
 }
 
+/**
+ * A filter of a list: gold when chosen, outlined otherwise. Also used by the global search.
+ *
+ * @param role [Role.RadioButton] for one choice among a few, [Role.Checkbox] for a filter that turns on and off.
+ */
 @Composable
-private fun FilterPill(
+fun FilterPill(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    role: Role = Role.RadioButton,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -100,8 +107,8 @@ private fun FilterPill(
         color = if (selected) colors.secondary else Color.Transparent,
         contentColor = if (selected) colors.onSecondary else colors.onSurfaceVariant,
         border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant),
-        modifier = Modifier.semantics {
-            role = Role.RadioButton
+        modifier = modifier.semantics {
+            this.role = role
             this.selected = selected
         },
     ) {

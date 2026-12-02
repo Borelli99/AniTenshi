@@ -202,12 +202,17 @@ fun GlobalSearchTopBar(
     }
 }
 
+/**
+ * The rounded search field of the global search: gold lens, the text, × to clear it. Also the field of the
+ * library's search, with its own [placeholder].
+ */
 @Composable
-private fun GlobalSearchField(
+fun GlobalSearchField(
     searchQuery: String?,
     onChangeSearchQuery: (String?) -> Unit,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = stringResource(TLMR.strings.anitenshi_global_search_hint),
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
@@ -275,7 +280,7 @@ private fun GlobalSearchField(
                 ) {
                     if (fieldState.text.isEmpty()) {
                         Text(
-                            text = stringResource(TLMR.strings.anitenshi_global_search_hint),
+                            text = placeholder,
                             style = MaterialTheme.typography.bodyLarge,
                             color = colors.onSurfaceVariant,
                             maxLines = 1,

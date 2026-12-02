@@ -893,4 +893,6 @@
     <string name="anitenshi_library_search_nothing_in_library">Nothing in your library for “%1$s”</string>
     <string name="anitenshi_library_search_with_filters">With the library filters on</string>
     <string name="anitenshi_library_search_nothing_in_sources">No source found “%1$s”</string>
+    <!-- AniTenshi: the search field always in sight under the library's title -->
+    <string name="anitenshi_library_search_hint">Search your library and sources</string>
 </resources>

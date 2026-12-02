@@ -8,13 +8,17 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
@@ -150,7 +154,16 @@ fun MangaLibraryTab() {
         Unit
     }.takeIf { state.showMangaContinueButton }
 
+    // AniTenshi: the search field under the library's title slides away while the library scrolls down and comes
+    // back when it scrolls up; it takes no scroll while the search is open or titles are selected
+    val searchFieldInBar by rememberUpdatedState(state.searchQuery == null && !state.selectionMode)
+    val searchFieldScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+        state = rememberTopAppBarState(initialHeightOffsetLimit = 0f),
+        canScroll = remember { { searchFieldInBar } },
+    )
+
     Scaffold(
+        modifier = Modifier.nestedScroll(searchFieldScrollBehavior.nestedScrollConnection),
         topBar = { scrollBehavior ->
             // AniTenshi: "42 titles · 22 chapters to read" under the title
             val librarySummary = remember(state.library) {
@@ -215,6 +228,7 @@ fun MangaLibraryTab() {
                 onClickSettings = { navigator.openSettings(SettingsLibraryScreen, isTabletUi) },
                 updatesBadge = if (showUpdatesCount) newUpdates else 0,
                 onSearch = { searchViewModel.searchNow() },
+                searchFieldScrollBehavior = searchFieldScrollBehavior,
             )
         },
         bottomBar = {

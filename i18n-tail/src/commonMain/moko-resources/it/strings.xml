@@ -804,4 +804,6 @@
   <string name="anitenshi_library_search_nothing_in_library">Niente nella libreria per «%1$s»</string>
   <string name="anitenshi_library_search_with_filters">Con i filtri della libreria</string>
   <string name="anitenshi_library_search_nothing_in_sources">Nessuna fonte ha trovato «%1$s»</string>
+  <!-- AniTenshi: il campo di ricerca sempre visibile sotto il titolo della libreria -->
+  <string name="anitenshi_library_search_hint">Cerca in libreria e nelle fonti</string>
 </resources>

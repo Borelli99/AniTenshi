@@ -867,4 +867,10 @@
     <string name="anitenshi_global_search_no_sources_title">No sources to search</string>
     <string name="anitenshi_global_search_no_sources_text">Install an extension from Browse, then try again.</string>
     <string name="anitenshi_global_search_current">Current</string>
+    <!-- AniTenshi: reader settings panel -->
+    <string name="anitenshi_reader_settings_tab_reading">Reading</string>
+    <string name="anitenshi_reader_settings_tab_colors">Colors</string>
+    <string name="anitenshi_reader_settings_filter_strength">Strength</string>
+    <string name="anitenshi_reader_settings_inverted_colors">Inverted colors</string>
+    <string name="anitenshi_reader_settings_more_options">More options</string>
 </resources>

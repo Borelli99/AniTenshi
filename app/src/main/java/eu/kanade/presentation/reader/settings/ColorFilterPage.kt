@@ -1,11 +1,22 @@
 package eu.kanade.presentation.reader.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BrightnessHigh
+import androidx.compose.material.icons.outlined.BrightnessLow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.alpha
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
@@ -14,111 +25,152 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.Companion.ColorFi
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.CheckboxItem
-import tachiyomi.presentation.core.components.SettingsChipRow
-import tachiyomi.presentation.core.components.SliderItem
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
+// AniTenshi: the colors of the red, green and blue bars of the color filter
+private val FilterRed = Color(0xFFE5484D)
+private val FilterGreen = Color(0xFF3FB950)
+private val FilterBlue = Color(0xFF4C8DFF)
+
+// AniTenshi: the "Colors" page in the AniTenshi look: same settings as before, each bar on one line so more of the
+// page stays in sight while the colors change.
 @Composable
 internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
     val customBrightness by viewModel.preferences.customBrightness.collectAsState()
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_custom_brightness),
-        pref = viewModel.preferences.customBrightness,
-    )
+    ReaderSettingsCard {
+        ReaderSwitchRow(stringResource(MR.strings.pref_custom_brightness), viewModel.preferences.customBrightness)
 
-    // Sets the brightness of the screen. Range is [-75, 100].
-    // From -75 to -1 a semi-transparent black view is shown at the top with the minimum brightness.
-    // From 1 to 100 it sets that value as brightness.
-    // 0 sets system brightness and hides the overlay.
-    if (customBrightness) {
-        val customBrightnessValue by viewModel.preferences.customBrightnessValue.collectAsState()
-        SliderItem(
-            value = customBrightnessValue,
-            valueRange = -75..100,
-            steps = 0,
-            label = stringResource(MR.strings.pref_custom_brightness),
-            onChange = { viewModel.preferences.customBrightnessValue.set(it) },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
+        // Sets the brightness of the screen. Range is [-75, 100].
+        // From -75 to -1 a semi-transparent black view is shown at the top with the minimum brightness.
+        // From 1 to 100 it sets that value as brightness.
+        // 0 sets system brightness and hides the overlay.
+        if (customBrightness) {
+            val customBrightnessValue by viewModel.preferences.customBrightnessValue.collectAsState()
+            ReaderCompactSliderRow(
+                value = customBrightnessValue,
+                valueRange = -75..100,
+                onChange = { viewModel.preferences.customBrightnessValue.set(it) },
+                contentDescription = stringResource(MR.strings.pref_custom_brightness),
+                leading = {
+                    Icon(
+                        imageVector = Icons.Outlined.BrightnessLow,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                trailing = {
+                    Icon(
+                        imageVector = Icons.Outlined.BrightnessHigh,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                },
+                markAt = 0,
+            )
+        }
     }
 
     val colorFilter by viewModel.preferences.colorFilter.collectAsState()
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_custom_color_filter),
-        pref = viewModel.preferences.colorFilter,
-    )
-    if (colorFilter) {
-        val colorFilterValue by viewModel.preferences.colorFilterValue.collectAsState()
-        SliderItem(
-            value = colorFilterValue.red,
-            valueRange = 0..255,
-            steps = 0,
-            label = stringResource(MR.strings.color_filter_r_value),
-            onChange = { newRValue ->
-                viewModel.preferences.colorFilterValue.getAndSet {
-                    getColorValue(it, newRValue, RED_MASK, 16)
-                }
+    val colorFilterValue by viewModel.preferences.colorFilterValue.collectAsState()
+    ReaderSettingsCard {
+        ReaderSwitchRow(
+            label = stringResource(MR.strings.pref_custom_color_filter),
+            checked = colorFilter,
+            onCheckedChange = { viewModel.preferences.colorFilter.set(it) },
+            leading = if (colorFilter) {
+                { FilterPreviewDot(colorFilterValue) }
+            } else {
+                null
             },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
-        SliderItem(
-            value = colorFilterValue.green,
-            valueRange = 0..255,
-            steps = 0,
-            label = stringResource(MR.strings.color_filter_g_value),
-            onChange = { newGValue ->
-                viewModel.preferences.colorFilterValue.getAndSet {
-                    getColorValue(it, newGValue, GREEN_MASK, 8)
-                }
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        SliderItem(
-            value = colorFilterValue.blue,
-            valueRange = 0..255,
-            steps = 0,
-            label = stringResource(MR.strings.color_filter_b_value),
-            onChange = { newBValue ->
-                viewModel.preferences.colorFilterValue.getAndSet {
-                    getColorValue(it, newBValue, BLUE_MASK, 0)
-                }
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        SliderItem(
-            value = colorFilterValue.alpha,
-            valueRange = 0..255,
-            steps = 0,
-            label = stringResource(MR.strings.color_filter_a_value),
-            onChange = { newAValue ->
-                viewModel.preferences.colorFilterValue.getAndSet {
-                    getColorValue(it, newAValue, ALPHA_MASK, 24)
-                }
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
+        if (colorFilter) {
+            val redLabel = stringResource(MR.strings.color_filter_r_value)
+            ReaderCompactSliderRow(
+                value = colorFilterValue.red,
+                valueRange = 0..255,
+                onChange = { newRValue ->
+                    viewModel.preferences.colorFilterValue.getAndSet {
+                        getColorValue(it, newRValue, RED_MASK, 16)
+                    }
+                },
+                contentDescription = redLabel,
+                leading = { ReaderCompactSliderLabel(redLabel) },
+                color = FilterRed,
+            )
+            val greenLabel = stringResource(MR.strings.color_filter_g_value)
+            ReaderCompactSliderRow(
+                value = colorFilterValue.green,
+                valueRange = 0..255,
+                onChange = { newGValue ->
+                    viewModel.preferences.colorFilterValue.getAndSet {
+                        getColorValue(it, newGValue, GREEN_MASK, 8)
+                    }
+                },
+                contentDescription = greenLabel,
+                leading = { ReaderCompactSliderLabel(greenLabel) },
+                color = FilterGreen,
+            )
+            val blueLabel = stringResource(MR.strings.color_filter_b_value)
+            ReaderCompactSliderRow(
+                value = colorFilterValue.blue,
+                valueRange = 0..255,
+                onChange = { newBValue ->
+                    viewModel.preferences.colorFilterValue.getAndSet {
+                        getColorValue(it, newBValue, BLUE_MASK, 0)
+                    }
+                },
+                contentDescription = blueLabel,
+                leading = { ReaderCompactSliderLabel(blueLabel) },
+                color = FilterBlue,
+            )
+            // AniTenshi: "Strength" instead of "Alpha": how much of the color goes over the page
+            val strengthLabel = stringResource(TLMR.strings.anitenshi_reader_settings_filter_strength)
+            ReaderCompactSliderRow(
+                value = colorFilterValue.alpha,
+                valueRange = 0..255,
+                onChange = { newAValue ->
+                    viewModel.preferences.colorFilterValue.getAndSet {
+                        getColorValue(it, newAValue, ALPHA_MASK, 24)
+                    }
+                },
+                contentDescription = strengthLabel,
+                leading = { ReaderCompactSliderLabel(strengthLabel) },
+            )
 
-        val colorFilterMode by viewModel.preferences.colorFilterMode.collectAsState()
-        SettingsChipRow(MR.strings.pref_color_filter_mode) {
-            ColorFilterMode.mapIndexed { index, it ->
-                FilterChip(
-                    selected = colorFilterMode == index,
-                    onClick = { viewModel.preferences.colorFilterMode.set(index) },
-                    label = { Text(stringResource(it.first)) },
-                )
+            ReaderSettingsDivider()
+            val colorFilterMode by viewModel.preferences.colorFilterMode.collectAsState()
+            ReaderChoiceGroup(stringResource(MR.strings.pref_color_filter_mode)) {
+                ColorFilterMode.forEachIndexed { index, it ->
+                    ReaderChoicePill(
+                        text = stringResource(it.first),
+                        selected = colorFilterMode == index,
+                        onClick = { viewModel.preferences.colorFilterMode.set(index) },
+                    )
+                }
             }
         }
     }
 
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_grayscale),
-        pref = viewModel.preferences.grayscale,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_inverted_colors),
-        pref = viewModel.preferences.invertedColors,
+    ReaderSettingsCard {
+        ReaderSwitchRow(stringResource(MR.strings.pref_grayscale), viewModel.preferences.grayscale)
+        // AniTenshi: "Inverted colors" instead of the bare "Inverted"
+        ReaderSwitchRow(
+            stringResource(TLMR.strings.anitenshi_reader_settings_inverted_colors),
+            viewModel.preferences.invertedColors,
+        )
+    }
+}
+
+/** The color the filter lays over a white page. */
+@Composable
+private fun FilterPreviewDot(colorFilterValue: Int) {
+    Box(
+        modifier = Modifier
+            .size(24.dp)
+            .background(Color(colorFilterValue).compositeOver(Color.White), CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
     )
 }
 

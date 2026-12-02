@@ -778,4 +778,10 @@
   <string name="anitenshi_global_search_no_sources_title">Nessuna fonte da cercare</string>
   <string name="anitenshi_global_search_no_sources_text">Installa un\'estensione da Sfoglia, poi riprova.</string>
   <string name="anitenshi_global_search_current">Attuale</string>
+  <!-- AniTenshi: pannello impostazioni del lettore -->
+  <string name="anitenshi_reader_settings_tab_reading">Lettura</string>
+  <string name="anitenshi_reader_settings_tab_colors">Colori</string>
+  <string name="anitenshi_reader_settings_filter_strength">Intensità</string>
+  <string name="anitenshi_reader_settings_inverted_colors">Colori invertiti</string>
+  <string name="anitenshi_reader_settings_more_options">Altre opzioni</string>
 </resources>

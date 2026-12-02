@@ -105,4 +105,10 @@
     <item quantity="one">%d risultato</item>
     <item quantity="other">%d risultati</item>
   </plurals>
+  <!-- AniTenshi: pannello impostazioni del lettore -->
+  <plurals name="anitenshi_reader_settings_more_options_count">
+    <item quantity="one">%d voce</item>
+    <item quantity="many">%d voci</item>
+    <item quantity="other">%d voci</item>
+  </plurals>
 </resources>

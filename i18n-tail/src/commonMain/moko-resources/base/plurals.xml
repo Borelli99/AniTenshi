@@ -106,4 +106,9 @@
         <item quantity="one">%d result</item>
         <item quantity="other">%d results</item>
     </plurals>
+    <!-- AniTenshi: reader settings panel -->
+    <plurals name="anitenshi_reader_settings_more_options_count">
+        <item quantity="one">%d setting</item>
+        <item quantity="other">%d settings</item>
+    </plurals>
 </resources>

@@ -17,33 +17,26 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.outlined.MoreTime
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
+/**
+ * AniTenshi: the subtitle tracks in a card, then "Add external subtitles" and the note about the second track.
+ * Up to two tracks at once: the chosen ones are gold, with 1 (main) or 2 (second). "Style" (was "Palette") opens
+ * the subtitle settings, "Delay" the subtitle delay, as before.
+ */
 @Composable
 fun SubtitlesSheet(
     tracks: ImmutableList<VideoTrack>,
@@ -62,29 +55,17 @@ fun SubtitlesSheet(
             TrackSheetTitle(
                 title = stringResource(AYMR.strings.pref_player_subtitle),
                 actions = {
-                    TextButton(onClick = onOpenSubtitleSettings) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            Icon(imageVector = Icons.Default.Palette, contentDescription = null)
-                            Text(text = stringResource(AYMR.strings.player_sheets_track_palette))
-                        }
-                    }
-                    TextButton(onClick = onOpenSubtitleDelay) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            Icon(imageVector = Icons.Default.MoreTime, contentDescription = null)
-                            Text(text = stringResource(AYMR.strings.player_sheets_track_delay))
-                        }
-                    }
+                    PlayerSheetPillButton(
+                        icon = Icons.Outlined.Palette,
+                        text = stringResource(TLMR.strings.anitenshi_player_sheets_subtitle_style),
+                        onClick = onOpenSubtitleSettings,
+                    )
+                    PlayerSheetPillButton(
+                        icon = Icons.Outlined.MoreTime,
+                        text = stringResource(AYMR.strings.player_sheets_track_delay),
+                        onClick = onOpenSubtitleDelay,
+                    )
                 },
-            )
-            AddTrackRow(
-                title = stringResource(AYMR.strings.player_sheets_add_ext_sub),
-                onClick = onAddSubtitle,
             )
         },
         track = { track ->
@@ -95,15 +76,14 @@ fun SubtitlesSheet(
             )
         },
         footer = {
-            Column(
-                modifier = modifier
-                    .padding(MaterialTheme.padding.medium)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-                horizontalAlignment = Alignment.Start,
-            ) {
-                Icon(Icons.Outlined.Info, null)
-                Text(stringResource(AYMR.strings.player_sheets_subtitles_footer_secondary_sid_no_styles))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AddTrackRow(
+                    title = stringResource(AYMR.strings.player_sheets_add_ext_sub),
+                    onClick = onAddSubtitle,
+                )
+                PlayerSheetNote(
+                    text = stringResource(AYMR.strings.player_sheets_subtitles_footer_secondary_sid_no_styles),
+                )
             }
         },
         modifier = modifier,
@@ -117,29 +97,16 @@ fun SubtitleTrackRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = MaterialTheme.padding.small, end = MaterialTheme.padding.medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(
-            checked = selected > -1,
-            onCheckedChange = { _ -> onClick() },
-        )
-        Text(
-            text = title,
-            fontStyle = if (selected > -1) FontStyle.Italic else FontStyle.Normal,
-            fontWeight = if (selected > -1) FontWeight.ExtraBold else FontWeight.Normal,
-        )
-        Spacer(modifier = Modifier.weight(1f))
-        if (selected != -1) {
-            Text(
-                text = "#${selected + 1}",
-                fontStyle = if (selected > -1) FontStyle.Italic else FontStyle.Normal,
-                fontWeight = if (selected > -1) FontWeight.ExtraBold else FontWeight.Normal,
-            )
-        }
-    }
+    PlayerSheetRow(
+        title = title,
+        selected = selected > -1,
+        onClick = onClick,
+        modifier = modifier,
+        role = Role.Checkbox,
+        trailing = {
+            if (selected > -1) {
+                PlayerSheetBadge(text = (selected + 1).toString())
+            }
+        },
+    )
 }

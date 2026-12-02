@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.player.components.PlayerSheet
+import eu.kanade.presentation.reader.settings.ReaderSettingsCard
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
@@ -87,6 +87,12 @@ fun HosterState.Ready.getChangedAt(index: Int, newVideo: Video, newState: Video.
     )
 }
 
+/**
+ * The qualities sheet of the player.
+ *
+ * AniTenshi: in the look of the preview "AniTenshi – Pannelli del player" (2 December 2026): round buttons for the
+ * hoster priority and the reload, the episode download in a card, then one card per hoster ([PlayerQualityList]).
+ */
 @Composable
 fun QualitySheet(
     isLoadingHosters: Boolean,
@@ -113,47 +119,31 @@ fun QualitySheet(
         modifier = modifier,
     ) {
         Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        top = MaterialTheme.padding.medium,
-                        start = MaterialTheme.padding.medium,
-                        end = MaterialTheme.padding.small,
-                        bottom = MaterialTheme.padding.extraSmall,
-                    ),
-            ) {
-                Text(
-                    text = stringResource(AYMR.strings.player_sheets_qualities_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.weight(1f),
-                )
+            PlayerSheetHeader(title = stringResource(AYMR.strings.player_sheets_qualities_title)) {
                 if (hosterState.priorityNames().isNotEmpty()) {
-                    IconButton(onClick = onEditPriority, enabled = !isLoadingHosters) {
-                        Icon(
-                            imageVector = Icons.Outlined.SwapVert,
-                            contentDescription = stringResource(AYMR.strings.pref_hosters_priority),
-                        )
-                    }
-                }
-                IconButton(onClick = onReload, enabled = !isLoadingHosters) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = stringResource(AYMR.strings.player_hoster_reload),
+                    PlayerSheetIconButton(
+                        icon = Icons.Outlined.SwapVert,
+                        contentDescription = stringResource(AYMR.strings.pref_hosters_priority),
+                        onClick = onEditPriority,
+                        enabled = !isLoadingHosters,
                     )
                 }
+                PlayerSheetIconButton(
+                    icon = Icons.Default.Refresh,
+                    contentDescription = stringResource(AYMR.strings.player_hoster_reload),
+                    onClick = onReload,
+                    enabled = !isLoadingHosters,
+                )
             }
 
             if (videoDownload != null) {
-                VideoDownloadStatus(
-                    download = videoDownload,
-                    onCancel = onCancelDownload,
-                    modifier = Modifier.padding(
-                        horizontal = MaterialTheme.padding.medium,
-                        vertical = MaterialTheme.padding.small,
-                    ),
-                )
+                ReaderSettingsCard(modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+                    VideoDownloadStatus(
+                        download = videoDownload,
+                        onCancel = onCancelDownload,
+                        modifier = Modifier.padding(start = 10.dp, top = 4.dp, bottom = 4.dp),
+                    )
+                }
             }
             val canDownload = videoDownload?.isActive != true
 
@@ -163,7 +153,7 @@ fun QualitySheet(
                 exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
             ) {
                 Box(
-                    modifier = modifier
+                    modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = MaterialTheme.padding.medium),
                     contentAlignment = Alignment.Center,
@@ -172,49 +162,21 @@ fun QualitySheet(
                 }
             }
 
-            val qualitySheetPadding = PaddingValues(
-                bottom = MaterialTheme.padding.medium,
-                start = MaterialTheme.padding.medium,
-                end = MaterialTheme.padding.medium,
-            )
-
             AnimatedVisibility(
                 visible = !isLoadingHosters,
-                enter = fadeIn() +
-                    slideInVertically(
-                        initialOffsetY = { it / 2 },
-                    ),
-                exit = fadeOut() +
-                    slideOutVertically(
-                        targetOffsetY = { it / 2 },
-                    ),
+                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
             ) {
-                if (hosterState.size == 1 &&
-                    hosterState.first().name == Hoster.NO_HOSTER_LIST &&
-                    hosterState.first() is HosterState.Ready
-                ) {
-                    QualitySheetVideoContent(
-                        videoList = (hosterState.first() as HosterState.Ready).videoList,
-                        videoState = (hosterState.first() as HosterState.Ready).videoState,
-                        selectedVideoIndex = selectedVideoIndex.second,
-                        onClickVideo = onClickVideo,
-                        onDownloadVideo = onDownloadVideo,
-                        downloadEnabled = canDownload,
-                        modifier = modifier.padding(paddingValues = qualitySheetPadding),
-                    )
-                } else {
-                    QualitySheetHosterContent(
-                        hosterState = hosterState,
-                        expandedState = expandedState,
-                        selectedVideoIndex = selectedVideoIndex,
-                        onClickHoster = onClickHoster,
-                        onClickVideo = onClickVideo,
-                        onDownloadVideo = onDownloadVideo,
-                        downloadEnabled = canDownload,
-                        displayHosters = displayHosters,
-                        modifier = modifier.padding(paddingValues = qualitySheetPadding),
-                    )
-                }
+                PlayerQualityList(
+                    hosterState = hosterState,
+                    expandedState = expandedState,
+                    selectedVideoIndex = selectedVideoIndex,
+                    onClickHoster = onClickHoster,
+                    onClickVideo = onClickVideo,
+                    onDownloadVideo = onDownloadVideo,
+                    downloadEnabled = canDownload,
+                    displayHosters = displayHosters,
+                )
             }
         }
     }

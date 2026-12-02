@@ -21,6 +21,7 @@ import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -30,15 +31,22 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -59,36 +67,64 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import eu.kanade.presentation.theme.colorscheme.AniTenshiColorScheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import mihon.presentation.core.util.isTabletUi
 import kotlin.math.roundToInt
 
 private val sheetAnimationSpec = tween<Float>(350)
 
+/** AniTenshi: width of the panel on the right with the screen sideways (choice 1A of the preview). */
+private val SIDE_PANEL_WIDTH = 400.dp
+private val SIDE_PANEL_WIDTH_TABLET = 420.dp
+
+/** AniTenshi: the panel from the bottom with the screen upright: as wide as the reader's, at most 60% high. */
+private val BOTTOM_SHEET_MAX_WIDTH = 560.dp
+private const val BOTTOM_SHEET_MAX_HEIGHT_FRACTION = 0.6f
+
+/**
+ * AniTenshi: the player's panels are always night blue with gold, whatever the app's theme, like the player's
+ * pills. Inside it the reader's settings pieces (cards, pills, switches) look the same as in the reader.
+ */
+@Composable
+fun PlayerSheetTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = AniTenshiColorScheme.darkScheme,
+        content = content,
+    )
+}
+
+/**
+ * The container of the player's sheets (More, speed, tracks, qualities, chapters, screenshot).
+ *
+ * AniTenshi: with the screen sideways it is a panel on the right as high as the screen, so the video stays in
+ * sight on the left; it slides in from the right and a swipe to the right closes it. With the screen upright it
+ * comes up from the bottom, with a handle, at most 60% high. Approved with the preview "AniTenshi – Pannelli del
+ * player" (2 December 2026). The video is dimmed as before; a tap on it closes the panel.
+ */
 @Composable
 fun PlayerSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    tonalElevation: Dp = 1.dp,
     dismissEvent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
     val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
-    val maxWidth = if (LocalConfiguration.current.orientation == ORIENTATION_LANDSCAPE) {
-        720.dp
-    } else {
-        420.dp
-    }
-    val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .95f
+    val configuration = LocalConfiguration.current
+    val onSide = configuration.orientation == ORIENTATION_LANDSCAPE
+    val sidePanelWidth = min(
+        if (isTabletUi()) SIDE_PANEL_WIDTH_TABLET else SIDE_PANEL_WIDTH,
+        configuration.screenWidthDp.dp * 0.7f,
+    )
+    val maxHeight = configuration.screenHeightDp.dp * BOTTOM_SHEET_MAX_HEIGHT_FRACTION
 
     var backgroundAlpha by remember { mutableFloatStateOf(0f) }
     val alpha by animateFloatAsState(
@@ -119,78 +155,115 @@ fun PlayerSheet(
             }
         }
     }
-    Box(
-        modifier = Modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = internalOnDismissRequest,
-            )
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha))
-            .onSizeChanged {
-                val anchors = DraggableAnchors {
-                    0 at 0f
-                    1 at it.height.toFloat()
-                }
-                anchoredDraggableState.updateAnchors(anchors)
-            },
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Surface(
+    PlayerSheetTheme {
+        Box(
             modifier = Modifier
-                .sizeIn(maxWidth = maxWidth, maxHeight = maxHeight)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = {},
+                    onClick = internalOnDismissRequest,
                 )
-                .nestedScroll(
-                    remember(anchoredDraggableState) {
-                        anchoredDraggableState.preUpPostDownNestedScrollConnection {
-                            scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
-                        }
-                    },
-                )
-                .then(modifier)
-                .offset {
-                    IntOffset(
-                        0,
-                        anchoredDraggableState.offset
-                            .takeIf { it.isFinite() }
-                            ?.roundToInt()
-                            ?: 0,
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha))
+                .onSizeChanged {
+                    // AniTenshi: the panel slides out sideways on the right, or down at the bottom
+                    val hiddenAt = if (onSide) it.width.toFloat() else it.height.toFloat()
+                    val anchors = DraggableAnchors {
+                        0 at 0f
+                        1 at hiddenAt
+                    }
+                    anchoredDraggableState.updateAnchors(anchors)
+                },
+            contentAlignment = if (onSide) Alignment.CenterEnd else Alignment.BottomCenter,
+        ) {
+            val draggedOffset = {
+                anchoredDraggableState.offset
+                    .takeIf { it.isFinite() }
+                    ?.roundToInt()
+                    ?: 0
+            }
+            Surface(
+                modifier = Modifier
+                    .then(
+                        if (onSide) {
+                            Modifier
+                                .fillMaxHeight()
+                                .width(sidePanelWidth)
+                        } else {
+                            Modifier
+                                .widthIn(max = BOTTOM_SHEET_MAX_WIDTH)
+                                .fillMaxWidth()
+                                .heightIn(max = maxHeight)
+                        },
                     )
-                }
-                .anchoredDraggable(
-                    state = anchoredDraggableState,
-                    orientation = Orientation.Vertical,
-                )
-                .windowInsetsPadding(
-                    WindowInsets.systemBars
-                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                ),
-            shape = MaterialTheme.shapes.extraLarge.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-            tonalElevation = tonalElevation,
-            content = {
-                BackHandler(
-                    enabled = anchoredDraggableState.targetValue == 0,
-                    onBack = internalOnDismissRequest,
-                )
-                content()
-            },
-        )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+                    .then(
+                        if (onSide) {
+                            Modifier
+                        } else {
+                            Modifier.nestedScroll(
+                                remember(anchoredDraggableState) {
+                                    anchoredDraggableState.preUpPostDownNestedScrollConnection {
+                                        scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
+                                    }
+                                },
+                            )
+                        },
+                    )
+                    .then(modifier)
+                    .offset {
+                        if (onSide) IntOffset(draggedOffset(), 0) else IntOffset(0, draggedOffset())
+                    }
+                    .anchoredDraggable(
+                        state = anchoredDraggableState,
+                        orientation = if (onSide) Orientation.Horizontal else Orientation.Vertical,
+                    )
+                    .windowInsetsPadding(
+                        WindowInsets.systemBars
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    ),
+                shape = if (onSide) {
+                    RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
+                } else {
+                    RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                },
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                content = {
+                    BackHandler(
+                        enabled = anchoredDraggableState.targetValue == 0,
+                        onBack = internalOnDismissRequest,
+                    )
+                    Column {
+                        if (!onSide) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .padding(top = 10.dp, bottom = 2.dp)
+                                    .size(width = 32.dp, height = 4.dp)
+                                    .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)),
+                            )
+                        }
+                        content()
+                    }
+                },
+            )
 
-        LaunchedEffect(true) {
-            backgroundAlpha = 0.5f
-        }
+            LaunchedEffect(true) {
+                backgroundAlpha = 0.5f
+            }
 
-        LaunchedEffect(anchoredDraggableState) {
-            scope.launch { anchoredDraggableState.animateTo(0) }
-            snapshotFlow { anchoredDraggableState.currentValue }
-                .drop(1)
-                .filter { it == 1 }
-                .collectLatest { latestOnDismissRequest() }
+            LaunchedEffect(anchoredDraggableState) {
+                scope.launch { anchoredDraggableState.animateTo(0) }
+                snapshotFlow { anchoredDraggableState.currentValue }
+                    .drop(1)
+                    .filter { it == 1 }
+                    .collectLatest { latestOnDismissRequest() }
+            }
         }
     }
 }

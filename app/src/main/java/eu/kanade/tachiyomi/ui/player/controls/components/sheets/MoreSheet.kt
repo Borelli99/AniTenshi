@@ -19,29 +19,25 @@ package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
 import android.text.format.DateUtils
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardAlt
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,10 +56,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.player.components.PlayerSheet
+import eu.kanade.presentation.reader.settings.ReaderChoiceGroup
+import eu.kanade.presentation.reader.settings.ReaderChoicePill
+import eu.kanade.presentation.reader.settings.ReaderSettingsCard
+import eu.kanade.presentation.reader.settings.ReaderSettingsDivider
 import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.execute
 import eu.kanade.tachiyomi.ui.player.executeLongPress
@@ -74,10 +75,16 @@ import mihon.app.di.appGraph
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
+/**
+ * AniTenshi: the More sheet in the look of the preview "AniTenshi – Pannelli del player" (2 December 2026). The
+ * two actions on top (sleep timer, filters), then the custom buttons and the audio channels, the technical
+ * settings last. Every setting of before is still here.
+ */
 @Composable
 fun MoreSheet(
     mpv: MPV,
@@ -90,176 +97,139 @@ fun MoreSheet(
     customButtons: ImmutableList<CustomButton>,
     modifier: Modifier = Modifier,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val appGraph = remember(context) { context.appGraph }
     val advancedPreferences = remember { appGraph.advancedPlayerPreferences }
     val audioPreferences = remember { appGraph.audioPreferences }
     val statisticsPage by advancedPreferences.playerStatisticsPage().collectAsState()
+    val audioChannels by audioPreferences.audioChannels().collectAsState()
+    var isSleepTimerDialogShown by remember { mutableStateOf(false) }
 
     PlayerSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(MaterialTheme.padding.medium)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(AYMR.strings.player_sheets_more_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
+        Column {
+            PlayerSheetHeader(title = stringResource(AYMR.strings.player_sheets_more_title))
+            PlayerSheetBody {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    var isSleepTimerDialogShown by remember { mutableStateOf(false) }
-                    TextButton(onClick = { isSleepTimerDialogShown = true }) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            Icon(imageVector = Icons.Outlined.Timer, contentDescription = null)
-                            Text(
-                                text =
-                                if (remainingTime == 0) {
-                                    stringResource(AYMR.strings.timer_title)
-                                } else {
-                                    stringResource(
-                                        AYMR.strings.timer_remaining,
-                                        DateUtils.formatElapsedTime(remainingTime.toLong()),
-                                    )
-                                },
+                    PlayerSheetTile(
+                        icon = Icons.Outlined.Timer,
+                        text = if (remainingTime == 0) {
+                            stringResource(AYMR.strings.timer_title)
+                        } else {
+                            stringResource(
+                                AYMR.strings.timer_remaining,
+                                DateUtils.formatElapsedTime(remainingTime.toLong()),
                             )
-                            if (isSleepTimerDialogShown) {
-                                TimePickerDialog(
-                                    remainingTime = remainingTime,
-                                    onDismissRequest = { isSleepTimerDialogShown = false },
-                                    onTimeSelect = onStartTimer,
+                        },
+                        onClick = { isSleepTimerDialogShown = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                    PlayerSheetTile(
+                        icon = Icons.Outlined.Tune,
+                        text = stringResource(AYMR.strings.player_sheets_filters_title),
+                        onClick = onEnterFiltersPanel,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        showArrow = true,
+                    )
+                }
+
+                if (customButtons.isNotEmpty()) {
+                    ReaderSettingsCard {
+                        ReaderChoiceGroup(label = stringResource(AYMR.strings.player_sheets_custom_buttons_title)) {
+                            customButtons.forEach { button ->
+                                PlayerSheetActionPill(
+                                    text = button.name,
+                                    onClick = { button.execute(mpv) },
+                                    onLongClick = { button.executeLongPress(mpv) },
                                 )
                             }
                         }
                     }
-                    TextButton(onClick = onEnterFiltersPanel) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            Icon(imageVector = Icons.Default.Tune, contentDescription = null)
-                            Text(text = stringResource(AYMR.strings.player_sheets_filters_title))
+                }
+
+                ReaderSettingsCard {
+                    ReaderChoiceGroup(label = stringResource(AYMR.strings.pref_audio_channels)) {
+                        AudioChannels.entries.forEach {
+                            ReaderChoicePill(
+                                text = stringResource(it.titleRes),
+                                selected = audioChannels == it,
+                                onClick = {
+                                    audioPreferences.audioChannels().set(it)
+                                    if (it == AudioChannels.ReverseStereo) {
+                                        mpv.setPropertyString(
+                                            AudioChannels.AutoSafe.property,
+                                            AudioChannels.AutoSafe.value,
+                                        )
+                                    } else {
+                                        mpv.setPropertyString(AudioChannels.ReverseStereo.property, "")
+                                    }
+                                    mpv.setPropertyString(it.property, it.value)
+                                },
+                            )
                         }
                     }
                 }
-            }
 
-            Text(stringResource(AYMR.strings.player_hwdec_mode))
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            ) {
-                items(Decoder.entries.minus(Decoder.Auto)) { decoder ->
-                    FilterChip(
-                        selected = decoder == selectedDecoder,
-                        onClick = { onSelectDecoder(decoder) },
-                        label = { Text(text = decoder.title) },
-                    )
-                }
-            }
-
-            Text(stringResource(AYMR.strings.player_sheets_stats_page_title))
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            ) {
-                items(6) { page ->
-                    FilterChip(
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (page ==
-                                        0
-                                    ) {
+                ReaderSettingsCard {
+                    // AniTenshi: "Hardware decoding" in place of "Set the default hardware decoding mode": the
+                    // choice only applies to the video playing, it is not saved
+                    ReaderChoiceGroup(label = stringResource(TLMR.strings.anitenshi_player_sheets_hwdec)) {
+                        Decoder.entries.minus(Decoder.Auto).forEach { decoder ->
+                            ReaderChoicePill(
+                                text = decoder.title,
+                                selected = decoder == selectedDecoder,
+                                onClick = { onSelectDecoder(decoder) },
+                            )
+                        }
+                    }
+                    ReaderSettingsDivider()
+                    ReaderChoiceGroup(label = stringResource(AYMR.strings.player_sheets_stats_page_title)) {
+                        repeat(6) { page ->
+                            ReaderChoicePill(
+                                text = stringResource(
+                                    if (page == 0) {
                                         AYMR.strings.player_sheets_tracks_off
                                     } else {
                                         AYMR.strings.player_sheets_stats_page_chip
                                     },
                                     page,
                                 ),
-                            )
-                        },
-                        onClick = {
-                            if ((page == 0) xor (statisticsPage == 0)) {
-                                mpv.command("script-binding", "stats/display-stats-toggle")
-                            }
-                            if (page != 0) {
-                                mpv.command("script-binding", "stats/display-page-$page")
-                            }
-                            advancedPreferences.playerStatisticsPage().set(page)
-                        },
-                        selected = statisticsPage == page,
-                    )
-                }
-            }
-
-            if (customButtons.isNotEmpty()) {
-                Text(text = stringResource(AYMR.strings.player_sheets_custom_buttons_title))
-                FlowRow(
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.mediumSmall),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                    maxItemsInEachRow = Int.MAX_VALUE,
-                ) {
-                    customButtons.forEach { button ->
-
-                        val inputChipInteractionSource = remember { MutableInteractionSource() }
-
-                        Box {
-                            FilterChip(
-                                onClick = {},
-                                label = { Text(text = button.name) },
-                                selected = false,
-                                interactionSource = inputChipInteractionSource,
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .combinedClickable(
-                                        onClick = { button.execute(mpv) },
-                                        onLongClick = { button.executeLongPress(mpv) },
-                                        interactionSource = inputChipInteractionSource,
-                                        indication = null,
-                                    ),
+                                selected = statisticsPage == page,
+                                onClick = {
+                                    if ((page == 0) xor (statisticsPage == 0)) {
+                                        mpv.command("script-binding", "stats/display-stats-toggle")
+                                    }
+                                    if (page != 0) {
+                                        mpv.command("script-binding", "stats/display-page-$page")
+                                    }
+                                    advancedPreferences.playerStatisticsPage().set(page)
+                                },
                             )
                         }
                     }
                 }
             }
-            Text(text = stringResource(AYMR.strings.pref_audio_channels))
-            val audioChannels by audioPreferences.audioChannels().collectAsState()
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            ) {
-                items(AudioChannels.entries) {
-                    FilterChip(
-                        selected = audioChannels == it,
-                        onClick = {
-                            audioPreferences.audioChannels().set(it)
-                            if (it == AudioChannels.ReverseStereo) {
-                                mpv.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
-                            } else {
-                                mpv.setPropertyString(AudioChannels.ReverseStereo.property, "")
-                            }
-                            mpv.setPropertyString(it.property, it.value)
-                        },
-                        label = { Text(text = stringResource(it.titleRes)) },
-                    )
-                }
-            }
         }
+    }
+
+    // The timer's window as before, in the app's theme
+    if (isSleepTimerDialogShown) {
+        TimePickerDialog(
+            remainingTime = remainingTime,
+            onDismissRequest = { isSleepTimerDialogShown = false },
+            onTimeSelect = onStartTimer,
+        )
     }
 }
 

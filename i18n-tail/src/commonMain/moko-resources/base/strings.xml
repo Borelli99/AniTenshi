@@ -873,4 +873,9 @@
     <string name="anitenshi_reader_settings_filter_strength">Strength</string>
     <string name="anitenshi_reader_settings_inverted_colors">Inverted colors</string>
     <string name="anitenshi_reader_settings_more_options">More options</string>
+    <!-- AniTenshi: player sheets -->
+    <string name="anitenshi_player_sheets_subtitle_style">Style</string>
+    <string name="anitenshi_player_sheets_hwdec">Hardware decoding</string>
+    <string name="anitenshi_player_confirm_set_as_background">Use this image as the background?</string>
+    <string name="anitenshi_player_confirm_set_as_thumbnail">Use this image as the thumbnail?</string>
 </resources>

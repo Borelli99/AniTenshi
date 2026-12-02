@@ -784,4 +784,9 @@
   <string name="anitenshi_reader_settings_filter_strength">Intensità</string>
   <string name="anitenshi_reader_settings_inverted_colors">Colori invertiti</string>
   <string name="anitenshi_reader_settings_more_options">Altre opzioni</string>
+  <!-- AniTenshi: player sheets -->
+  <string name="anitenshi_player_sheets_subtitle_style">Stile</string>
+  <string name="anitenshi_player_sheets_hwdec">Decodifica hardware</string>
+  <string name="anitenshi_player_confirm_set_as_background">Usare questa immagine come sfondo?</string>
+  <string name="anitenshi_player_confirm_set_as_thumbnail">Usare questa immagine come miniatura?</string>
 </resources>

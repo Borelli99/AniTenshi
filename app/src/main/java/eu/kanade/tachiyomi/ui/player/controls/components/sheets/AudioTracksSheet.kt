@@ -17,29 +17,16 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.outlined.MoreTime
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
+/** AniTenshi: the audio tracks in a card (the one in use gold, with a tick), then "Add external audio tracks". */
 @Composable
 fun AudioTracksSheet(
     tracks: ImmutableList<VideoTrack>,
@@ -57,21 +44,12 @@ fun AudioTracksSheet(
             TrackSheetTitle(
                 title = stringResource(AYMR.strings.pref_player_audio),
                 actions = {
-                    TextButton(onClick = onOpenDelayPanel) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            Icon(imageVector = Icons.Default.MoreTime, contentDescription = null)
-                            Text(text = stringResource(AYMR.strings.player_sheets_track_delay))
-                        }
-                    }
+                    PlayerSheetPillButton(
+                        icon = Icons.Outlined.MoreTime,
+                        text = stringResource(AYMR.strings.player_sheets_track_delay),
+                        onClick = onOpenDelayPanel,
+                    )
                 },
-            )
-
-            AddTrackRow(
-                title = stringResource(AYMR.strings.player_sheets_add_ext_audio),
-                onClick = onAddAudioTrack,
             )
         },
         track = {
@@ -79,6 +57,12 @@ fun AudioTracksSheet(
                 title = getTrackTitle(it),
                 isSelected = selectedId == it.id,
                 onClick = { onSelect(it.id) },
+            )
+        },
+        footer = {
+            AddTrackRow(
+                title = stringResource(AYMR.strings.player_sheets_add_ext_audio),
+                onClick = onAddAudioTrack,
             )
         },
         modifier = modifier,
@@ -92,22 +76,10 @@ fun AudioTrackRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = MaterialTheme.padding.small, end = MaterialTheme.padding.medium),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-    ) {
-        RadioButton(
-            selected = isSelected,
-            onClick = onClick,
-        )
-        Text(
-            title,
-            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
-            fontStyle = if (isSelected) FontStyle.Italic else FontStyle.Normal,
-        )
-    }
+    PlayerSheetRow(
+        title = title,
+        selected = isSelected,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }

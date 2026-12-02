@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse.manga
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
@@ -113,18 +114,6 @@ internal fun GlobalSearchContent(
     // AniTenshi: marked with a gold pin
     pinnedSourceIds: Set<String> = emptySet(),
 ) {
-    val results = items.mapNotNull { (source, result) ->
-        (result as? MangaSearchItemResult.Success)?.takeIf { !it.isEmpty }?.let { source to it }
-    }
-    val pending = items.filterValues { it is MangaSearchItemResult.Loading }.keys.toList()
-    val empty = items.filterValues { it is MangaSearchItemResult.Success && it.isEmpty }.keys.toList()
-    val errors = items.mapNotNull { (source, result) ->
-        (result as? MangaSearchItemResult.Error)?.let { source to it }
-    }
-    val sourceIcon = @Composable { source: CatalogueSource ->
-        GlobalSearchSourceIcon(sourceId = source.id, isLocal = source.id == LocalMangaSource.ID)
-    }
-
     GlobalSearchGrid(contentPadding = contentPadding) { wide, compact ->
         if (message != GlobalSearchMessage.None) {
             item(key = "message", span = { GridItemSpan(maxLineSpan) }) {
@@ -135,71 +124,117 @@ internal fun GlobalSearchContent(
                 )
             }
         }
+        globalMangaSearchResults(
+            items = items,
+            onlyShowHasResults = onlyShowHasResults,
+            // When nothing was found at all, the message above already says so
+            showNoResultsGroup = message == GlobalSearchMessage.None,
+            wide = wide,
+            compact = compact,
+            getManga = getManga,
+            onClickSource = onClickSource,
+            onClickItem = onClickItem,
+            onLongClickItem = onLongClickItem,
+            onRetrySource = onRetrySource,
+            fromSourceId = fromSourceId,
+            pinnedSourceIds = pinnedSourceIds,
+        )
+    }
+}
 
-        results.forEach { (source, result) ->
-            item(key = "source-${source.id}") {
-                GlobalSearchSourceCard(
-                    name = source.name,
-                    subtitle = globalSearchSourceSubtitle(
-                        language = LocaleHelper.getLocalizedDisplayName(source.lang),
-                        count = result.result.size,
-                        hasNextPage = result.hasNextPage,
-                    ),
-                    isPinned = "${source.id}" in pinnedSourceIds,
-                    isCurrent = source.id == fromSourceId,
-                    onClick = { onClickSource(source) },
-                    icon = { sourceIcon(source) },
-                    modifier = Modifier.animateItem(),
-                ) {
-                    GlobalMangaSearchCardRow(
-                        titles = result.result,
-                        getManga = getManga,
-                        onClick = onClickItem,
-                        onLongClick = onLongClickItem,
+/**
+ * AniTenshi: the sources of a search, for the global search and for the library's: a card for each source with
+ * results, then the groups at the bottom (still searching, no results, no answer), which "Has results" hides.
+ *
+ * @param showNoResultsGroup false when a message already says that nothing was found.
+ */
+fun LazyGridScope.globalMangaSearchResults(
+    items: Map<CatalogueSource, MangaSearchItemResult>,
+    onlyShowHasResults: Boolean,
+    showNoResultsGroup: Boolean,
+    wide: Boolean,
+    compact: Boolean,
+    getManga: @Composable (Manga) -> State<Manga>,
+    onClickSource: (CatalogueSource) -> Unit,
+    onClickItem: (Manga) -> Unit,
+    onLongClickItem: (Manga) -> Unit,
+    onRetrySource: (CatalogueSource) -> Unit,
+    fromSourceId: Long? = null,
+    pinnedSourceIds: Set<String> = emptySet(),
+) {
+    val results = items.mapNotNull { (source, result) ->
+        (result as? MangaSearchItemResult.Success)?.takeIf { !it.isEmpty }?.let { source to it }
+    }
+    val pending = items.filterValues { it is MangaSearchItemResult.Loading }.keys.toList()
+    val empty = items.filterValues { it is MangaSearchItemResult.Success && it.isEmpty }.keys.toList()
+    val errors = items.mapNotNull { (source, result) ->
+        (result as? MangaSearchItemResult.Error)?.let { source to it }
+    }
+    val sourceIcon: @Composable (CatalogueSource) -> Unit = { source ->
+        GlobalSearchSourceIcon(sourceId = source.id, isLocal = source.id == LocalMangaSource.ID)
+    }
+
+    results.forEach { (source, result) ->
+        item(key = "source-${source.id}") {
+            GlobalSearchSourceCard(
+                name = source.name,
+                subtitle = globalSearchSourceSubtitle(
+                    language = LocaleHelper.getLocalizedDisplayName(source.lang),
+                    count = result.result.size,
+                    hasNextPage = result.hasNextPage,
+                ),
+                isPinned = "${source.id}" in pinnedSourceIds,
+                isCurrent = source.id == fromSourceId,
+                onClick = { onClickSource(source) },
+                icon = { sourceIcon(source) },
+                modifier = Modifier.animateItem(),
+            ) {
+                GlobalMangaSearchCardRow(
+                    titles = result.result,
+                    getManga = getManga,
+                    onClick = onClickItem,
+                    onLongClick = onLongClickItem,
+                )
+            }
+        }
+    }
+
+    if (onlyShowHasResults) return
+    val pendingGroup: (@Composable (Modifier) -> Unit)? = if (pending.isEmpty()) {
+        null
+    } else {
+        { modifier -> GlobalSearchPendingGroup(names = pending.map { it.name }, modifier = modifier) }
+    }
+    val noResultsGroup: (@Composable (Modifier) -> Unit)? = if (empty.isEmpty() || !showNoResultsGroup) {
+        null
+    } else {
+        { modifier ->
+            GlobalSearchNoResultsGroup(
+                sources = empty,
+                name = { it.name },
+                onClick = onClickSource,
+                modifier = modifier,
+            )
+        }
+    }
+    val errorsGroup: (@Composable (Modifier) -> Unit)? = if (errors.isEmpty()) {
+        null
+    } else {
+        { modifier ->
+            GlobalSearchErrorGroup(count = errors.size, modifier = modifier) {
+                errors.forEach { (source, error) ->
+                    GlobalSearchErrorRow(
+                        name = source.name,
+                        message = error.throwable.message,
+                        isCurrent = source.id == fromSourceId,
+                        compact = compact,
+                        onClick = { onClickSource(source) },
+                        onRetry = { onRetrySource(source) },
+                        icon = { sourceIcon(source) },
                     )
                 }
             }
         }
-
-        if (onlyShowHasResults) return@GlobalSearchGrid
-        val pendingGroup: (@Composable (Modifier) -> Unit)? = if (pending.isEmpty()) {
-            null
-        } else {
-            { modifier -> GlobalSearchPendingGroup(names = pending.map { it.name }, modifier = modifier) }
-        }
-        // When nothing was found at all, the message above already says so
-        val showNoResults = empty.isNotEmpty() && message == GlobalSearchMessage.None
-        val noResultsGroup: (@Composable (Modifier) -> Unit)? = if (!showNoResults) {
-            null
-        } else {
-            { modifier ->
-                GlobalSearchNoResultsGroup(
-                    sources = empty,
-                    name = { it.name },
-                    onClick = onClickSource,
-                    modifier = modifier,
-                )
-            }
-        }
-        val errorsGroup: (@Composable (Modifier) -> Unit)? = if (errors.isEmpty()) {
-            null
-        } else {
-            { modifier ->
-                GlobalSearchErrorGroup(count = errors.size, modifier = modifier) {
-                    errors.forEach { (source, error) ->
-                        GlobalSearchErrorRow(
-                            name = source.name,
-                            message = error.throwable.message,
-                            isCurrent = source.id == fromSourceId,
-                            compact = compact,
-                            onClick = { onClickSource(source) },
-                            onRetry = { onRetrySource(source) },
-                            icon = { sourceIcon(source) },
-                        )
-                    }
-                }
-            }
-        }
-        globalSearchGroups(wide = wide, pending = pendingGroup, noResults = noResultsGroup, errors = errorsGroup)
     }
+    globalSearchGroups(wide = wide, pending = pendingGroup, noResults = noResultsGroup, errors = errorsGroup)
 }

@@ -305,16 +305,17 @@ private fun GlobalSearchField(
     )
 }
 
+/** The filter pills: "Pinned · 3", "All · 24", then "Has results". Also in the library's search. */
 @Composable
-private fun GlobalSearchFilterPills(
+fun GlobalSearchFilterPills(
     pinnedOnly: Boolean,
     pinnedCount: Int?,
     allCount: Int?,
     onSelectPinnedOnly: (Boolean) -> Unit,
     onlyShowHasResults: Boolean,
     onToggleResults: () -> Unit,
-    modifier: Modifier,
-    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     Row(
         modifier = modifier
@@ -354,9 +355,9 @@ private fun GlobalSearchFilterPills(
     }
 }
 
-/** "Searching 24 sources… 9 / 24" with the gold bar, then "Found in 4 of 24 sources". */
+/** "Searching 24 sources… 9 / 24" with the gold bar, then "Found in 4 of 24 sources". Also in the library's search. */
 @Composable
-private fun GlobalSearchStatus(
+fun GlobalSearchStatus(
     progress: Int,
     total: Int,
     found: Int,

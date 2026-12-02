@@ -884,4 +884,13 @@
     <string name="anitenshi_player_subtitles_ass_strip">Strip styles</string>
     <string name="anitenshi_player_subtitles_color_opacity">Opacity</string>
     <string name="anitenshi_player_delay_measure_hint">Tap the one you notice first, then the other: the delay is worked out for you.</string>
+    <!-- AniTenshi: the library's lens searches the library and the installed extensions on one page -->
+    <string name="anitenshi_library_search_in_library">In your library · %1$d</string>
+    <string name="anitenshi_library_search_from_extensions">From your extensions</string>
+    <string name="anitenshi_library_search_extensions">Search your extensions for “%1$s”</string>
+    <string name="anitenshi_library_search_show_all">Show all · %1$d</string>
+    <string name="anitenshi_library_search_show_less">Show less</string>
+    <string name="anitenshi_library_search_nothing_in_library">Nothing in your library for “%1$s”</string>
+    <string name="anitenshi_library_search_with_filters">With the library filters on</string>
+    <string name="anitenshi_library_search_nothing_in_sources">No source found “%1$s”</string>
 </resources>

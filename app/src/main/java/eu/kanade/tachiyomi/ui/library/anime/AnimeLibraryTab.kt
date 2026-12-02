@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.library.anime
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -28,6 +29,7 @@ import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
 import eu.kanade.presentation.library.anime.AnimeLibraryContent
+import eu.kanade.presentation.library.anime.AnimeLibrarySearchContent
 import eu.kanade.presentation.library.anime.AnimeLibrarySettingsDialog
 import eu.kanade.presentation.library.components.LibraryAddButton
 import eu.kanade.presentation.library.components.LibraryToolbar
@@ -49,6 +51,7 @@ import mihon.core.navigation.AnimeBrowseRoute
 import mihon.core.navigation.AnimeMigrationConfigRoute
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.AnimeUpdatesRoute
+import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.LocalNavigator
@@ -70,6 +73,7 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.plus
 import tachiyomi.source.local.entries.anime.isLocal
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,6 +88,9 @@ fun AnimeLibraryTab() {
     val viewModel = metroViewModel<AnimeLibraryViewModel>()
     val settingsViewModel = metroViewModel<AnimeLibrarySettingsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // AniTenshi: the search in the extensions under the library's own results, while the lens searches
+    val searchViewModel = metroViewModel<LibraryAnimeSearchViewModel>()
+    val searchState by searchViewModel.state.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val isTabletUi = isTabletUi()
@@ -131,6 +138,15 @@ fun AnimeLibraryTab() {
     }
 
     val defaultTitle = stringResource(AYMR.strings.label_anime_library)
+
+    // AniTenshi: also used by the library's search
+    val onContinueWatching = { it: LibraryAnime ->
+        scope.launchIO {
+            val episode = viewModel.getNextUnseenEpisode(it.anime)
+            if (episode != null) openEpisode(episode)
+        }
+        Unit
+    }.takeIf { state.showAnimeContinueButton }
 
     Scaffold(
         topBar = { scrollBehavior ->
@@ -196,6 +212,7 @@ fun AnimeLibraryTab() {
                 // AniTenshi: last item of the ⋮ menu
                 onClickSettings = { navigator.openSettings(SettingsLibraryScreen, isTabletUi) },
                 updatesBadge = if (showUpdatesCount) newUpdates else 0,
+                onSearch = { searchViewModel.searchNow() },
             )
         },
         bottomBar = {
@@ -217,7 +234,8 @@ fun AnimeLibraryTab() {
         },
         floatingActionButton = {
             LibraryAddButton(
-                visible = !state.selectionMode,
+                // AniTenshi: hidden while searching, where the extensions are already on the page
+                visible = !state.selectionMode && !state.isSearching,
                 extensionUpdates = extensionUpdates,
                 onClick = { navigator.push(AnimeBrowseRoute()) },
                 // Above the round buttons of the main screens
@@ -228,6 +246,40 @@ fun AnimeLibraryTab() {
     ) { contentPadding ->
         when {
             state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
+
+            // AniTenshi: one page for the library and the installed extensions (Angelo, 2 December 2026)
+            state.isSearching -> {
+                AnimeLibrarySearchContent(
+                    query = state.searchQuery.orEmpty(),
+                    libraryItems = state.searchItems,
+                    hasActiveFilters = state.hasActiveFilters,
+                    selection = state.selection,
+                    onClickLibraryAnime = {
+                        if (state.selectionMode) {
+                            viewModel.toggleSelection(it)
+                        } else {
+                            navigator.push(AnimeRoute(it.anime.id))
+                        }
+                    },
+                    // The matches of every category together: one at a time, not a range of a category
+                    onLongClickLibraryAnime = {
+                        viewModel.toggleSelection(it)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                    onContinueWatchingClicked = onContinueWatching,
+                    searchState = searchState,
+                    pinnedSourceIds = searchViewModel.pinnedSourceIds,
+                    getAnime = searchViewModel::getAnime,
+                    onChangeSearchFilter = searchViewModel::setSourceFilter,
+                    onToggleResults = searchViewModel::toggleFilterResults,
+                    onSearchNow = searchViewModel::searchNow,
+                    onAddSources = { navigator.push(AnimeBrowseRoute()) },
+                    onClickSource = { navigator.push(BrowseAnimeSourceRoute(it.id, searchState.searchedQuery)) },
+                    onClickSourceAnime = { navigator.push(AnimeRoute(it.id, true)) },
+                    onRetrySource = searchViewModel::retrySource,
+                    contentPadding = contentPadding + PaddingValues(bottom = LocalBottomNavPadding.current),
+                )
+            }
 
             state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters && state.isLibraryEmpty -> {
                 EmptyScreen(
@@ -254,13 +306,7 @@ fun AnimeLibraryTab() {
                     showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
                     onChangeCurrentPage = { viewModel.activeCategoryIndex = it },
                     onAnimeClicked = { navigator.push(AnimeRoute(it)) },
-                    onContinueWatchingClicked = { it: LibraryAnime ->
-                        scope.launchIO {
-                            val episode = viewModel.getNextUnseenEpisode(it.anime)
-                            if (episode != null) openEpisode(episode)
-                        }
-                        Unit
-                    }.takeIf { state.showAnimeContinueButton },
+                    onContinueWatchingClicked = onContinueWatching,
                     onToggleSelection = viewModel::toggleSelection,
                     onToggleRangeSelection = {
                         viewModel.toggleRangeSelection(it)
@@ -333,6 +379,11 @@ fun AnimeLibraryTab() {
             state.selectionMode -> viewModel.clearSelection()
             state.searchQuery != null -> viewModel.search(null)
         }
+    }
+
+    // AniTenshi: the extensions follow the text of the lens, typed or set from an entry's genre
+    LaunchedEffect(state.searchQuery) {
+        searchViewModel.onLibraryQueryChange(state.searchQuery)
     }
 
     LaunchedEffect(state.selectionMode, state.dialog) {

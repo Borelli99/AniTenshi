@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.library.manga
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -29,6 +30,7 @@ import eu.kanade.presentation.library.DeleteLibraryEntryDialog
 import eu.kanade.presentation.library.components.LibraryAddButton
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.library.manga.MangaLibraryContent
+import eu.kanade.presentation.library.manga.MangaLibrarySearchContent
 import eu.kanade.presentation.library.manga.MangaLibrarySettingsDialog
 import eu.kanade.presentation.more.settings.screen.SettingsLibraryScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
@@ -45,6 +47,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.BrowseMangaSourceRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
@@ -71,6 +74,7 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.plus
 import tachiyomi.source.local.entries.manga.isLocal
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,6 +89,9 @@ fun MangaLibraryTab() {
     val viewModel = metroViewModel<MangaLibraryViewModel>()
     val settingsViewModel = metroViewModel<MangaLibrarySettingsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // AniTenshi: the search in the extensions under the library's own results, while the lens searches
+    val searchViewModel = metroViewModel<LibraryMangaSearchViewModel>()
+    val searchState by searchViewModel.state.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val isTabletUi = isTabletUi()
@@ -121,6 +128,27 @@ fun MangaLibraryTab() {
     }
 
     val defaultTitle = stringResource(AYMR.strings.label_manga_library)
+
+    // AniTenshi: also used by the library's search
+    val onContinueReading = { it: LibraryManga ->
+        scope.launchIO {
+            val chapter = viewModel.getNextUnreadChapter(it.manga)
+            if (chapter != null) {
+                context.startActivity(
+                    ReaderActivity.newIntent(
+                        context,
+                        chapter.mangaId,
+                        chapter.id,
+                    ),
+                )
+            } else {
+                snackbarHostState.showSnackbar(
+                    context.stringResource(MR.strings.no_next_chapter),
+                )
+            }
+        }
+        Unit
+    }.takeIf { state.showMangaContinueButton }
 
     Scaffold(
         topBar = { scrollBehavior ->
@@ -186,6 +214,7 @@ fun MangaLibraryTab() {
                 // AniTenshi: last item of the ⋮ menu
                 onClickSettings = { navigator.openSettings(SettingsLibraryScreen, isTabletUi) },
                 updatesBadge = if (showUpdatesCount) newUpdates else 0,
+                onSearch = { searchViewModel.searchNow() },
             )
         },
         bottomBar = {
@@ -209,7 +238,8 @@ fun MangaLibraryTab() {
         },
         floatingActionButton = {
             LibraryAddButton(
-                visible = !state.selectionMode,
+                // AniTenshi: hidden while searching, where the extensions are already on the page
+                visible = !state.selectionMode && !state.isSearching,
                 extensionUpdates = extensionUpdates,
                 onClick = { navigator.push(MangaBrowseRoute()) },
                 // Above the round buttons of the main screens
@@ -220,6 +250,40 @@ fun MangaLibraryTab() {
     ) { contentPadding ->
         when {
             state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
+
+            // AniTenshi: one page for the library and the installed extensions (Angelo, 2 December 2026)
+            state.isSearching -> {
+                MangaLibrarySearchContent(
+                    query = state.searchQuery.orEmpty(),
+                    libraryItems = state.searchItems,
+                    hasActiveFilters = state.hasActiveFilters,
+                    selection = state.selection,
+                    onClickLibraryManga = {
+                        if (state.selectionMode) {
+                            viewModel.toggleSelection(it)
+                        } else {
+                            navigator.push(MangaRoute(it.manga.id))
+                        }
+                    },
+                    // The matches of every category together: one at a time, not a range of a category
+                    onLongClickLibraryManga = {
+                        viewModel.toggleSelection(it)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                    onContinueReadingClicked = onContinueReading,
+                    searchState = searchState,
+                    pinnedSourceIds = searchViewModel.pinnedSourceIds,
+                    getManga = { searchViewModel.getManga(it) },
+                    onChangeSearchFilter = searchViewModel::setSourceFilter,
+                    onToggleResults = searchViewModel::toggleFilterResults,
+                    onSearchNow = searchViewModel::searchNow,
+                    onAddSources = { navigator.push(MangaBrowseRoute()) },
+                    onClickSource = { navigator.push(BrowseMangaSourceRoute(it.id, searchState.searchedQuery)) },
+                    onClickSourceManga = { navigator.push(MangaRoute(it.id, true)) },
+                    onRetrySource = searchViewModel::retrySource,
+                    contentPadding = contentPadding + PaddingValues(bottom = LocalBottomNavPadding.current),
+                )
+            }
 
             state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters && state.isLibraryEmpty -> {
                 EmptyScreen(
@@ -246,25 +310,7 @@ fun MangaLibraryTab() {
                     showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
                     onChangeCurrentPage = { viewModel.activeCategoryIndex = it },
                     onMangaClicked = { navigator.push(MangaRoute(it)) },
-                    onContinueReadingClicked = { it: LibraryManga ->
-                        scope.launchIO {
-                            val chapter = viewModel.getNextUnreadChapter(it.manga)
-                            if (chapter != null) {
-                                context.startActivity(
-                                    ReaderActivity.newIntent(
-                                        context,
-                                        chapter.mangaId,
-                                        chapter.id,
-                                    ),
-                                )
-                            } else {
-                                snackbarHostState.showSnackbar(
-                                    context.stringResource(MR.strings.no_next_chapter),
-                                )
-                            }
-                        }
-                        Unit
-                    }.takeIf { state.showMangaContinueButton },
+                    onContinueReadingClicked = onContinueReading,
                     onToggleSelection = viewModel::toggleSelection,
                     onToggleRangeSelection = {
                         viewModel.toggleRangeSelection(it)
@@ -338,6 +384,11 @@ fun MangaLibraryTab() {
             state.selectionMode -> viewModel.clearSelection()
             state.searchQuery != null -> viewModel.search(null)
         }
+    }
+
+    // AniTenshi: the extensions follow the text of the lens, typed or set from an entry's genre
+    LaunchedEffect(state.searchQuery) {
+        searchViewModel.onLibraryQueryChange(state.searchQuery)
     }
 
     LaunchedEffect(state.selectionMode, state.dialog) {

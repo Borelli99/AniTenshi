@@ -840,7 +840,8 @@ class AnimeLibraryViewModel(
             val newSelection = state.selection.mutate { list ->
                 val categoryId = state.categories.getOrNull(index)?.id ?: -1
                 val selectedIds = list.fastMap { it.id }
-                state.getAnimelibItemsByCategoryId(categoryId)
+                // AniTenshi: while searching, the page shows the matches of every category together
+                (if (state.isSearching) state.searchItems else state.getAnimelibItemsByCategoryId(categoryId))
                     ?.fastMapNotNull { item ->
                         item.libraryAnime.takeUnless { it.id in selectedIds }
                     }
@@ -853,8 +854,13 @@ class AnimeLibraryViewModel(
     fun invertSelection(index: Int) {
         state.update { state ->
             val newSelection = state.selection.mutate { list ->
-                val categoryId = state.categories[index].id
-                val items = state.getAnimelibItemsByCategoryId(categoryId)?.fastMap { it.libraryAnime }.orEmpty()
+                // AniTenshi: while searching, the page shows the matches of every category together
+                val items = if (state.isSearching) {
+                    state.searchItems.fastMap { it.libraryAnime }
+                } else {
+                    val categoryId = state.categories[index].id
+                    state.getAnimelibItemsByCategoryId(categoryId)?.fastMap { it.libraryAnime }.orEmpty()
+                }
                 val selectedIds = list.fastMap { it.id }
                 val (toRemove, toAdd) = items.fastPartition { it.id in selectedIds }
                 val toRemoveIds = toRemove.fastMap { it.id }
@@ -1087,6 +1093,15 @@ class AnimeLibraryViewModel(
         }
 
         val isLibraryEmpty by lazy { libraryCount == 0 }
+
+        /** AniTenshi: the lens is searching; the page then shows the matches of every category together. */
+        val isSearching: Boolean
+            get() = !searchQuery.isNullOrBlank()
+
+        /** AniTenshi: the matches of the search from every category, each title once. */
+        val searchItems: List<AnimeLibraryItem> by lazy {
+            library.values.flatten().fastDistinctBy { it.libraryAnime.anime.id }
+        }
 
         val selectionMode = selection.isNotEmpty()
 

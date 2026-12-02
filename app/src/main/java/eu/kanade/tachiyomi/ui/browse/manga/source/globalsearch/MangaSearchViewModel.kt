@@ -56,9 +56,12 @@ abstract class MangaSearchViewModel(
     // AniTenshi: the sources searched again on their own; a new search stops them
     private val retryJobs = mutableListOf<Job>()
 
-    private val enabledLanguages = sourcePreferences.enabledLanguages.get()
-    private val disabledSources = sourcePreferences.disabledMangaSources.get()
-    protected val pinnedSources = sourcePreferences.pinnedMangaSources.get()
+    // AniTenshi: read again before each count and search (readSourcePreferences), for the search of the library,
+    // which lives as long as the library does
+    private var enabledLanguages = sourcePreferences.enabledLanguages.get()
+    private var disabledSources = sourcePreferences.disabledMangaSources.get()
+    protected var pinnedSources = sourcePreferences.pinnedMangaSources.get()
+        private set
 
     private var lastQuery: String? = null
     private var lastSourceFilter: MangaSourceFilter? = null
@@ -139,6 +142,13 @@ abstract class MangaSearchViewModel(
      * go through, and the pinned ones among them. A search starts from "Pinned" only when one of them is pinned and
      * no extension filter is set: with none pinned, it searched nothing and the page stayed empty.
      */
+    // AniTenshi: languages, sources turned off and pinned ones as they are now
+    protected fun readSourcePreferences() {
+        enabledLanguages = preferences.enabledLanguages.get()
+        disabledSources = preferences.disabledMangaSources.get()
+        pinnedSources = preferences.pinnedMangaSources.get()
+    }
+
     protected suspend fun countSources(enabledSources: List<CatalogueSource>) {
         val sources = filterByExtension(enabledSources)
         val pinnedCount = sources.count { "${it.id}" in pinnedSources }
@@ -178,6 +188,7 @@ abstract class MangaSearchViewModel(
 
         this.lastQuery = query
         this.lastSourceFilter = sourceFilter
+        readSourcePreferences()
         state.update { it.copy(searchedQuery = query) }
 
         searchJob?.cancel()
@@ -223,6 +234,19 @@ abstract class MangaSearchViewModel(
         retryJobs += viewModelScope.launchIO {
             searchSource(source, query)
         }
+    }
+
+    /**
+     * AniTenshi: stops the search and forgets it, so that the same text can be searched again: the search of the
+     * library follows the text typed there.
+     */
+    fun clearSearch() {
+        searchJob?.cancel()
+        retryJobs.forEach { it.cancel() }
+        retryJobs.clear()
+        lastQuery = null
+        lastSourceFilter = null
+        state.update { it.copy(items = mapOf(), searchedQuery = null) }
     }
 
     // AniTenshi: one source's search, taken out of search() so that retrySource can run it alone

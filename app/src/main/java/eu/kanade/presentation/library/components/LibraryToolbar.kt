@@ -50,6 +50,8 @@ fun LibraryToolbar(
     onClickSettings: (() -> Unit)? = null,
     // AniTenshi: the new chapters / episodes counted on the round library button, shown on the bell too
     updatesBadge: Int = 0,
+    // AniTenshi: the search key of the keyboard, which searches the extensions at once
+    onSearch: (String) -> Unit = {},
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
         selectedCount = selectedCount,
@@ -73,6 +75,7 @@ fun LibraryToolbar(
         onClickUpdates = onClickUpdates,
         onClickSettings = onClickSettings,
         updatesBadge = updatesBadge,
+        onSearch = onSearch,
     )
 }
 
@@ -92,6 +95,7 @@ private fun LibraryRegularToolbar(
     onClickUpdates: (() -> Unit)?,
     onClickSettings: (() -> Unit)?,
     updatesBadge: Int,
+    onSearch: (String) -> Unit,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
@@ -127,6 +131,7 @@ private fun LibraryRegularToolbar(
         },
         searchQuery = searchQuery,
         onChangeSearchQuery = onSearchQueryChange,
+        onSearch = onSearch,
         actions = {
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(

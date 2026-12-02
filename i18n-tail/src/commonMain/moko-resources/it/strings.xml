@@ -795,4 +795,13 @@
   <string name="anitenshi_player_subtitles_ass_strip">Togli stile</string>
   <string name="anitenshi_player_subtitles_color_opacity">Opacità</string>
   <string name="anitenshi_player_delay_measure_hint">Tocca quello che noti per primo, poi l\'altro: il ritardo si calcola da solo.</string>
+  <!-- AniTenshi: la lente della libreria cerca nella libreria e nelle estensioni installate, in una pagina -->
+  <string name="anitenshi_library_search_in_library">Nella libreria · %1$d</string>
+  <string name="anitenshi_library_search_from_extensions">Dalle estensioni</string>
+  <string name="anitenshi_library_search_extensions">Cerca «%1$s» nelle estensioni</string>
+  <string name="anitenshi_library_search_show_all">Mostra tutti · %1$d</string>
+  <string name="anitenshi_library_search_show_less">Mostra meno</string>
+  <string name="anitenshi_library_search_nothing_in_library">Niente nella libreria per «%1$s»</string>
+  <string name="anitenshi_library_search_with_filters">Con i filtri della libreria</string>
+  <string name="anitenshi_library_search_nothing_in_sources">Nessuna fonte ha trovato «%1$s»</string>
 </resources>

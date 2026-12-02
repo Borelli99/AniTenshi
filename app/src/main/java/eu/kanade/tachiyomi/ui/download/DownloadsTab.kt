@@ -139,7 +139,8 @@ fun DownloadsTab() {
                         onClick = { scope.launch { state.animateScrollToPage(1) } },
                         text = {
                             DownloadTabText(
-                                text = stringResource(AYMR.strings.manga),
+                                // AniTenshi: "Manga" (the inherited string read "Voci della libreria" in Italian)
+                                text = stringResource(TLMR.strings.anitenshi_label_manga),
                                 count = mangaDownloadCount,
                                 selected = state.currentPage == 1,
                             )

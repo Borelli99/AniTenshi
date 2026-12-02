@@ -757,6 +757,8 @@
   <!-- AniTenshi: la rete è tornata ma i download non sono potuti ripartire da soli in background -->
   <string name="anitenshi_download_notif_network_back">La rete è tornata</string>
   <string name="anitenshi_download_notif_network_back_text">Tocca per riprendere i download</string>
+  <!-- AniTenshi: etichetta manga di coda download, schermata iniziale e pannello della fonte (quella ereditata diceva "Voci della libreria") -->
+  <string name="anitenshi_label_manga">Manga</string>
   <!-- AniTenshi: ricerca globale con il look AniTenshi -->
   <string name="anitenshi_global_search_hint">Cerca un titolo…</string>
   <string name="anitenshi_global_search_filter_pinned">Fissate · %1$d</string>

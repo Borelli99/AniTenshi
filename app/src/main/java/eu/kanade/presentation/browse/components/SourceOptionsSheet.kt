@@ -67,7 +67,8 @@ fun SourceOptionsSheet(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val details = listOfNotNull(
-        stringResource(if (isAnime) AYMR.strings.label_anime else AYMR.strings.manga),
+        // AniTenshi: "Manga" (the inherited string read "Voci della libreria" in Italian)
+        stringResource(if (isAnime) AYMR.strings.label_anime else TLMR.strings.anitenshi_label_manga),
         LocaleHelper.getSourceDisplayName(lang, context).takeIf { it.isNotBlank() },
         stringResource(TLMR.strings.anitenshi_source_pinned).takeIf { isPinned },
     ).joinToString(" · ")

@@ -846,6 +846,8 @@
     <!-- AniTenshi: the network is back but the downloads couldn't start again by themselves in the background -->
     <string name="anitenshi_download_notif_network_back">The network is back</string>
     <string name="anitenshi_download_notif_network_back_text">Tap to resume the downloads</string>
+    <!-- AniTenshi: the manga label of download queue, start screen and source panel (the inherited one reads "Library entries" in Italian) -->
+    <string name="anitenshi_label_manga">Manga</string>
     <!-- AniTenshi: global search with the AniTenshi look -->
     <string name="anitenshi_global_search_hint">Search for a title…</string>
     <string name="anitenshi_global_search_filter_pinned">Pinned · %1$d</string>

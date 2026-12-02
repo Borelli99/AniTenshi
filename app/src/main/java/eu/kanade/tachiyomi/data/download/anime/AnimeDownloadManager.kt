@@ -98,6 +98,9 @@ class AnimeDownloadManager(
      * Tells the downloader to pause downloads.
      */
     fun pauseDownloads() {
+        // AniTenshi: the episode that was downloading goes back to the queue, as with manga. stop() alone (from
+        // Aniyomi) marked it as failed, so the queue said "Failed" right after Pause. "Resume" starts it again.
+        downloader.pause()
         downloader.stop()
     }
 

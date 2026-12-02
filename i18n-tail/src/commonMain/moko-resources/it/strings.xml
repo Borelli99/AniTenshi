@@ -789,4 +789,8 @@
   <string name="anitenshi_player_sheets_hwdec">Decodifica hardware</string>
   <string name="anitenshi_player_confirm_set_as_background">Usare questa immagine come sfondo?</string>
   <string name="anitenshi_player_confirm_set_as_thumbnail">Usare questa immagine come miniatura?</string>
+  <!-- AniTenshi: player side panels -->
+  <string name="anitenshi_player_subtitles_ass_strip">Togli stile</string>
+  <string name="anitenshi_player_subtitles_color_opacity">Opacità</string>
+  <string name="anitenshi_player_delay_measure_hint">Tocca quello che noti per primo, poi l\'altro: il ritardo si calcola da solo.</string>
 </resources>

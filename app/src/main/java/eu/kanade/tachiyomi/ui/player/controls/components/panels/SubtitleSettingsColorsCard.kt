@@ -17,45 +17,38 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BorderColor
-import androidx.compose.material.icons.filled.FormatColorFill
-import androidx.compose.material.icons.filled.FormatColorReset
-import androidx.compose.material.icons.filled.FormatColorText
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.alpha
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.presentation.player.components.ExpandableCard
-import eu.kanade.presentation.player.components.TintedSliderItem
-import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
-import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.presentation.reader.settings.ReaderChoicePill
+import eu.kanade.presentation.reader.settings.ReaderCompactSliderLabel
+import eu.kanade.presentation.reader.settings.ReaderCompactSliderRow
+import eu.kanade.presentation.reader.settings.ReaderSettingsCard
+import eu.kanade.presentation.reader.settings.solidSwatch
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlayerSheetIconButton
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
@@ -63,86 +56,115 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
+private val ChannelRed = Color(0xFFE5484D)
+private val ChannelGreen = Color(0xFF3FB950)
+private val ChannelBlue = Color(0xFF4C8DFF)
+
+/**
+ * The «Colori» page of the subtitle settings.
+ *
+ * AniTenshi: Text, Border and Background as pills with a dot of their color, the page's reset, then the four bars
+ * on one line each with the color of their channel, like the reader's color filter (preview "AniTenshi – Pannelli
+ * del player", 2 December 2026). The fourth bar is called «Opacità» (it was «Trasparenza», but 255 is solid).
+ */
 @Composable
 fun SubtitleSettingsColorsCard(
     mpv: MPV,
     modifier: Modifier = Modifier,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val preferences = remember { context.appGraph.subtitlePreferences }
-    var isExpanded by remember { mutableStateOf(true) }
-    ExpandableCard(
-        isExpanded = isExpanded,
-        onExpand = { isExpanded = !isExpanded },
-        title = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-            ) {
-                Icon(Icons.Default.Palette, null)
-                Text(stringResource(AYMR.strings.player_sheets_sub_colors_title))
-            }
-        },
-        modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
-        colors = panelCardsColors(),
-    ) {
-        Column {
-            var currentColorType by remember { mutableStateOf(SubColorType.Text) }
-            var currentColor by remember { mutableIntStateOf(getCurrentMPVColor(mpv, currentColorType)) }
-            LaunchedEffect(currentColorType) {
-                currentColor = getCurrentMPVColor(mpv, currentColorType)
-            }
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(start = MaterialTheme.padding.extraSmall, end = MaterialTheme.padding.medium),
+    var currentColorType by remember { mutableStateOf(SubColorType.Text) }
+    var currentColor by remember { mutableIntStateOf(getCurrentMPVColor(mpv, currentColorType)) }
+    val swatches = remember {
+        mutableStateMapOf<SubColorType, Int>().apply {
+            SubColorType.entries.forEach { put(it, getCurrentMPVColor(mpv, it)) }
+        }
+    }
+    LaunchedEffect(currentColorType) {
+        currentColor = getCurrentMPVColor(mpv, currentColorType)
+    }
+    val onColorChange: (Int) -> Unit = {
+        currentColor = it
+        swatches[currentColorType] = it
+        currentColorType.preference(preferences).set(it)
+        mpv.setPropertyString(currentColorType.property, it.toColorHexString())
+    }
+
+    ReaderSettingsCard(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SubColorType.entries.forEach { type ->
-                    IconToggleButton(
-                        checked = currentColorType == type,
-                        onCheckedChange = { currentColorType = type },
-                    ) {
-                        Icon(
-                            when (type) {
-                                SubColorType.Text -> Icons.Default.FormatColorText
-                                SubColorType.Border -> Icons.Default.BorderColor
-                                SubColorType.Background -> Icons.Default.FormatColorFill
-                            },
-                            null,
-                        )
-                    }
-                }
-                Text(stringResource(currentColorType.titleRes))
-                Spacer(Modifier.weight(1f))
-                TextButton(
-                    onClick = {
-                        resetColors(mpv, preferences, currentColorType)
-                        currentColor = getCurrentMPVColor(mpv, currentColorType)
-                    },
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.FormatColorReset, null)
-                        Text(stringResource(MR.strings.action_reset))
-                    }
+                    ReaderChoicePill(
+                        text = stringResource(type.titleRes),
+                        selected = currentColorType == type,
+                        onClick = { currentColorType = type },
+                        swatch = solidSwatch(Color(swatches[type] ?: 0)),
+                    )
                 }
             }
-            SubtitlesColorPicker(
-                currentColor,
-                onColorChange = {
-                    currentColor = it
-                    currentColorType.preference(preferences).set(it)
-                    mpv.setPropertyString(currentColorType.property, it.toColorHexString())
+            PlayerSheetIconButton(
+                icon = Icons.Outlined.RestartAlt,
+                contentDescription = stringResource(MR.strings.action_reset),
+                onClick = {
+                    resetColors(mpv, preferences, currentColorType)
+                    currentColor = getCurrentMPVColor(mpv, currentColorType)
+                    swatches[currentColorType] = currentColor
                 },
+                iconTint = MaterialTheme.colorScheme.secondary,
+                containerColor = Color.Transparent,
             )
         }
+    }
+
+    ReaderSettingsCard {
+        val red = stringResource(AYMR.strings.player_sheets_sub_color_red)
+        val green = stringResource(AYMR.strings.player_sheets_sub_color_green)
+        val blue = stringResource(AYMR.strings.player_sheets_sub_color_blue)
+        val opacity = stringResource(TLMR.strings.anitenshi_player_subtitles_color_opacity)
+        ReaderCompactSliderRow(
+            value = currentColor.red,
+            valueRange = 0..255,
+            onChange = { onColorChange(currentColor.copyAsArgb(red = it)) },
+            contentDescription = red,
+            leading = { ReaderCompactSliderLabel(red) },
+            color = ChannelRed,
+        )
+        ReaderCompactSliderRow(
+            value = currentColor.green,
+            valueRange = 0..255,
+            onChange = { onColorChange(currentColor.copyAsArgb(green = it)) },
+            contentDescription = green,
+            leading = { ReaderCompactSliderLabel(green) },
+            color = ChannelGreen,
+        )
+        ReaderCompactSliderRow(
+            value = currentColor.blue,
+            valueRange = 0..255,
+            onChange = { onColorChange(currentColor.copyAsArgb(blue = it)) },
+            contentDescription = blue,
+            leading = { ReaderCompactSliderLabel(blue) },
+            color = ChannelBlue,
+        )
+        ReaderCompactSliderRow(
+            value = currentColor.alpha,
+            valueRange = 0..255,
+            onChange = { onColorChange(currentColor.copyAsArgb(alpha = it)) },
+            contentDescription = opacity,
+            leading = { ReaderCompactSliderLabel(opacity) },
+        )
     }
 }
 
@@ -204,49 +226,4 @@ fun getCurrentMPVColor(mpv: MPV, colorType: SubColorType): Int {
     return mpv.getPropertyString(colorType.property)?.let {
         android.graphics.Color.parseColor(it.uppercase())
     }!!
-}
-
-@Composable
-fun SubtitlesColorPicker(
-    color: Int,
-    onColorChange: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier) {
-        TintedSliderItem(
-            stringResource(AYMR.strings.player_sheets_sub_color_red),
-            color.red,
-            color.red.toString(),
-            onChange = { onColorChange(color.copyAsArgb(red = it)) },
-            max = 255,
-            tint = Color.Red,
-        )
-
-        TintedSliderItem(
-            stringResource(AYMR.strings.player_sheets_sub_color_green),
-            color.green,
-            color.green.toString(),
-            onChange = { onColorChange(color.copyAsArgb(green = it)) },
-            max = 255,
-            tint = Color.Green,
-        )
-
-        TintedSliderItem(
-            stringResource(AYMR.strings.player_sheets_sub_color_blue),
-            color.blue,
-            color.blue.toString(),
-            onChange = { onColorChange(color.copyAsArgb(blue = it)) },
-            max = 255,
-            tint = Color.Blue,
-        )
-
-        TintedSliderItem(
-            stringResource(AYMR.strings.player_sheets_sub_color_alpha),
-            color.alpha,
-            color.alpha.toString(),
-            onChange = { onColorChange(color.copyAsArgb(alpha = it)) },
-            max = 255,
-            tint = Color.White,
-        )
-    }
 }

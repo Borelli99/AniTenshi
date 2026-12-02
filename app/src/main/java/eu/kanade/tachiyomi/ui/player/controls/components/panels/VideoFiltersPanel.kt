@@ -17,134 +17,82 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.constraintlayout.compose.ConstraintLayout
-import eu.kanade.presentation.player.components.SliderItem
+import androidx.compose.ui.platform.LocalContext
+import eu.kanade.presentation.reader.settings.ReaderCompactSliderLabel
+import eu.kanade.presentation.reader.settings.ReaderCompactSliderRow
+import eu.kanade.presentation.reader.settings.ReaderSettingsCard
 import eu.kanade.tachiyomi.ui.player.VideoFilters
-import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
-import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
-import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlayerSheetBody
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlayerSheetIconButton
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlayerSheetNote
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
+/**
+ * The video filters, over the video.
+ *
+ * AniTenshi: in the look of the preview "AniTenshi – Pannelli del player" (2 December 2026): each filter on one
+ * line (name, gold bar with a mark on zero, value), like the reader's color filter; the reset is the gold ↻ next
+ * to the ✕.
+ */
 @Composable
 fun VideoFiltersPanel(
     mpv: MPV,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ConstraintLayout(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(MaterialTheme.padding.medium),
-    ) {
-        val filtersCard = createRef()
-
-        FiltersCard(
-            Modifier.constrainAs(filtersCard) {
-                linkTo(parent.top, parent.bottom, bias = 0.8f)
-                end.linkTo(parent.end)
-            },
-            mpv = mpv,
-            onClose = onDismissRequest,
-        )
-    }
-}
-
-@Composable
-fun FiltersCard(
-    modifier: Modifier = Modifier,
-    mpv: MPV,
-    onClose: () -> Unit,
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val decoderPreferences = remember { context.appGraph.decoderPreferences }
-    Card(
-        colors = panelCardsColors(),
-        modifier = modifier
-            .widthIn(max = CARDS_MAX_WIDTH),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = MaterialTheme.padding.medium),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                stringResource(AYMR.strings.player_sheets_filters_title),
-                style = MaterialTheme.typography.headlineMedium,
+
+    PlayerSidePanel(
+        title = stringResource(AYMR.strings.player_sheets_filters_title),
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        actions = {
+            PlayerSheetIconButton(
+                icon = Icons.Outlined.RestartAlt,
+                contentDescription = stringResource(MR.strings.action_reset),
+                onClick = {
+                    VideoFilters.entries.forEach {
+                        mpv.setPropertyInt(it.mpvProperty, it.preference(decoderPreferences).deleteAndGet())
+                    }
+                },
+                iconTint = MaterialTheme.colorScheme.secondary,
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-            ) {
-                TextButton(
-                    onClick = {
-                        VideoFilters.entries.forEach {
-                            mpv.setPropertyInt(it.mpvProperty, it.preference(decoderPreferences).deleteAndGet())
-                        }
-                    },
-                ) {
-                    Text(text = stringResource(MR.strings.action_reset))
+        },
+    ) {
+        PlayerSheetBody {
+            ReaderSettingsCard {
+                VideoFilters.entries.forEach { filter ->
+                    val value by filter.preference(decoderPreferences).collectAsState()
+                    val title = stringResource(filter.titleRes)
+                    ReaderCompactSliderRow(
+                        value = value,
+                        valueRange = -100..100,
+                        onChange = {
+                            filter.preference(decoderPreferences).set(it)
+                            mpv.setPropertyInt(filter.mpvProperty, it)
+                        },
+                        contentDescription = title,
+                        leading = { ReaderCompactSliderLabel(title) },
+                        markAt = 0,
+                    )
                 }
-                ControlsButton(Icons.Default.Close, onClose)
             }
-        }
-        LazyColumn {
-            items(VideoFilters.entries) { filter ->
-                val value by filter.preference(decoderPreferences).collectAsState()
-                SliderItem(
-                    label = stringResource(filter.titleRes),
-                    value = value,
-                    valueText = value.toString(),
-                    onChange = {
-                        filter.preference(decoderPreferences).set(it)
-                        mpv.setPropertyInt(filter.mpvProperty, it)
-                    },
-                    max = 100,
-                    min = -100,
-                )
-            }
-            item {
-                if (decoderPreferences.gpuNext().get()) return@item
-                Column(
-                    modifier = Modifier
-                        .padding(MaterialTheme.padding.medium)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-                    horizontalAlignment = Alignment.Start,
-                ) {
-                    Icon(Icons.Outlined.Info, null)
-                    Text(stringResource(AYMR.strings.player_sheets_filters_warning))
-                }
+            if (!decoderPreferences.gpuNext().get()) {
+                PlayerSheetNote(text = stringResource(AYMR.strings.player_sheets_filters_warning))
             }
         }
     }

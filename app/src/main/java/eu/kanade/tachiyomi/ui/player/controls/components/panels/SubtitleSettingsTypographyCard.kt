@@ -18,34 +18,30 @@
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BorderColor
-import androidx.compose.material.icons.filled.BorderStyle
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.FormatClear
-import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.filled.FormatItalic
-import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,53 +50,56 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yubyf.truetypeparser.TTFFile
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.presentation.components.DropdownMenu
-import eu.kanade.presentation.player.components.ExpandableCard
-import eu.kanade.presentation.player.components.ExposedTextDropDownMenu
-import eu.kanade.presentation.player.components.SliderItem
-import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
-import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.presentation.player.components.PlayerSheetTheme
+import eu.kanade.presentation.reader.settings.ReaderChoiceGroup
+import eu.kanade.presentation.reader.settings.ReaderChoicePill
+import eu.kanade.presentation.reader.settings.ReaderSettingsCard
+import eu.kanade.presentation.reader.settings.ReaderSettingsDivider
+import eu.kanade.presentation.reader.settings.ReaderSliderRow
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlayerSheetIconButton
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleJustification
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import `is`.xyz.mpv.MPV
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
+/**
+ * The «Tipografia» page of the subtitle settings.
+ *
+ * AniTenshi: in cards as in the preview "AniTenshi – Pannelli del player" (2 December 2026): bold, italic and the
+ * alignment as square buttons (gold = on) with the page's reset, the font and its size, the border style as pills
+ * and its sizes. Fix: tapping the alignment in use again turns it off (the subtitles go back to automatic), where
+ * before the button stayed on.
+ */
 @SuppressLint("MutableCollectionMutableState")
 @Composable
 fun SubtitleSettingsTypographyCard(
     mpv: MPV,
     modifier: Modifier = Modifier,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val appGraph = remember(context) { context.appGraph }
     val preferences = remember { appGraph.subtitlePreferences }
     val storageManager = remember { appGraph.storageManager }
-    var isExpanded by remember { mutableStateOf(true) }
 
     val fontsDir = storageManager.getFontsDirectory()
     val fonts by remember { mutableStateOf(mutableListOf(preferences.subtitleFont().defaultValue())) }
-    var fontsLoadingIndicator: (@Composable () -> Unit)? by remember {
-        val indicator: (@Composable () -> Unit) = {
-            CircularProgressIndicator(Modifier.size(32.dp))
-        }
-        mutableStateOf(indicator)
-    }
+    var fontsLoading by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         if (fontsDir == null) {
-            fontsLoadingIndicator = null
+            fontsLoading = false
             return@LaunchedEffect
         }
         withContext(Dispatchers.IO) {
@@ -113,109 +112,99 @@ fun SubtitleSettingsTypographyCard(
                     it.distinct(),
                 )
             }
-            fontsLoadingIndicator = null
+            fontsLoading = false
         }
     }
 
-    ExpandableCard(
-        isExpanded = isExpanded,
-        onExpand = { isExpanded = !isExpanded },
-        title = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+    var isBold by remember { mutableStateOf(mpv.getPropertyBoolean("sub-bold") ?: false) }
+    var isItalic by remember { mutableStateOf(mpv.getPropertyBoolean("sub-italic") ?: false) }
+    var justify by remember {
+        mutableStateOf(
+            SubtitleJustification.entries.firstOrNull {
+                it.value == mpv.getPropertyString("sub-justify")
+            } ?: SubtitleJustification.Auto,
+        )
+    }
+    var font by remember { mutableStateOf(mpv.getPropertyString("sub-font") ?: "") }
+    var fontSize by remember {
+        mutableStateOf(mpv.getPropertyInt("sub-font-size") ?: 55)
+    }
+    var borderStyle by remember {
+        mutableStateOf(
+            SubtitlesBorderStyle.entries.firstOrNull { it.value == mpv.getPropertyString("sub-border-style") }
+                ?: SubtitlesBorderStyle.OutlineAndShadow,
+        )
+    }
+    var borderSize by remember {
+        mutableStateOf(
+            mpv.getPropertyInt("sub-outline-size") ?: 3,
+        )
+    }
+    var shadowOffset by remember {
+        mutableStateOf(
+            mpv.getPropertyInt("sub-shadow-offset") ?: 0,
+        )
+    }
+
+    ReaderSettingsCard(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SubtitleToggleSquare(
+                checked = isBold,
+                onCheckedChange = {
+                    isBold = it
+                    preferences.boldSubtitles().set(it)
+                    mpv.setPropertyBoolean("sub-bold", it)
+                },
             ) {
-                Icon(Icons.Default.FormatColorText, null)
-                Text(stringResource(AYMR.strings.player_sheets_sub_typography_title))
+                Icon(Icons.Default.FormatBold, null)
             }
-        },
-        modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
-        colors = panelCardsColors(),
-    ) {
-        Column {
-            var isBold by remember { mutableStateOf(mpv.getPropertyBoolean("sub-bold") ?: false) }
-            var isItalic by remember { mutableStateOf(mpv.getPropertyBoolean("sub-italic") ?: false) }
-            var justify by remember {
-                mutableStateOf(
-                    SubtitleJustification.entries.firstOrNull {
-                        it.value == mpv.getPropertyString("sub-justify")
-                    } ?: SubtitleJustification.Auto,
-                )
-            }
-            var font by remember { mutableStateOf(mpv.getPropertyString("sub-font") ?: "") }
-            var fontSize by remember {
-                mutableStateOf(mpv.getPropertyInt("sub-font-size") ?: 55)
-            }
-            var borderStyle by remember {
-                mutableStateOf(
-                    SubtitlesBorderStyle.entries.firstOrNull { it.value == mpv.getPropertyString("sub-border-style") }
-                        ?: SubtitlesBorderStyle.OutlineAndShadow,
-                )
-            }
-            var borderSize by remember {
-                mutableStateOf(
-                    mpv.getPropertyInt("sub-outline-size") ?: 3,
-                )
-            }
-            var shadowOffset by remember {
-                mutableStateOf(
-                    mpv.getPropertyInt("sub-shadow-offset") ?: 0,
-                )
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(start = MaterialTheme.padding.extraSmall, end = MaterialTheme.padding.medium),
-                verticalAlignment = Alignment.CenterVertically,
+            SubtitleToggleSquare(
+                checked = isItalic,
+                onCheckedChange = {
+                    isItalic = it
+                    preferences.italicSubtitles().set(it)
+                    mpv.setPropertyBoolean("sub-italic", it)
+                },
             ) {
-                IconToggleButton(
-                    checked = isBold,
-                    onCheckedChange = {
-                        isBold = it
-                        preferences.boldSubtitles().set(it)
-                        mpv.setPropertyBoolean("sub-bold", it)
-                    },
-                ) {
-                    Icon(
-                        Icons.Default.FormatBold,
-                        null,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-                IconToggleButton(
-                    checked = isItalic,
-                    onCheckedChange = {
-                        isItalic = it
-                        preferences.italicSubtitles().set(it)
-                        mpv.setPropertyBoolean("sub-italic", it)
-                    },
-                ) {
-                    Icon(
-                        Icons.Default.FormatItalic,
-                        null,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-                SubtitleJustification.entries.minus(SubtitleJustification.Auto).forEach { justification ->
-                    IconToggleButton(
-                        checked = justify == justification,
-                        onCheckedChange = {
+                Icon(Icons.Default.FormatItalic, null)
+            }
+            Box(
+                modifier = Modifier
+                    .size(width = 1.dp, height = 24.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant),
+            )
+            SubtitleJustification.entries.minus(SubtitleJustification.Auto).forEach { justification ->
+                SubtitleToggleSquare(
+                    checked = justify == justification,
+                    onCheckedChange = { checked ->
+                        mpv.setPropertyBoolean("sub-ass-justify", checked)
+                        if (checked) {
                             justify = justification
-                            mpv.setPropertyBoolean("sub-ass-justify", it)
-                            if (it) {
-                                preferences.subtitleJustification().set(justification)
-                                mpv.setPropertyString("sub-justify", justification.value)
-                            } else {
-                                preferences.subtitleJustification().set(SubtitleJustification.Auto)
-                                mpv.setPropertyString("sub-justify", SubtitleJustification.Auto.value)
-                            }
-                        },
-                    ) {
-                        Icon(justification.icon, null)
-                    }
+                            preferences.subtitleJustification().set(justification)
+                            mpv.setPropertyString("sub-justify", justification.value)
+                        } else {
+                            // AniTenshi: the button goes off too (before it stayed on while the subtitles went
+                            // back to automatic)
+                            justify = SubtitleJustification.Auto
+                            preferences.subtitleJustification().set(SubtitleJustification.Auto)
+                            mpv.setPropertyString("sub-justify", SubtitleJustification.Auto.value)
+                        }
+                    },
+                ) {
+                    Icon(justification.icon, null)
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = {
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            PlayerSheetIconButton(
+                icon = Icons.Outlined.RestartAlt,
+                contentDescription = stringResource(MR.strings.action_reset),
+                onClick = {
                     resetTypography(mpv, preferences)
                     isBold = mpv.getPropertyBoolean("sub-bold") ?: false
                     isItalic = mpv.getPropertyBoolean("sub-italic") ?: false
@@ -231,128 +220,173 @@ fun SubtitleSettingsTypographyCard(
                             ?: SubtitlesBorderStyle.OutlineAndShadow
                     borderSize = mpv.getPropertyInt("sub-outline-size") ?: 3
                     shadowOffset = mpv.getPropertyInt("sub-shadow-offset") ?: 0
-                }) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.FormatClear, null)
-                        Text(stringResource(MR.strings.action_reset))
-                    }
-                }
+                },
+                iconTint = MaterialTheme.colorScheme.secondary,
+                containerColor = Color.Transparent,
+            )
+        }
+    }
+
+    ReaderSettingsCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(AYMR.strings.player_sheets_sub_typography_font),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            SubtitleFontField(
+                selected = font,
+                fonts = fonts,
+                loading = fontsLoading,
+                onSelect = {
+                    font = it
+                    preferences.subtitleFont().set(it)
+                    mpv.setPropertyString("sub-font", it)
+                },
+            )
+        }
+        ReaderSliderRow(
+            label = stringResource(AYMR.strings.player_sheets_sub_typography_font_size),
+            value = fontSize,
+            valueRange = 1..100,
+            onChange = {
+                fontSize = it
+                preferences.subtitleFontSize().set(it)
+                mpv.setPropertyInt("sub-font-size", it)
+            },
+        )
+    }
+
+    ReaderSettingsCard {
+        ReaderChoiceGroup(label = stringResource(AYMR.strings.player_sheets_sub_typography_border_style)) {
+            SubtitlesBorderStyle.entries.forEach {
+                ReaderChoicePill(
+                    text = stringResource(it.titleRes),
+                    selected = borderStyle == it,
+                    onClick = {
+                        borderStyle = it
+                        preferences.borderStyleSubtitles().set(it)
+                        mpv.setPropertyString("sub-border-style", it.value)
+                    },
+                )
             }
+        }
+        ReaderSettingsDivider()
+        ReaderSliderRow(
+            label = stringResource(AYMR.strings.player_sheets_sub_typography_border_size),
+            value = borderSize,
+            valueRange = 0..100,
+            onChange = {
+                borderSize = it
+                preferences.subtitleBorderSize().set(it)
+                mpv.setPropertyInt("sub-outline-size", it)
+            },
+        )
+        ReaderSliderRow(
+            label = stringResource(AYMR.strings.player_sheets_subtitles_shadow_offset),
+            value = shadowOffset,
+            valueRange = 0..100,
+            onChange = {
+                shadowOffset = it
+                preferences.shadowOffsetSubtitles().set(it)
+                mpv.setPropertyInt("sub-shadow-offset", it)
+            },
+        )
+    }
+}
+
+/** A square button that is on (gold) or off, for bold, italic and the alignment. */
+@Composable
+private fun SubtitleToggleSquare(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier.size(40.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = if (checked) colors.secondary else colors.surfaceContainerHigh,
+        contentColor = if (checked) colors.onSecondary else colors.onSurface,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            content()
+        }
+    }
+}
+
+/** The chosen font in a rounded field; a tap opens the list (with the fonts added in the fonts folder). */
+@Composable
+private fun SubtitleFontField(
+    selected: String,
+    fonts: List<String>,
+    loading: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Surface(
+            onClick = { expanded = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
             Row(
-                modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                modifier = Modifier.padding(start = 14.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                    )
+                }
+                Text(
+                    text = selected,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Icon(
-                    painterResource(R.drawable.outline_brand_family_24),
-                    null,
-                    modifier = Modifier.size(32.dp),
-                )
-                ExposedTextDropDownMenu(
-                    selectedValue = font,
-                    options = fonts.toImmutableList(),
-                    label = stringResource(AYMR.strings.player_sheets_sub_typography_font),
-                    onValueChangedEvent = {
-                        font = it
-                        preferences.subtitleFont().set(it)
-                        mpv.setPropertyString("sub-font", it)
-                    },
-                    leadingIcon = fontsLoadingIndicator,
+                    imageVector = Icons.Outlined.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            SliderItem(
-                label = stringResource(AYMR.strings.player_sheets_sub_typography_font_size),
-                max = 100,
-                min = 1,
-                value = fontSize,
-                valueText = fontSize.toString(),
-                onChange = {
-                    fontSize = it
-                    preferences.subtitleFontSize().set(it)
-                    mpv.setPropertyInt("sub-font-size", it)
-                },
-            ) {
-                Icon(Icons.Default.FormatSize, null)
-            }
-
-            var selectingBorderStyle by remember { mutableStateOf(false) }
-            Box {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            onClick = {
-                                selectingBorderStyle = !selectingBorderStyle
-                            },
-                        )
-                        .padding(
-                            horizontal = MaterialTheme.padding.medium,
-                            vertical = MaterialTheme.padding.small,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large),
-                ) {
-                    Icon(Icons.Default.BorderStyle, null)
-                    Column {
-                        Text(
-                            text = stringResource(AYMR.strings.player_sheets_sub_typography_border_style),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = stringResource(borderStyle.titleRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-                DropdownMenu(expanded = selectingBorderStyle, onDismissRequest = { selectingBorderStyle = false }) {
-                    SubtitlesBorderStyle.entries.map {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(it.titleRes)) },
-                            onClick = {
-                                borderStyle = it
-                                preferences.borderStyleSubtitles().set(it)
-                                mpv.setPropertyString("sub-border-style", it.value)
-                                selectingBorderStyle = false
-                            },
-                            trailingIcon = {
-                                if (borderStyle == it) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                    )
-                                }
-                            },
-                        )
-                    }
+        }
+        // The list is solid night blue, not see-through like the panel
+        PlayerSheetTheme {
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                fonts.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(text = option) },
+                        onClick = {
+                            expanded = false
+                            onSelect(option)
+                        },
+                        trailingIcon = {
+                            if (option == selected) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                )
+                            }
+                        },
+                    )
                 }
             }
-            SliderItem(
-                stringResource(AYMR.strings.player_sheets_sub_typography_border_size),
-                value = borderSize,
-                valueText = borderSize.toString(),
-                onChange = {
-                    borderSize = it
-                    preferences.subtitleBorderSize().set(it)
-                    mpv.setPropertyInt("sub-outline-size", it)
-                },
-                max = 100,
-                icon = { Icon(Icons.Default.BorderColor, null) },
-            )
-            SliderItem(
-                stringResource(AYMR.strings.player_sheets_subtitles_shadow_offset),
-                value = shadowOffset,
-                valueText = shadowOffset.toString(),
-                onChange = {
-                    shadowOffset = it
-                    preferences.shadowOffsetSubtitles().set(it)
-                    mpv.setPropertyInt("sub-shadow-offset", it)
-                },
-                max = 100,
-                icon = { Icon(painterResource(R.drawable.sharp_shadow_24), null) },
-            )
         }
     }
 }

@@ -17,32 +17,21 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,21 +44,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.constraintlayout.compose.ConstraintLayout
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.presentation.player.components.OutlinedNumericChooser
-import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
-import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.presentation.reader.settings.ReaderChoicePill
+import eu.kanade.presentation.reader.settings.ReaderSettingsCard
+import eu.kanade.presentation.reader.settings.ReaderSettingsDivider
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlayerSheetBody
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlayerSheetIconButton
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.round
 import kotlin.math.roundToInt
 
+private const val SUBTITLE_SPEED_MIN = 0.1f
+private const val SUBTITLE_SPEED_MAX = 10f
+
+/**
+ * The subtitle delay, over the video.
+ *
+ * AniTenshi: in the look of the preview "AniTenshi – Pannelli del player" (2 December 2026): Primary, Secondary and
+ * Both as pills (it was a menu), the delay and the speed with − and +, a line that says how the two buttons
+ * measure the delay. Fix: a speed above 1.00 now applies at once (before only 0.1 to 1.0 did, while "Set as
+ * default" saved up to 10).
+ */
 @Composable
 fun SubtitleDelayPanel(
     mpv: MPV,
@@ -79,120 +82,87 @@ fun SubtitleDelayPanel(
     val context = LocalContext.current
     val preferences = remember { context.appGraph.subtitlePreferences }
 
-    ConstraintLayout(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(MaterialTheme.padding.medium),
-    ) {
-        val delayControlCard = createRef()
+    var affectedSubtitle by remember { mutableStateOf(SubtitleDelayType.Primary) }
+    var delay by remember { mutableIntStateOf(((mpv.getPropertyDouble("sub-delay") ?: 0.0) * 1000).roundToInt()) }
+    var secondaryDelay by remember {
+        mutableIntStateOf(((mpv.getPropertyDouble("secondary-sub-delay") ?: 0.0) * 1000).roundToInt())
+    }
+    var speed by remember { mutableFloatStateOf((mpv.getPropertyDouble("sub-speed") ?: 1.0).toFloat()) }
+    LaunchedEffect(speed) {
+        // AniTenshi: the whole range the chooser and "Set as default" accept (it was 0.1..1)
+        if (speed in SUBTITLE_SPEED_MIN..SUBTITLE_SPEED_MAX) mpv.setPropertyDouble("sub-speed", speed.toDouble())
+    }
+    LaunchedEffect(delay, secondaryDelay) {
+        val finalDelay = (if (affectedSubtitle == SubtitleDelayType.Secondary) secondaryDelay else delay) / 1000.0
+        when (affectedSubtitle) {
+            SubtitleDelayType.Primary -> mpv.setPropertyDouble("sub-delay", finalDelay)
 
-        var affectedSubtitle by remember { mutableStateOf(SubtitleDelayType.Primary) }
-        var delay by remember { mutableIntStateOf(((mpv.getPropertyDouble("sub-delay") ?: 0.0) * 1000).roundToInt()) }
-        var secondaryDelay by remember {
-            mutableIntStateOf(((mpv.getPropertyDouble("secondary-sub-delay") ?: 0.0) * 1000).roundToInt())
-        }
-        var speed by remember { mutableFloatStateOf((mpv.getPropertyDouble("sub-speed") ?: 1.0).toFloat()) }
-        LaunchedEffect(speed) {
-            if (speed in 0.1f..1f) mpv.setPropertyDouble("sub-speed", speed.toDouble())
-        }
-        LaunchedEffect(delay, secondaryDelay) {
-            val finalDelay = (if (affectedSubtitle == SubtitleDelayType.Secondary) secondaryDelay else delay) / 1000.0
-            when (affectedSubtitle) {
-                SubtitleDelayType.Primary -> mpv.setPropertyDouble("sub-delay", finalDelay)
+            SubtitleDelayType.Secondary -> mpv.setPropertyDouble("secondary-sub-delay", finalDelay)
 
-                SubtitleDelayType.Secondary -> mpv.setPropertyDouble("secondary-sub-delay", finalDelay)
-
-                else -> {
-                    mpv.setPropertyDouble("sub-delay", finalDelay)
-                    mpv.setPropertyDouble("secondary-sub-delay", finalDelay)
-                }
+            else -> {
+                mpv.setPropertyDouble("sub-delay", finalDelay)
+                mpv.setPropertyDouble("secondary-sub-delay", finalDelay)
             }
         }
-        LaunchedEffect(affectedSubtitle) {
-            (
-                (
-                    mpv.getPropertyDouble(
-                        if (affectedSubtitle == SubtitleDelayType.Both) "sub-delay" else "secondary-sub-delay",
-                    ) ?: 0.0
-                    ) * 1000
-                ).toInt()
-            delay = ((mpv.getPropertyDouble("sub-delay") ?: 0.0) * 1000).toInt()
-        }
-        SubtitleDelayCard(
-            delay = if (affectedSubtitle == SubtitleDelayType.Secondary) secondaryDelay else delay,
-            onDelayChange = {
-                if (affectedSubtitle == SubtitleDelayType.Secondary) {
-                    secondaryDelay = it
-                } else {
-                    delay = it
-                }
-            },
-            speed = speed,
-            onSpeedChange = { speed = round(it * 1000) / 1000f },
-            affectedSubtitle = affectedSubtitle,
-            onTypeChange = { affectedSubtitle = it },
-            onApply = {
-                preferences.subtitlesDelay().set(delay)
-                if (speed in 0.1f..10f) preferences.subtitlesSpeed().set(speed)
-            },
-            onReset = {
-                delay = 0
-                secondaryDelay = 0
-                speed = 1f
-            },
-            onClose = onDismissRequest,
-            modifier = Modifier.constrainAs(delayControlCard) {
-                linkTo(parent.top, parent.bottom, bias = 0.8f)
-                end.linkTo(parent.end)
-            },
-        )
     }
-}
+    LaunchedEffect(affectedSubtitle) {
+        delay = ((mpv.getPropertyDouble("sub-delay") ?: 0.0) * 1000).toInt()
+    }
 
-@Composable
-fun SubtitleDelayCard(
-    delay: Int,
-    onDelayChange: (Int) -> Unit,
-    speed: Float,
-    onSpeedChange: (Float) -> Unit,
-    affectedSubtitle: SubtitleDelayType,
-    onTypeChange: (SubtitleDelayType) -> Unit,
-    onApply: () -> Unit,
-    onReset: () -> Unit,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    DelayCard(
-        delay = delay,
-        onDelayChange = onDelayChange,
-        onApply = onApply,
-        onReset = onReset,
-        title = {
-            SubtitleDelayTitle(
-                affectedSubtitle = affectedSubtitle,
-                onClose = onClose,
-                onTypeChange = onTypeChange,
-            )
-        },
-        extraSettings = {
-            when (affectedSubtitle) {
-                SubtitleDelayType.Primary -> {
-                    OutlinedNumericChooser(
-                        label = { Text(stringResource(AYMR.strings.player_sheets_sub_delay_speed)) },
-                        value = speed,
-                        onChange = onSpeedChange,
-                        max = 10f,
-                        step = .01f,
-                        min = .1f,
+    PlayerSidePanel(
+        title = stringResource(AYMR.strings.player_sheets_sub_delay_title),
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+    ) {
+        PlayerSheetBody {
+            FlowRow(
+                modifier = Modifier.selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SubtitleDelayType.entries.forEach {
+                    ReaderChoicePill(
+                        text = stringResource(it.title),
+                        selected = affectedSubtitle == it,
+                        onClick = { affectedSubtitle = it },
                     )
                 }
-
-                else -> {}
             }
-        },
-        delayType = DelayType.Subtitle,
-        modifier = modifier,
-    )
+            PlayerDelayControls(
+                delay = if (affectedSubtitle == SubtitleDelayType.Secondary) secondaryDelay else delay,
+                onDelayChange = {
+                    if (affectedSubtitle == SubtitleDelayType.Secondary) {
+                        secondaryDelay = it
+                    } else {
+                        delay = it
+                    }
+                },
+                onApply = {
+                    preferences.subtitlesDelay().set(delay)
+                    if (speed in SUBTITLE_SPEED_MIN..SUBTITLE_SPEED_MAX) preferences.subtitlesSpeed().set(speed)
+                },
+                onReset = {
+                    delay = 0
+                    secondaryDelay = 0
+                    speed = 1f
+                },
+                delayType = DelayType.Subtitle,
+                extraSettings = {
+                    if (affectedSubtitle == SubtitleDelayType.Primary) {
+                        ReaderSettingsDivider()
+                        PlayerFloatStepper(
+                            label = stringResource(AYMR.strings.player_sheets_sub_delay_speed),
+                            value = speed,
+                            onChange = { speed = round(it * 1000) / 1000f },
+                            step = .01f,
+                            min = SUBTITLE_SPEED_MIN,
+                            max = SUBTITLE_SPEED_MAX,
+                        )
+                    }
+                },
+            )
+        }
+    }
 }
 
 enum class SubtitleDelayType(
@@ -203,171 +173,142 @@ enum class SubtitleDelayType(
     Both(AYMR.strings.player_sheets_sub_delay_subtitle_type_primary_and_secondary),
 }
 
+/**
+ * The delay of a side panel: the number with − and + (and [extraSettings] under it, in the same card), the line
+ * that explains the two buttons, the two buttons that measure the delay, "Set as default" and the reset.
+ *
+ * Measuring: tap the button of what you notice first (the voice or the text); the delay counts up until you tap
+ * the other one. While it counts, the button that ends it has a gold border.
+ */
 @Suppress("LambdaParameterInRestartableEffect") // Intentional
 @Composable
-fun DelayCard(
+fun PlayerDelayControls(
     delay: Int,
     onDelayChange: (Int) -> Unit,
     onApply: () -> Unit,
     onReset: () -> Unit,
-    title: @Composable () -> Unit,
     delayType: DelayType,
-    modifier: Modifier = Modifier,
     extraSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Card(
-        modifier = modifier
-            .widthIn(max = CARDS_MAX_WIDTH)
-            .animateContentSize(),
-        colors = panelCardsColors(),
-    ) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    horizontal = MaterialTheme.padding.medium,
-                    vertical = MaterialTheme.padding.small,
-                ),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-        ) {
-            title()
-            OutlinedNumericChooser(
-                label = { Text(stringResource(AYMR.strings.player_sheets_sub_delay_delay)) },
-                value = delay,
-                onChange = onDelayChange,
-                step = 50,
-                min = Int.MIN_VALUE,
-                max = Int.MAX_VALUE,
-                suffix = { Text(stringResource(AYMR.strings.player_generic_unit_ms)) },
-            )
-            Column(
-                modifier = Modifier.animateContentSize(),
-            ) { extraSettings() }
-            // true (heard -> spotted), false (spotted -> heard)
-            var isDirectionPositive by remember { mutableStateOf<Boolean?>(null) }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            ) {
-                var timerStart by remember { mutableStateOf<Long?>(null) }
-                var finalDelay by remember { mutableIntStateOf(delay) }
-                LaunchedEffect(isDirectionPositive) {
-                    if (isDirectionPositive == null) {
-                        onDelayChange(finalDelay)
-                        return@LaunchedEffect
-                    }
-                    finalDelay = delay
-                    timerStart = System.currentTimeMillis()
-                    val startingDelay: Int = finalDelay
-                    while (isDirectionPositive != null && timerStart != null) {
-                        val elapsed = System.currentTimeMillis() - timerStart!!
-                        finalDelay = startingDelay + (if (isDirectionPositive!!) elapsed else -elapsed).toInt()
-                        // Arbitrary delay of 20ms
-                        delay(20)
-                    }
-                }
-                Button(
-                    onClick = {
-                        isDirectionPositive = if (isDirectionPositive == null) delayType == DelayType.Audio else null
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = isDirectionPositive != (delayType == DelayType.Audio),
-                ) {
-                    Text(
-                        stringResource(
-                            if (delayType == DelayType.Audio) {
-                                AYMR.strings.player_sheets_sub_delay_audio_sound_heard
-                            } else {
-                                AYMR.strings.player_sheets_sub_delay_subtitle_voice_heard
-                            },
-                        ),
-                    )
-                }
-                Button(
-                    onClick = {
-                        isDirectionPositive = if (isDirectionPositive == null) delayType != DelayType.Audio else null
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = isDirectionPositive != (delayType == DelayType.Subtitle),
-                ) {
-                    Text(
-                        stringResource(
-                            if (delayType == DelayType.Audio) {
-                                AYMR.strings.player_sheets_sub_delay_sound_sound_spotted
-                            } else {
-                                AYMR.strings.player_sheets_sub_delay_subtitle_text_seen
-                            },
-                        ),
-                    )
-                }
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            ) {
-                Button(
-                    onClick = onApply,
-                    modifier = Modifier.weight(1f),
-                    enabled = isDirectionPositive == null,
-                ) {
-                    Text(stringResource(AYMR.strings.player_sheets_delay_set_as_default))
-                }
-                FilledIconButton(
-                    onClick = onReset,
-                    enabled = isDirectionPositive == null,
-                ) {
-                    Icon(Icons.Default.Refresh, null)
-                }
-            }
+    ReaderSettingsCard {
+        PlayerIntStepper(
+            label = stringResource(AYMR.strings.player_sheets_sub_delay_delay),
+            value = delay,
+            onChange = onDelayChange,
+            step = 50,
+            suffix = stringResource(AYMR.strings.player_generic_unit_ms),
+        )
+        extraSettings()
+    }
+
+    Text(
+        text = stringResource(TLMR.strings.anitenshi_player_delay_measure_hint),
+        modifier = Modifier.padding(horizontal = 6.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    // true (heard -> spotted), false (spotted -> heard)
+    var isDirectionPositive by remember { mutableStateOf<Boolean?>(null) }
+    var timerStart by remember { mutableStateOf<Long?>(null) }
+    var finalDelay by remember { mutableIntStateOf(delay) }
+    LaunchedEffect(isDirectionPositive) {
+        if (isDirectionPositive == null) {
+            onDelayChange(finalDelay)
+            return@LaunchedEffect
         }
+        finalDelay = delay
+        timerStart = System.currentTimeMillis()
+        val startingDelay: Int = finalDelay
+        while (isDirectionPositive != null && timerStart != null) {
+            val elapsed = System.currentTimeMillis() - timerStart!!
+            finalDelay = startingDelay + (if (isDirectionPositive!!) elapsed else -elapsed).toInt()
+            // Arbitrary delay of 20ms
+            delay(20)
+        }
+    }
+    val measuring = isDirectionPositive != null
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val firstEnabled = isDirectionPositive != (delayType == DelayType.Audio)
+        PlayerMeasureButton(
+            text = stringResource(
+                if (delayType == DelayType.Audio) {
+                    AYMR.strings.player_sheets_sub_delay_audio_sound_heard
+                } else {
+                    AYMR.strings.player_sheets_sub_delay_subtitle_voice_heard
+                },
+            ),
+            onClick = {
+                isDirectionPositive = if (isDirectionPositive == null) delayType == DelayType.Audio else null
+            },
+            enabled = firstEnabled,
+            waiting = measuring && firstEnabled,
+            modifier = Modifier.weight(1f),
+        )
+        val secondEnabled = isDirectionPositive != (delayType == DelayType.Subtitle)
+        PlayerMeasureButton(
+            text = stringResource(
+                if (delayType == DelayType.Audio) {
+                    AYMR.strings.player_sheets_sub_delay_sound_sound_spotted
+                } else {
+                    AYMR.strings.player_sheets_sub_delay_subtitle_text_seen
+                },
+            ),
+            onClick = {
+                isDirectionPositive = if (isDirectionPositive == null) delayType != DelayType.Audio else null
+            },
+            enabled = secondEnabled,
+            waiting = measuring && secondEnabled,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            onClick = onApply,
+            modifier = Modifier.weight(1f),
+            enabled = !measuring,
+        ) {
+            Text(stringResource(AYMR.strings.player_sheets_delay_set_as_default))
+        }
+        PlayerSheetIconButton(
+            icon = Icons.Outlined.RestartAlt,
+            contentDescription = stringResource(MR.strings.action_reset),
+            onClick = onReset,
+            enabled = !measuring,
+        )
     }
 }
 
+/** One of the two buttons that measure the delay; [waiting] = it is the one that ends the measure. */
 @Composable
-fun SubtitleDelayTitle(
-    affectedSubtitle: SubtitleDelayType,
-    onClose: () -> Unit,
-    onTypeChange: (SubtitleDelayType) -> Unit,
+private fun PlayerMeasureButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    waiting: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-        modifier = modifier.fillMaxWidth(),
+    val colors = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 44.dp),
+        enabled = enabled,
+        border = if (waiting) {
+            BorderStroke(2.dp, colors.secondary)
+        } else {
+            BorderStroke(1.dp, if (enabled) colors.outline else colors.outlineVariant)
+        },
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = if (waiting) colors.secondary else colors.onSurface,
+        ),
     ) {
-        Text(
-            stringResource(AYMR.strings.player_sheets_sub_delay_title),
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        var showDropDownMenu by remember { mutableStateOf(false) }
-        Row(modifier = Modifier.clickable { showDropDownMenu = true }) {
-            Text(
-                stringResource(affectedSubtitle.title),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Icon(Icons.Default.ArrowDropDown, null)
-            DropdownMenu(
-                expanded = showDropDownMenu,
-                onDismissRequest = { showDropDownMenu = false },
-            ) {
-                SubtitleDelayType.entries.forEach {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(it.title)) },
-                        onClick = {
-                            onTypeChange(it)
-                            showDropDownMenu = false
-                        },
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        IconButton(onClose) {
-            Icon(
-                Icons.Default.Close,
-                null,
-                modifier = Modifier.size(32.dp),
-            )
-        }
+        Text(text = text, textAlign = TextAlign.Center)
     }
 }
 

@@ -878,4 +878,8 @@
     <string name="anitenshi_player_sheets_hwdec">Hardware decoding</string>
     <string name="anitenshi_player_confirm_set_as_background">Use this image as the background?</string>
     <string name="anitenshi_player_confirm_set_as_thumbnail">Use this image as the thumbnail?</string>
+    <!-- AniTenshi: player side panels -->
+    <string name="anitenshi_player_subtitles_ass_strip">Strip styles</string>
+    <string name="anitenshi_player_subtitles_color_opacity">Opacity</string>
+    <string name="anitenshi_player_delay_measure_hint">Tap the one you notice first, then the other: the delay is worked out for you.</string>
 </resources>

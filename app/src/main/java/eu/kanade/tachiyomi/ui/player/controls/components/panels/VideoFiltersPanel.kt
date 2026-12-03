@@ -37,6 +37,7 @@ import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -92,7 +93,8 @@ fun VideoFiltersPanel(
                 }
             }
             if (!decoderPreferences.gpuNext().get()) {
-                PlayerSheetNote(text = stringResource(AYMR.strings.player_sheets_filters_warning))
+                // AniTenshi: says which setting makes the filters work and where it is
+                PlayerSheetNote(text = stringResource(TLMR.strings.anitenshi_player_filters_warning))
             }
         }
     }

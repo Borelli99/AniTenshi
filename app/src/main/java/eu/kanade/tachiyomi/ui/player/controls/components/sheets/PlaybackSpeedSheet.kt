@@ -49,6 +49,7 @@ import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -192,9 +193,10 @@ fun PlaybackSpeedSheet(
                 }
 
                 ReaderSettingsCard {
+                    // AniTenshi: same texts as the setting in Settings > Anime player > Audio
                     PlayerSheetSwitchRow(
-                        title = stringResource(AYMR.strings.pref_audio_pitch_correction_title),
-                        summary = stringResource(AYMR.strings.pref_audio_pitch_correction_summary),
+                        title = stringResource(TLMR.strings.anitenshi_player_pitch_correction),
+                        summary = stringResource(TLMR.strings.anitenshi_player_pitch_correction_summary),
                         checked = pitchCorrection,
                         onCheckedChange = {
                             audioPreferences.enablePitchCorrection().set(it)

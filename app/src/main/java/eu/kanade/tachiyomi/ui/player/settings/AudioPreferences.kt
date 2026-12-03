@@ -36,9 +36,15 @@ enum class DefaultAudioLanguage(val titleRes: StringResource) {
     PreferredLanguages(TLMR.strings.pref_player_audio_default_language_preferred),
 }
 
+/**
+ * AniTenshi: the names of the first two were swapped ("Auto" sent mpv auto-safe, "Auto-safe" sent auto). What each
+ * one does stays as it was, so a saved choice keeps playing the same: [AutoSafe], the default, sends every channel
+ * the device accepts and is now called "Automatic"; [Auto] lets the device choose (mpv auto-safe). "Automatic" is
+ * listed first. The choice is saved by name, so the order of the entries is free to change.
+ */
 enum class AudioChannels(val titleRes: StringResource, val property: String, val value: String) {
-    Auto(AYMR.strings.pref_player_audio_channels_auto, "audio-channels", "auto-safe"),
-    AutoSafe(AYMR.strings.pref_player_audio_channels_auto_safe, "audio-channels", "auto"),
+    AutoSafe(TLMR.strings.anitenshi_player_audio_channels_automatic, "audio-channels", "auto"),
+    Auto(TLMR.strings.anitenshi_player_audio_channels_device, "audio-channels", "auto-safe"),
     Mono(AYMR.strings.pref_player_audio_channels_mono, "audio-channels", "mono"),
     Stereo(AYMR.strings.pref_player_audio_channels_stereo, "audio-channels", "stereo"),
     ReverseStereo(AYMR.strings.pref_player_audio_channels_reverse_stereo, "af", "pan=[stereo|c0=c1|c1=c0]"),

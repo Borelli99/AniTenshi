@@ -214,8 +214,9 @@ data class PlayerSettingsMainScreen(val mainSettings: Boolean) : NavKey {
                         screen = PlayerSettingsGesturesScreen,
                         subtitle = { stringResource(TLMR.strings.anitenshi_settings_player_gestures_summary) },
                     ),
+                    // AniTenshi: "Video decoding" in place of "Decoder" (settings texts, round 3)
                     Item(
-                        titleRes = AYMR.strings.pref_player_decoder,
+                        titleRes = TLMR.strings.anitenshi_settings_player_decoder,
                         icon = Icons.Outlined.Memory,
                         screen = PlayerSettingsDecoderScreen,
                         subtitle = {
@@ -281,13 +282,15 @@ data class PlayerSettingsMainScreen(val mainSettings: Boolean) : NavKey {
                         titleRes = AYMR.strings.pref_player_torrents,
                         icon = CustomIcons.Magnet,
                         screen = PlayerSettingsTorrentScreen,
-                        subtitle = { stringResource(AYMR.strings.pref_player_torrents_summary) },
+                        // AniTenshi: what the page is for, not "TorrServer options" (settings texts, round 3)
+                        subtitle = { stringResource(TLMR.strings.anitenshi_settings_player_torrent_summary) },
                     ),
+                    // AniTenshi: "mpv configuration" in place of "Advanced": the page only holds mpv's files
                     Item(
-                        titleRes = AYMR.strings.pref_player_advanced,
+                        titleRes = TLMR.strings.anitenshi_settings_player_mpv,
                         icon = Icons.Outlined.Code,
                         screen = PlayerSettingsAdvancedScreen,
-                        subtitle = { stringResource(AYMR.strings.pref_player_advanced_summary) },
+                        subtitle = { stringResource(TLMR.strings.anitenshi_settings_player_mpv_summary) },
                     ),
                 ),
             ),

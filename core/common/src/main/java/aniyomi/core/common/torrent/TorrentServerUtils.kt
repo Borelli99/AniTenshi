@@ -12,14 +12,15 @@ import kotlin.text.split
 @Inject
 @SingleIn(AppScope::class)
 class TorrentServerUtils(
-    preferences: TorrentPreferences,
+    private val preferences: TorrentPreferences,
     private val api: TorrentServerApi,
 ) {
-    private val animeTrackers = preferences.torrServerTrackers().get()
-        .split("\n")
-        .joinToString(",\n")
-
+    // AniTenshi: the trackers are read each time they are sent; they were read once when the app started, so edited
+    // trackers only applied after closing and reopening the app
     fun setTrackersList() {
+        val animeTrackers = preferences.torrServerTrackers().get()
+            .split("\n")
+            .joinToString(",\n")
         TorrServer.addTrackers(animeTrackers)
     }
 

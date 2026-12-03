@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.ui.player.settings.DefaultAudioLanguage
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -19,6 +20,8 @@ import tachiyomi.presentation.core.util.collectAsState
 import java.util.Locale
 import java.util.MissingResourceException
 
+// AniTenshi: the page follows the "settings texts, round 3" preview: plainer texts, the volume boost as the highest
+// volume ("Up to 130%"), and the audio channels, used less often, in "Advanced" at the end.
 @Serializable
 data object PlayerSettingsAudioScreen : SearchableSettings {
 
@@ -34,25 +37,35 @@ data object PlayerSettingsAudioScreen : SearchableSettings {
         val defaultAudioLanguage = audioPreferences.defaultAudioLanguage()
         val prefLangs = audioPreferences.preferredAudioLanguages()
         val pitchCorrection = audioPreferences.enablePitchCorrection()
-        val audioChannels = audioPreferences.audioChannels()
         val boostCapPref = audioPreferences.volumeBoostCap()
         val boostCap by boostCapPref.collectAsState()
+        val languages by prefLangs.collectAsState()
 
         return listOf(
             Preference.PreferenceItem.ListPreference(
                 preference = defaultAudioLanguage,
                 entries = DefaultAudioLanguage.entries.associateWith {
-                    stringResource(it.titleRes)
+                    when (it) {
+                        DefaultAudioLanguage.Original -> stringResource(it.titleRes)
+                        // AniTenshi: the name of the setting below, in place of "Preferred languages list"
+                        DefaultAudioLanguage.PreferredLanguages -> stringResource(AYMR.strings.pref_player_audio_lang)
+                    }
                 }.toImmutableMap(),
-                title = stringResource(TLMR.strings.pref_player_audio_default_language),
+                title = stringResource(TLMR.strings.anitenshi_settings_audio_lang),
                 subtitleProvider = { value, entries ->
-                    "${entries[value]}\n${stringResource(TLMR.strings.pref_player_audio_default_language_summary)}"
+                    "${entries[value]}\n${stringResource(TLMR.strings.anitenshi_settings_audio_lang_summary)}"
                 },
             ),
             Preference.PreferenceItem.EditTextInfoPreference(
                 preference = prefLangs,
-                dialogSubtitle = stringResource(AYMR.strings.pref_player_audio_lang_info),
+                dialogSubtitle = stringResource(TLMR.strings.anitenshi_settings_audio_lang_info),
                 title = stringResource(AYMR.strings.pref_player_audio_lang),
+                // AniTenshi: with no language the player goes by the phone's language: say so
+                subtitle = if (languages.isBlank()) {
+                    stringResource(TLMR.strings.anitenshi_player_no_language_phone)
+                } else {
+                    "%s"
+                },
                 validate = { pref ->
                     val langs = pref.split(",").filter(String::isNotEmpty).map(String::trim)
                     langs.forEach {
@@ -90,27 +103,40 @@ data object PlayerSettingsAudioScreen : SearchableSettings {
                     ""
                 },
             ),
+            // AniTenshi: same texts as the switch in the player's Speed panel
             Preference.PreferenceItem.SwitchPreference(
                 preference = pitchCorrection,
-                title = stringResource(AYMR.strings.pref_player_audio_pitch_correction),
-                subtitle = stringResource(AYMR.strings.pref_player_audio_pitch_correction_summary),
-            ),
-            Preference.PreferenceItem.ListPreference(
-                preference = audioChannels,
-                entries = AudioChannels.entries.associateWith {
-                    stringResource(it.titleRes)
-                }.toImmutableMap(),
-                title = stringResource(AYMR.strings.pref_player_audio_channels),
+                title = stringResource(TLMR.strings.anitenshi_player_pitch_correction),
+                subtitle = stringResource(TLMR.strings.anitenshi_player_pitch_correction_summary),
             ),
             Preference.PreferenceItem.SliderPreference(
                 value = boostCap,
                 valueRange = 0..200,
-                title = stringResource(AYMR.strings.pref_player_audio_boost_cap),
-                subtitle = boostCap.toString(),
+                title = stringResource(TLMR.strings.anitenshi_settings_audio_boost),
+                // AniTenshi: the highest volume the player reaches (volume-max is 100 + the boost), not the boost
+                subtitle = stringResource(TLMR.strings.anitenshi_settings_audio_boost_value, boostCap + 100),
+                summary = stringResource(TLMR.strings.anitenshi_settings_audio_boost_summary),
                 onValueChanged = {
                     boostCapPref.set(it)
                     true
                 },
+            ),
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.pref_category_advanced),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.ListPreference(
+                        preference = audioPreferences.audioChannels(),
+                        // AniTenshi: the same names as in the player's More panel
+                        entries = AudioChannels.entries.associateWith {
+                            stringResource(it.titleRes)
+                        }.toImmutableMap(),
+                        title = stringResource(AYMR.strings.pref_player_audio_channels),
+                        subtitleProvider = { value, entries ->
+                            val summary = stringResource(TLMR.strings.anitenshi_settings_audio_channels_summary)
+                            "${entries[value]}\n$summary"
+                        },
+                    ),
+                ),
             ),
         )
     }

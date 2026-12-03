@@ -29,8 +29,8 @@ android {
         // AniTenshi (fork of Animetail): own package name, so it installs next to the official app.
         applicationId = "com.borelli99.anitenshi"
 
-        versionCode = 169
-        versionName = "1.0.25"
+        versionCode = 170
+        versionName = "1.0.26"
 
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
         buildConfigField("Long", "DISCORD_APP_ID", "1173423931865170070L")

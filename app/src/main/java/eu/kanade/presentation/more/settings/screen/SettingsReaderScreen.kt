@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import eu.kanade.presentation.more.settings.Preference
@@ -13,8 +14,11 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerConfig
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import tachiyomi.core.common.util.lang.launchNonCancellable
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -477,9 +481,20 @@ data object SettingsReaderScreen : SearchableSettings {
         val flashInterval by flashIntervalPref.collectAsState()
         val flashColorPref = readerPreferences.flashColor
 
+        // AniTenshi: the high quality reader and the reset of the per-series settings came from Settings > Advanced
+        // (round 4 of the settings texts), where they were the only reader settings
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val basePreferences = remember { context.appGraph.basePreferences }
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_advanced),
             preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = basePreferences.highQualityRenderer,
+                    title = stringResource(TLMR.strings.anitenshi_settings_reader_hq),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_reader_hq_summary),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = readerPreferences.doubleTapAnimSpeed,
                     entries = mapOf(
@@ -553,6 +568,23 @@ data object SettingsReaderScreen : SearchableSettings {
                     ),
                     title = stringResource(MR.strings.pref_flash_with),
                     enabled = flashPageState,
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TLMR.strings.anitenshi_settings_reader_reset_flags),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_reader_reset_flags_summary),
+                    onClick = {
+                        scope.launchNonCancellable {
+                            val success = context.appGraph.resetMangaViewerFlags.await()
+                            withUIContext {
+                                val message = if (success) {
+                                    MR.strings.pref_reset_viewer_flags_success
+                                } else {
+                                    MR.strings.pref_reset_viewer_flags_error
+                                }
+                                context.toast(message)
+                            }
+                        }
+                    },
                 ),
             ),
         )

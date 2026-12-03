@@ -56,9 +56,10 @@ import tachiyomi.domain.source.manga.interactor.GetMangaSourcesWithNonLibraryMan
 import tachiyomi.domain.source.manga.model.MangaSourceWithCount
 import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.LazyColumnWithAction
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -90,7 +91,7 @@ fun ClearDatabaseScreen() {
                                     viewModel.removeMangaBySourceId(keepReadManga)
                                     viewModel.clearSelection()
                                     viewModel.hideConfirmation()
-                                    context.toast(MR.strings.clear_database_completed)
+                                    context.toast(TLMR.strings.anitenshi_clear_db_done)
                                 }
                             },
                         ) {
@@ -106,14 +107,14 @@ fun ClearDatabaseScreen() {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(text = stringResource(MR.strings.clear_database_text))
+                            Text(text = stringResource(TLMR.strings.anitenshi_clear_db_text))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = stringResource(MR.strings.clear_db_exclude_read),
+                                    text = stringResource(TLMR.strings.anitenshi_clear_db_keep_manga),
                                     modifier = Modifier.weight(1f),
                                 )
                                 Switch(
@@ -123,7 +124,7 @@ fun ClearDatabaseScreen() {
                             }
                             if (!keepReadManga) {
                                 Text(
-                                    text = stringResource(MR.strings.clear_database_history_warning),
+                                    text = stringResource(TLMR.strings.anitenshi_clear_db_warning_manga),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error,
                                 )
@@ -136,7 +137,8 @@ fun ClearDatabaseScreen() {
             Scaffold(
                 topBar = { scrollBehavior ->
                     AppBar(
-                        title = stringResource(AYMR.strings.pref_clear_manga_database),
+                        // AniTenshi: plainer texts (round 4 of the settings texts) and a real plural for the count
+                        title = stringResource(TLMR.strings.anitenshi_clear_db_manga),
                         navigateUp = navigator::pop,
                         actions = {
                             if (s.items.isNotEmpty()) {
@@ -162,7 +164,7 @@ fun ClearDatabaseScreen() {
             ) { contentPadding ->
                 if (s.items.isEmpty()) {
                     EmptyScreen(
-                        message = stringResource(MR.strings.database_clean),
+                        message = stringResource(TLMR.strings.anitenshi_clear_db_nothing),
                         modifier = Modifier.padding(contentPadding),
                     )
                 } else {
@@ -212,7 +214,7 @@ private fun ClearDatabaseItem(
                 text = source.visualName,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
+            Text(text = pluralStringResource(TLMR.plurals.anitenshi_clear_db_count, count.toInt(), count))
         }
         Checkbox(
             checked = isSelected,

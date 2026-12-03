@@ -65,9 +65,10 @@ import tachiyomi.domain.source.anime.model.AnimeSourceWithIds
 import tachiyomi.domain.source.anime.model.StubAnimeSource
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.mi.data.AnimeDatabase
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -99,7 +100,7 @@ fun ClearAnimeDatabaseScreen() {
                                     viewModel.removeAnimeBySourceId(keepWatchedAnime)
                                     viewModel.clearSelection()
                                     viewModel.hideConfirmation()
-                                    context.toast(MR.strings.clear_database_completed)
+                                    context.toast(TLMR.strings.anitenshi_clear_db_done)
                                 }
                             },
                         ) {
@@ -115,14 +116,14 @@ fun ClearAnimeDatabaseScreen() {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(text = stringResource(MR.strings.clear_database_text))
+                            Text(text = stringResource(TLMR.strings.anitenshi_clear_db_text))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = stringResource(MR.strings.clear_db_exclude_read),
+                                    text = stringResource(TLMR.strings.anitenshi_clear_db_keep_anime),
                                     modifier = Modifier.weight(1f),
                                 )
                                 Switch(
@@ -132,7 +133,7 @@ fun ClearAnimeDatabaseScreen() {
                             }
                             if (!keepWatchedAnime) {
                                 Text(
-                                    text = stringResource(MR.strings.clear_database_history_warning),
+                                    text = stringResource(TLMR.strings.anitenshi_clear_db_warning_anime),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error,
                                 )
@@ -145,7 +146,9 @@ fun ClearAnimeDatabaseScreen() {
             Scaffold(
                 topBar = { scrollBehavior ->
                     AppBar(
-                        title = stringResource(AYMR.strings.pref_clear_anime_database),
+                        // AniTenshi: plainer texts that speak of episodes (the dialog spoke of chapters), a real plural for the count,
+                        // and the second button below is named for what it does: it inverts the selection
+                        title = stringResource(TLMR.strings.anitenshi_clear_db_anime),
                         navigateUp = navigator::pop,
                         actions = {
                             if (s.items.isNotEmpty()) {
@@ -157,7 +160,7 @@ fun ClearAnimeDatabaseScreen() {
                                             onClick = viewModel::selectAll,
                                         ),
                                         AppBar.Action(
-                                            title = stringResource(MR.strings.action_select_all),
+                                            title = stringResource(MR.strings.action_select_inverse),
                                             icon = Icons.Outlined.FlipToBack,
                                             onClick = viewModel::invertSelection,
                                         ),
@@ -171,7 +174,7 @@ fun ClearAnimeDatabaseScreen() {
             ) { contentPadding ->
                 if (s.items.isEmpty()) {
                     EmptyScreen(
-                        message = stringResource(MR.strings.database_clean),
+                        message = stringResource(TLMR.strings.anitenshi_clear_db_nothing),
                         modifier = Modifier.padding(contentPadding),
                     )
                 } else {
@@ -243,7 +246,7 @@ private fun ClearDatabaseItem(
                 text = source.visualName,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
+            Text(text = pluralStringResource(TLMR.plurals.anitenshi_clear_db_count, count.toInt(), count))
         }
         Checkbox(
             checked = isSelected,

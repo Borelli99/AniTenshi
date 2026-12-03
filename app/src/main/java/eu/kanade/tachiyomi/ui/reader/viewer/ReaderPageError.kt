@@ -128,7 +128,8 @@ fun readerErrorSuggestion(hint: ReaderErrorHint?, details: ReaderErrorDetails): 
             title = stringResource(TLMR.strings.anitenshi_reader_high_quality_only_title),
             body = stringResource(
                 TLMR.strings.anitenshi_reader_high_quality_only_body,
-                stringResource(MR.strings.pref_high_quality_renderer),
+                // AniTenshi: the setting now sits in Settings › Manga reader › Advanced, with this name
+                stringResource(TLMR.strings.anitenshi_settings_reader_hq),
             ),
         )
         null -> null

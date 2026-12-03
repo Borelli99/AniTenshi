@@ -8,7 +8,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
-import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 
 @Inject
 @SingleIn(AppScope::class)
@@ -39,9 +39,10 @@ class BasePreferences(
     )
 
     enum class ExtensionInstaller(val titleRes: StringResource, val requiresSystemPermission: Boolean) {
-        LEGACY(MR.strings.ext_installer_legacy, true),
-        PACKAGEINSTALLER(MR.strings.ext_installer_packageinstaller, true),
-        PRIVATE(MR.strings.ext_installer_private, false),
+        // AniTenshi: names that say what each one is (the last two had no Italian)
+        LEGACY(TLMR.strings.anitenshi_settings_advanced_installer_legacy, true),
+        PACKAGEINSTALLER(TLMR.strings.anitenshi_settings_advanced_installer_android, true),
+        PRIVATE(TLMR.strings.anitenshi_settings_advanced_installer_private, false),
     }
 
     val highQualityRenderer: Preference<Boolean> = preferenceStore.getBoolean("pref_high_quality_renderer_key", false)

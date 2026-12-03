@@ -111,4 +111,20 @@
     <item quantity="many">%d voci</item>
     <item quantity="other">%d voci</item>
   </plurals>
+  <!-- AniTenshi: Impostazioni > Avanzate (giro 4 dei testi delle impostazioni) -->
+  <plurals name="anitenshi_settings_advanced_seconds">
+    <item quantity="one">%d secondo</item>
+    <item quantity="many">%d secondi</item>
+    <item quantity="other">%d secondi</item>
+  </plurals>
+  <plurals name="anitenshi_settings_advanced_minutes">
+    <item quantity="one">%d minuto</item>
+    <item quantity="many">%d minuti</item>
+    <item quantity="other">%d minuti</item>
+  </plurals>
+  <plurals name="anitenshi_clear_db_count">
+    <item quantity="one">%d titolo fuori libreria</item>
+    <item quantity="many">%d titoli fuori libreria</item>
+    <item quantity="other">%d titoli fuori libreria</item>
+  </plurals>
 </resources>

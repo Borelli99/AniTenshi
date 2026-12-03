@@ -203,7 +203,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
                         .associateWith { stringResource(it.titleRes) },
                     title = stringResource(MR.strings.pref_tablet_ui_mode),
                     onValueChanged = {
-                        context.toast(MR.strings.requires_app_restart)
+                        context.toast(TLMR.strings.anitenshi_requires_restart)
                         true
                     },
                 ),
@@ -214,7 +214,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
                         .toMap(),
                     title = stringResource(AYMR.strings.pref_start_screen),
                     onValueChanged = {
-                        context.toast(MR.strings.requires_app_restart)
+                        context.toast(TLMR.strings.anitenshi_requires_restart)
                         true
                     },
                 ),

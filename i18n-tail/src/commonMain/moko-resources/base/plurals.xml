@@ -111,4 +111,17 @@
         <item quantity="one">%d setting</item>
         <item quantity="other">%d settings</item>
     </plurals>
+    <!-- AniTenshi: Settings > Advanced (round 4 of the settings texts) -->
+    <plurals name="anitenshi_settings_advanced_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="anitenshi_settings_advanced_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="anitenshi_clear_db_count">
+        <item quantity="one">%d title outside your library</item>
+        <item quantity="other">%d titles outside your library</item>
+    </plurals>
 </resources>

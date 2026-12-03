@@ -402,41 +402,44 @@ class ReaderPreferences(
         LOWEST(47),
     }
 
+    // AniTenshi: the names of the high quality reader's choices come from anitenshi_hq_reader_* keys, which have Italian too
     enum class TransitionAnimation(val titleRes: StringResource) {
-        BASIC(MR.strings.transition_animation_basic),
-        FLIP(MR.strings.transition_animation_flip),
-        FLIP_LEFT(MR.strings.transition_animation_flip_left),
+        BASIC(TLMR.strings.anitenshi_hq_reader_anim_basic),
+        FLIP(TLMR.strings.anitenshi_hq_reader_anim_flip),
+        FLIP_LEFT(TLMR.strings.anitenshi_hq_reader_anim_flip_left),
         FLIP_RIGHT(
-            MR.strings.transition_animation_flip_right,
+            TLMR.strings.anitenshi_hq_reader_anim_flip_right,
         ),
-        STACK_LEFT(MR.strings.transition_animation_stack_left),
-        STACK_RIGHT(MR.strings.transition_animation_stack_right),
+        STACK_LEFT(TLMR.strings.anitenshi_hq_reader_anim_stack_left),
+        STACK_RIGHT(TLMR.strings.anitenshi_hq_reader_anim_stack_right),
         STACK_UP(
-            MR.strings.transition_animation_stack_up,
+            TLMR.strings.anitenshi_hq_reader_anim_stack_up,
         ),
-        STACK_DOWN(MR.strings.transition_animation_stack_down),
-        SPHERE(MR.strings.transition_animation_sphere),
+        STACK_DOWN(TLMR.strings.anitenshi_hq_reader_anim_stack_down),
+        SPHERE(TLMR.strings.anitenshi_hq_reader_anim_sphere),
         CUBE_INSIDE(
-            MR.strings.transition_animation_cube_inside,
+            TLMR.strings.anitenshi_hq_reader_anim_cube_inside,
         ),
-        CUBE_OUTSIDE(MR.strings.transition_animation_cube_outside),
-        FADE(MR.strings.transition_animation_fade),
+        CUBE_OUTSIDE(TLMR.strings.anitenshi_hq_reader_anim_cube_outside),
+        FADE(TLMR.strings.anitenshi_hq_reader_anim_fade),
         FADE_WHITE(
-            MR.strings.transition_animation_fade_white,
+            TLMR.strings.anitenshi_hq_reader_anim_fade_white,
         ),
-        NONE(MR.strings.transition_animation_none),
+        NONE(TLMR.strings.anitenshi_hq_reader_anim_none),
     }
 
+    // AniTenshi: anitenshi_hq_reader_* names, as for TransitionAnimation
     enum class CutoutMode(val titleRes: StringResource) {
-        IGNORE(MR.strings.cutout_mode_ignore),
-        AVOID(MR.strings.cutout_mode_avoid),
-        SHIFT(MR.strings.cutout_mode_shift),
+        IGNORE(TLMR.strings.anitenshi_hq_reader_cutout_ignore),
+        AVOID(TLMR.strings.anitenshi_hq_reader_cutout_avoid),
+        SHIFT(TLMR.strings.anitenshi_hq_reader_cutout_shift),
     }
 
+    // AniTenshi: anitenshi_hq_reader_* names, as for TransitionAnimation
     enum class DualPageView(val titleRes: StringResource) {
-        NEVER(MR.strings.dual_page_view_never),
-        ALWAYS(MR.strings.dual_page_view_always),
-        WIDE(MR.strings.dual_page_view_wide),
+        NEVER(TLMR.strings.anitenshi_hq_reader_dual_page_never),
+        ALWAYS(TLMR.strings.anitenshi_hq_reader_dual_page_always),
+        WIDE(TLMR.strings.anitenshi_hq_reader_dual_page_wide),
     }
 
     companion object {
@@ -447,13 +450,14 @@ class ReaderPreferences(
         const val PRELOAD_SIZE_MAX = 20
         const val MILLI_CONVERSION = 100
 
+        // AniTenshi: "Right and left" and "Disabled" with the clearer texts shared by Settings and the reader panel
         val TapZones = listOf(
             MR.strings.label_default,
             MR.strings.l_nav,
             MR.strings.kindlish_nav,
             MR.strings.edge_nav,
-            MR.strings.right_and_left_nav,
-            MR.strings.disabled_nav,
+            TLMR.strings.anitenshi_reader_tap_zones_right_left,
+            TLMR.strings.anitenshi_reader_tap_zones_disabled,
         )
 
         val ImageScaleType = listOf(
@@ -499,17 +503,19 @@ class ReaderPreferences(
         }
 
         // SY -->
+        // AniTenshi: the clearer "Automatic (double when sideways)"
         val PageLayouts = listOf(
             TLMR.strings.single_page,
             TLMR.strings.double_pages,
-            TLMR.strings.automatic_orientation,
+            TLMR.strings.anitenshi_reader_page_layout_automatic,
         )
 
+        // AniTenshi: "On double pages", "On wide pages", "On both"
         val CenterMarginTypes = listOf(
             TLMR.strings.center_margin_none,
-            TLMR.strings.center_margin_double_page,
-            TLMR.strings.center_margin_wide_page,
-            TLMR.strings.center_margin_double_and_wide_page,
+            TLMR.strings.anitenshi_reader_center_margin_double,
+            TLMR.strings.anitenshi_reader_center_margin_wide,
+            TLMR.strings.anitenshi_reader_center_margin_both,
         )
         // SY <--
     }

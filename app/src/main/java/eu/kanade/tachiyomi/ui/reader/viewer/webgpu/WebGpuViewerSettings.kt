@@ -67,6 +67,7 @@ import sh.calvin.reorderable.ReorderableColumn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.BaseSliderItem
 import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
@@ -77,7 +78,8 @@ import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 // AniTenshi: the same settings as before, in the cards, pills and switches of the reader's panel. The series'
-// rotation now sits with its reading mode, in the first card.
+// rotation now sits with its reading mode, in the first card. The texts of this reader come from anitenshi_hq_reader_*
+// keys, which have Italian too; the ones it shares with the other readers from anitenshi_reader_*.
 @Composable
 internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
     ReaderSettingsGroupTitle(stringResource(MR.strings.pref_category_for_this_series))
@@ -101,7 +103,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
 
     ReaderSettingsCard {
         if (isPaged) {
-            ReaderChoiceGroup(stringResource(MR.strings.pref_dual_page_view)) {
+            ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_hq_reader_dual_page_view)) {
                 ReaderPreferences.DualPageView.entries.forEach {
                     ReaderChoicePill(
                         text = stringResource(it.titleRes),
@@ -114,7 +116,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
             val numberFormat = remember { NumberFormat.getPercentInstance() }
             val continuousMinWidth by viewModel.preferences.continuousMinWidth.collectAsState()
             ReaderSliderRow(
-                label = stringResource(MR.strings.pref_continuous_minwidth),
+                label = stringResource(TLMR.strings.anitenshi_hq_reader_min_width),
                 value = continuousMinWidth,
                 valueRange = 1..100,
                 valueText = numberFormat.format(continuousMinWidth / 100f),
@@ -124,7 +126,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
             if (resolved == ReadingMode.CONTINUOUS_VERTICAL) {
                 val continuousGap by viewModel.preferences.continuousGap.collectAsState()
                 ReaderSliderRow(
-                    label = stringResource(MR.strings.pref_continuous_gap),
+                    label = stringResource(TLMR.strings.anitenshi_hq_reader_gap),
                     value = continuousGap,
                     valueRange = 1..100,
                     valueText = numberFormat.format(continuousGap / 100f),
@@ -133,7 +135,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
             }
 
             ReaderSwitchRow(
-                stringResource(MR.strings.pref_webtoon_disable_zoom_out),
+                stringResource(TLMR.strings.anitenshi_reader_no_zoom_out),
                 viewModel.preferences.webtoonDisableZoomOut,
             )
         }
@@ -154,7 +156,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
         ReaderSettingsCard {
             if (isSingle) {
                 val imageScaleType by viewModel.preferences.imageScaleType.collectAsState()
-                ReaderChoiceGroup(stringResource(MR.strings.pref_image_scale_type)) {
+                ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_reader_page_size)) {
                     ReaderPreferences.ImageScaleTypeWebGpuViewer.forEach {
                         ReaderChoicePill(
                             text = stringResource(it),
@@ -168,7 +170,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
                 ReaderSettingsDivider()
 
                 val zoomStart by viewModel.preferences.zoomStart.collectAsState()
-                ReaderChoiceGroup(stringResource(MR.strings.pref_zoom_start)) {
+                ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_reader_zoom_start)) {
                     ReaderPreferences.ZoomStart.forEachIndexed { index, it ->
                         ReaderChoicePill(
                             text = stringResource(it),
@@ -181,7 +183,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
             }
 
             ReaderSwitchRow(
-                label = stringResource(MR.strings.pref_crop_borders),
+                label = stringResource(TLMR.strings.anitenshi_reader_trim_borders),
                 pref = if (isPaged) viewModel.preferences.cropBorders else viewModel.preferences.cropBordersWebtoon,
             )
 
@@ -202,14 +204,14 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
 
     ReaderSettingsCard {
         ReaderSwitchRow(
-            stringResource(MR.strings.pref_disable_double_tap_gestures),
+            stringResource(TLMR.strings.anitenshi_hq_reader_disable_double_tap),
             viewModel.preferences.disableDoubleTapGestures,
         )
 
         if (isSingle) {
             val cutoutMode by viewModel.preferences.cutoutMode.collectAsState()
             ReaderSettingsDivider()
-            ReaderChoiceGroup(stringResource(MR.strings.pref_cutout_mode)) {
+            ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_hq_reader_cutout_mode)) {
                 ReaderPreferences.CutoutMode.entries.forEach {
                     ReaderChoicePill(
                         text = stringResource(it.titleRes),
@@ -221,7 +223,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
 
             val transitionAnimation by viewModel.preferences.transitionAnimation.collectAsState()
             ReaderSettingsDivider()
-            ReaderChoiceGroup(stringResource(MR.strings.pref_transition_animation)) {
+            ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_hq_reader_transition)) {
                 ReaderPreferences.TransitionAnimation.entries.forEach {
                     ReaderChoicePill(
                         text = stringResource(it.titleRes),
@@ -235,7 +237,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
         if (isDual) {
             val cutoutMode by viewModel.preferences.cutoutModeDual.collectAsState()
             ReaderSettingsDivider()
-            ReaderChoiceGroup(stringResource(MR.strings.pref_cutout_mode_dual)) {
+            ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_hq_reader_cutout_mode_dual)) {
                 ReaderPreferences.CutoutMode.entries.forEach {
                     ReaderChoicePill(
                         text = stringResource(it.titleRes),
@@ -247,7 +249,7 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
 
             val transitionAnimation by viewModel.preferences.transitionAnimationDual.collectAsState()
             ReaderSettingsDivider()
-            ReaderChoiceGroup(stringResource(MR.strings.pref_transition_animation_dual)) {
+            ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_hq_reader_transition_dual)) {
                 (
                     ReaderPreferences.TransitionAnimation.entries - ReaderPreferences.TransitionAnimation.FLIP_LEFT -
                         ReaderPreferences.TransitionAnimation.FLIP_RIGHT
@@ -279,8 +281,8 @@ internal fun ColumnScope.WebGpuViewerSettings(viewModel: ReaderSettingsViewModel
         ReaderSwitchRow(stringResource(MR.strings.pref_fast_rendering_only), viewModel.preferences.fastRenderingOnly)
         val fastRenderingOnly by viewModel.preferences.fastRenderingOnly.collectAsState()
         if (!fastRenderingOnly) {
-            ShaderList(MR.strings.pref_image_filters, viewModel.preferences.imageFilters)
-            ShaderList(MR.strings.pref_tile_filters, viewModel.preferences.tileFilters)
+            ShaderList(TLMR.strings.anitenshi_hq_reader_image_filters, viewModel.preferences.imageFilters)
+            ShaderList(TLMR.strings.anitenshi_hq_reader_tile_filters, viewModel.preferences.tileFilters)
             SamplerItem(MR.strings.pref_upscaler, Sampler.CATMULL_ROM_FILE, viewModel.preferences.upscaler)
             SamplerItem(MR.strings.pref_downscaler, Sampler.BOX_FILE, viewModel.preferences.downscaler)
 
@@ -318,7 +320,7 @@ private fun rememberShaderPicker(pref: Preference<List<WebGpuShader>>, sampler: 
                     Text(stringResource(MR.strings.action_ok))
                 }
             },
-            title = { Text(stringResource(MR.strings.image_filter_invalid)) },
+            title = { Text(stringResource(TLMR.strings.anitenshi_hq_reader_add_shader_error)) },
             text = {
                 SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
                     Text(
@@ -450,7 +452,7 @@ private fun ShaderList(labelRes: StringResource, pref: Preference<List<WebGpuSha
     ) {
         Icon(imageVector = MaterialSymbols.Rounded.Add, contentDescription = null)
         Text(
-            text = stringResource(MR.strings.action_add_shader),
+            text = stringResource(TLMR.strings.anitenshi_hq_reader_add_shader),
             modifier = Modifier.padding(start = MaterialTheme.padding.small),
         )
     }

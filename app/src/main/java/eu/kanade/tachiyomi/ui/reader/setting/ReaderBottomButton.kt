@@ -10,8 +10,9 @@ enum class ReaderBottomButton(val value: String, val stringRes: StringResource) 
     Share("sh", MR.strings.action_share),
     ReadingMode("rm", MR.strings.viewer),
     Rotation("rot", MR.strings.rotation_type),
-    Crop("cro", MR.strings.pref_crop_borders),
-    PageLayout("pl", TLMR.strings.page_layout),
+    // AniTenshi: the clearer names also used in Settings and in the reader panel
+    Crop("cro", TLMR.strings.anitenshi_reader_trim_borders),
+    PageLayout("pl", TLMR.strings.anitenshi_reader_page_layout),
     ;
 
     fun isIn(buttons: Collection<String>) = value in buttons

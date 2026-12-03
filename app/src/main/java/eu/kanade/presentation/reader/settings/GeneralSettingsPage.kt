@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -26,13 +27,14 @@ private val flashColors: List<Triple<StringResource, ReaderPreferences.FlashColo
     Triple(MR.strings.pref_flash_style_black, ReaderPreferences.FlashColor.BLACK, solidSwatch(Color.Black)),
     Triple(MR.strings.pref_flash_style_white, ReaderPreferences.FlashColor.WHITE, solidSwatch(Color.White)),
     Triple(
-        MR.strings.pref_flash_style_white_black,
+        TLMR.strings.anitenshi_reader_flash_white_black,
         ReaderPreferences.FlashColor.WHITE_BLACK,
         halfSwatch(Color.White, Color.Black),
     ),
 )
 
-// AniTenshi: the "General" page in the AniTenshi look; same settings as before, grouped in cards.
+// AniTenshi: the "General" page in the AniTenshi look; same settings as before, grouped in cards. Texts shared
+// with Settings > Manga reader come from anitenshi_reader_* keys, so both say the same.
 @Composable
 internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
     val readerTheme by viewModel.preferences.readerTheme.collectAsState()
@@ -51,10 +53,10 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
             }
         }
         ReaderSettingsDivider()
-        ReaderSwitchRow(stringResource(MR.strings.pref_fullscreen), viewModel.preferences.fullscreen)
+        ReaderSwitchRow(stringResource(TLMR.strings.anitenshi_reader_fullscreen), viewModel.preferences.fullscreen)
         if (viewModel.hasDisplayCutout && fullscreen) {
             ReaderSwitchRow(
-                label = stringResource(MR.strings.pref_cutout_short),
+                label = stringResource(TLMR.strings.anitenshi_reader_camera_area),
                 pref = viewModel.preferences.drawUnderCutout,
                 indented = true,
             )
@@ -64,16 +66,16 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
     }
 
     ReaderSettingsCard {
-        ReaderSwitchRow(stringResource(MR.strings.pref_read_with_long_tap), viewModel.preferences.readWithLongTap)
+        ReaderSwitchRow(stringResource(TLMR.strings.anitenshi_reader_long_tap), viewModel.preferences.readWithLongTap)
         ReaderSwitchRow(
-            stringResource(MR.strings.pref_always_show_chapter_transition),
+            stringResource(TLMR.strings.anitenshi_reader_chapter_transition),
             viewModel.preferences.alwaysShowChapterTransition,
         )
     }
 
     ReaderSettingsCard {
         val verticalNavigatorModes by viewModel.preferences.verticalNavigator.collectAsState()
-        ReaderChoiceGroup(stringResource(MR.strings.pref_vertical_navigator)) {
+        ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_reader_side_bar)) {
             ReadingMode.entries.filter { it != ReadingMode.DEFAULT }.forEach { mode ->
                 ReaderChoicePill(
                     text = stringResource(mode.stringRes),
@@ -97,11 +99,11 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
 
             ReaderSettingsDivider()
             ReaderSwitchRow(
-                stringResource(MR.strings.pref_webtoon_vertical_navigator_on_left),
+                stringResource(TLMR.strings.anitenshi_reader_side_bar_left),
                 viewModel.preferences.verticalNavigatorOnLeft,
             )
             ReaderSliderRow(
-                label = stringResource(MR.strings.pref_vertical_navigator_height),
+                label = stringResource(TLMR.strings.anitenshi_reader_side_bar_height),
                 value = verticalNavigatorHeight,
                 valueRange = 65..100,
                 steps = 6,

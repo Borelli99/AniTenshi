@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,11 +74,12 @@ fun BottomReaderBar(
             }
         }
 
+        // AniTenshi: this button opened the rotation, with its icon; it now shares, as its name says
         if (ReaderBottomButton.Share.isIn(enabledButtons) && onClickShare != null) {
-            IconButton(onClick = onClickOrientation) {
+            IconButton(onClick = onClickShare) {
                 Icon(
-                    imageVector = orientation.icon,
-                    contentDescription = stringResource(MR.strings.rotation_type),
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = stringResource(MR.strings.action_share),
                 )
             }
         }
@@ -97,7 +99,7 @@ fun BottomReaderBar(
                     painter = painterResource(
                         if (cropEnabled) R.drawable.ic_crop_24dp else R.drawable.ic_crop_off_24dp,
                     ),
-                    contentDescription = stringResource(MR.strings.pref_crop_borders),
+                    contentDescription = stringResource(TLMR.strings.anitenshi_reader_trim_borders),
                 )
             }
         }
@@ -119,7 +121,7 @@ fun BottomReaderBar(
             IconButton(onClick = onClickPageLayout) {
                 Icon(
                     painter = painterResource(R.drawable.ic_book_open_variant_24dp),
-                    contentDescription = stringResource(TLMR.strings.page_layout),
+                    contentDescription = stringResource(TLMR.strings.anitenshi_reader_page_layout),
                 )
             }
         }

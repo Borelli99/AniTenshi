@@ -19,6 +19,7 @@ import tachiyomi.presentation.core.util.collectAsState
 import java.text.NumberFormat
 
 // AniTenshi: the "Reading" page of the panel in the AniTenshi look; same settings as before, grouped in cards.
+// Texts shared with Settings > Manga reader come from anitenshi_reader_* keys, so both say the same.
 @Composable
 internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
     val isWebGpu by viewModel.isWebGpu.collectAsState()
@@ -91,7 +92,7 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
 
     ReaderSettingsCard {
         val imageScaleType by viewModel.preferences.imageScaleType.collectAsState()
-        ReaderChoiceGroup(stringResource(MR.strings.pref_image_scale_type)) {
+        ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_reader_page_size)) {
             ReaderPreferences.ImageScaleType.forEachIndexed { index, it ->
                 ReaderChoicePill(
                     text = stringResource(it),
@@ -101,7 +102,7 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
             }
         }
         ReaderSettingsDivider()
-        ReaderSwitchRow(stringResource(MR.strings.pref_crop_borders), viewModel.preferences.cropBorders)
+        ReaderSwitchRow(stringResource(TLMR.strings.anitenshi_reader_trim_borders), viewModel.preferences.cropBorders)
         ReaderSwitchRow(stringResource(MR.strings.pref_landscape_zoom), viewModel.preferences.landscapeZoom)
         ReaderSwitchRow(stringResource(MR.strings.pref_navigate_pan), viewModel.preferences.navigateToPan)
     }
@@ -111,7 +112,7 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
         ReaderSwitchRow(stringResource(MR.strings.pref_dual_page_split), viewModel.preferences.dualPageSplitPaged)
         if (dualPageSplitPaged) {
             ReaderSwitchRow(
-                label = stringResource(MR.strings.pref_dual_page_invert),
+                label = stringResource(TLMR.strings.anitenshi_reader_split_invert),
                 pref = viewModel.preferences.dualPageInvertPaged,
                 indented = true,
             )
@@ -121,7 +122,7 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
     // AniTenshi: the settings used less often, in a card that opens with a tap (choice 2B of the preview)
     ReaderMoreOptionsCard(count = PAGER_MORE_OPTIONS) {
         val zoomStart by viewModel.preferences.zoomStart.collectAsState()
-        ReaderChoiceGroup(stringResource(MR.strings.pref_zoom_start)) {
+        ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_reader_zoom_start)) {
             ReaderPreferences.ZoomStart.forEachIndexed { index, it ->
                 ReaderChoicePill(
                     text = stringResource(it),
@@ -134,7 +135,7 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
 
         // SY -->
         val pageLayout by viewModel.preferences.pageLayout.collectAsState()
-        ReaderChoiceGroup(stringResource(TLMR.strings.page_layout)) {
+        ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_reader_page_layout)) {
             ReaderPreferences.PageLayouts.forEachIndexed { index, text ->
                 ReaderChoicePill(
                     text = stringResource(text),
@@ -143,11 +144,11 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
                 )
             }
         }
-        ReaderSwitchRow(stringResource(TLMR.strings.invert_double_pages), viewModel.preferences.invertDoublePages)
+        ReaderSwitchRow(stringResource(TLMR.strings.anitenshi_reader_swap_double_pages), viewModel.preferences.invertDoublePages)
         ReaderSettingsDivider()
 
         val centerMarginType by viewModel.preferences.centerMarginType.collectAsState()
-        ReaderChoiceGroup(stringResource(TLMR.strings.pref_center_margin)) {
+        ReaderChoiceGroup(stringResource(TLMR.strings.anitenshi_reader_center_margin)) {
             ReaderPreferences.CenterMarginTypes.forEachIndexed { index, text ->
                 ReaderChoicePill(
                     text = stringResource(text),
@@ -163,7 +164,7 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
         ReaderSwitchRow(stringResource(MR.strings.pref_page_rotate), viewModel.preferences.dualPageRotateToFit)
         if (dualPageRotateToFit) {
             ReaderSwitchRow(
-                label = stringResource(MR.strings.pref_page_rotate_invert),
+                label = stringResource(TLMR.strings.anitenshi_reader_rotate_invert),
                 pref = viewModel.preferences.dualPageRotateToFitInvert,
                 indented = true,
             )
@@ -199,19 +200,19 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
     ReaderSettingsCard {
         val webtoonSidePadding by viewModel.preferences.webtoonSidePadding.collectAsState()
         ReaderSliderRow(
-            label = stringResource(MR.strings.pref_webtoon_side_padding),
+            label = stringResource(TLMR.strings.anitenshi_reader_side_margins),
             value = webtoonSidePadding,
             valueRange = ReaderPreferences.let { it.WEBTOON_PADDING_MIN..it.WEBTOON_PADDING_MAX },
             valueText = numberFormat.format(webtoonSidePadding / 100f),
             onChange = { viewModel.preferences.webtoonSidePadding.set(it) },
         )
-        ReaderSwitchRow(stringResource(MR.strings.pref_crop_borders), viewModel.preferences.cropBordersWebtoon)
+        ReaderSwitchRow(stringResource(TLMR.strings.anitenshi_reader_trim_borders), viewModel.preferences.cropBordersWebtoon)
         ReaderSwitchRow(
             stringResource(MR.strings.pref_double_tap_zoom),
             viewModel.preferences.webtoonDoubleTapZoomEnabled,
         )
         ReaderSwitchRow(
-            stringResource(MR.strings.pref_webtoon_disable_zoom_out),
+            stringResource(TLMR.strings.anitenshi_reader_no_zoom_out),
             viewModel.preferences.webtoonDisableZoomOut,
         )
     }
@@ -221,7 +222,7 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
         ReaderSwitchRow(stringResource(MR.strings.pref_dual_page_split), viewModel.preferences.dualPageSplitWebtoon)
         if (dualPageSplitWebtoon) {
             ReaderSwitchRow(
-                label = stringResource(MR.strings.pref_dual_page_invert),
+                label = stringResource(TLMR.strings.anitenshi_reader_split_invert),
                 pref = viewModel.preferences.dualPageInvertWebtoon,
                 indented = true,
             )
@@ -231,7 +232,7 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
         ReaderSwitchRow(stringResource(MR.strings.pref_page_rotate), viewModel.preferences.dualPageRotateToFitWebtoon)
         if (dualPageRotateToFitWebtoon) {
             ReaderSwitchRow(
-                label = stringResource(MR.strings.pref_page_rotate_invert),
+                label = stringResource(TLMR.strings.anitenshi_reader_rotate_invert),
                 pref = viewModel.preferences.dualPageRotateToFitInvertWebtoon,
                 indented = true,
             )

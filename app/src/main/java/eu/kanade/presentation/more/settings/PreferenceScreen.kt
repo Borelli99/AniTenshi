@@ -76,8 +76,8 @@ fun List<Preference>.toPreferenceSections(generalTitle: String): List<Preference
     }
     flushLoose()
 
-    // A setting that is not enabled is hidden, see StatusWrapper
-    val shown = sections.filter { section -> section.items.any { it.enabled } }
+    // A setting that is not enabled is hidden, see StatusWrapper (AniTenshi: or grayed out with its reason, see isShown)
+    val shown = sections.filter { section -> section.items.any { it.isShown } }
     val first = shown.firstOrNull() ?: return shown
     return if (first.title == null && shown.any { it.title != null }) {
         listOf(PreferenceSection(title = generalTitle, items = first.items)) + shown.drop(1)
@@ -105,7 +105,7 @@ fun PreferenceScreen(
     if (highlightKey != null) {
         LaunchedEffect(Unit) {
             val i = sections.indexOfFirst { section ->
-                section.items.any { it.enabled && it.title == highlightKey }
+                section.items.any { it.isShown && it.title == highlightKey }
             }
             if (i >= 0) {
                 delay(0.5.seconds)
@@ -163,12 +163,12 @@ private fun PreferenceSectionCard(
             color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column {
-                val firstShown = section.items.indexOfFirst { it.enabled }
+                val firstShown = section.items.indexOfFirst { it.isShown }
                 section.items.forEachIndexed { index, item ->
                     key(index) {
                         // The line above a setting comes and goes with it
                         AnimatedVisibility(
-                            visible = item.enabled && index != firstShown,
+                            visible = item.isShown && index != firstShown,
                             enter = expandVertically() + fadeIn(),
                             exit = shrinkVertically() + fadeOut(),
                         ) {

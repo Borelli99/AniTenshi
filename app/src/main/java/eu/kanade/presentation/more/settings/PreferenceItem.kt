@@ -5,8 +5,17 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -15,7 +24,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -57,10 +68,11 @@ fun StatusWrapper(
     highlightKey: String?,
     content: @Composable () -> Unit,
 ) {
-    val enabled = item.enabled
+    // AniTenshi: isShown, so that a switch that can't be used now but says why stays in sight
+    val visible = item.isShown
     val highlighted = item.title == highlightKey
     AnimatedVisibility(
-        visible = enabled,
+        visible = visible,
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
         content = {
@@ -85,19 +97,27 @@ internal fun PreferenceItem(
         when (item) {
             is Preference.PreferenceItem.SwitchPreference -> {
                 val value by item.preference.collectAsState()
-                SwitchPreferenceWidget(
-                    title = item.title,
-                    subtitle = item.subtitle,
-                    icon = item.icon,
-                    checked = value,
-                    onCheckedChanged = { newValue ->
-                        scope.launch {
-                            if (item.onValueChanged(newValue)) {
-                                item.preference.set(newValue)
+                // AniTenshi: shown while not enabled only when it says why (see isShown): grayed out, reason below
+                val reason = item.disabledReason.takeUnless { item.enabled }
+                Column {
+                    SwitchPreferenceWidget(
+                        title = item.title,
+                        subtitle = item.subtitle,
+                        icon = item.icon,
+                        checked = value,
+                        enabled = item.enabled,
+                        onCheckedChanged = { newValue ->
+                            scope.launch {
+                                if (item.onValueChanged(newValue)) {
+                                    item.preference.set(newValue)
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                    if (reason != null) {
+                        DisabledReason(reason)
+                    }
+                }
             }
 
             is Preference.PreferenceItem.SliderPreference -> {
@@ -303,5 +323,42 @@ internal fun PreferenceItem(
                 item.content()
             }
         }
+    }
+}
+
+/**
+ * AniTenshi: the line under a setting that can't be used now, saying why (for example "Only with tap zones on").
+ * It sits just under the grayed-out setting and keeps its own color, so it can be read.
+ */
+@Composable
+private fun DisabledReason(text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                // Up into the bottom padding of the setting above, so the line belongs to it
+                val placeable = measurable.measure(constraints)
+                val pull = (PrefsVerticalPadding - 4.dp).roundToPx()
+                layout(placeable.width, (placeable.height - pull).coerceAtLeast(0)) {
+                    placeable.place(0, -pull)
+                }
+            }
+            .padding(start = PrefsHorizontalPadding, end = PrefsHorizontalPadding, bottom = PrefsVerticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = null,
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

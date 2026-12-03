@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.player.components.HosterPriorityList
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -32,11 +32,12 @@ fun HosterPriorityDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(AYMR.strings.pref_hosters_priority)) },
+        // AniTenshi: "server" instead of "hoster", as in the player (settings texts, round 2)
+        title = { Text(text = stringResource(TLMR.strings.anitenshi_player_server_priority)) },
         text = {
             Column {
                 Text(
-                    text = stringResource(AYMR.strings.player_hoster_priority_info),
+                    text = stringResource(TLMR.strings.anitenshi_player_server_priority_info),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = MaterialTheme.padding.small),

@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.presentation.reader.settings.ReaderSettingsCard
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
@@ -62,14 +62,15 @@ fun HosterPrioritySheet(
         modifier = modifier,
     ) {
         Column {
-            PlayerSheetHeader(title = stringResource(AYMR.strings.pref_hosters_priority)) {
+            // AniTenshi: "server" instead of "hoster", as in the settings (settings texts, round 2)
+            PlayerSheetHeader(title = stringResource(TLMR.strings.anitenshi_player_server_priority)) {
                 Button(onClick = { onSave(order, disabled) }) {
                     Text(text = stringResource(MR.strings.action_save))
                 }
             }
             PlayerSheetBody {
                 Text(
-                    text = stringResource(AYMR.strings.player_hoster_priority_info),
+                    text = stringResource(TLMR.strings.anitenshi_player_server_priority_info),
                     modifier = Modifier.padding(horizontal = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

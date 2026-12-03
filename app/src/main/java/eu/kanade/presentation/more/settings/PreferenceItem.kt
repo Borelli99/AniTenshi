@@ -129,6 +129,8 @@ internal fun PreferenceItem(
                     steps = item.steps,
                     labelStyle = LocalPreferenceTitleStyle.current
                         ?: MaterialTheme.typography.titleLarge.copy(fontSize = TitleFontSize),
+                    // AniTenshi: what the slider changes, under its title
+                    summary = item.summary,
                     onChange = {
                         scope.launch {
                             item.onValueChanged(it)
@@ -192,14 +194,23 @@ internal fun PreferenceItem(
             }
 
             is Preference.PreferenceItem.TextPreference -> {
-                TextPreferenceWidget(
-                    title = item.title,
-                    subtitle = item.subtitle,
-                    subtitleColor = item.subtitleColor,
-                    icon = item.icon,
-                    widget = item.widget,
-                    onPreferenceClick = item.onClick,
-                )
+                // AniTenshi: shown while not enabled only when it says why (see isShown): grayed out, reason below
+                val reason = item.disabledReason.takeUnless { item.enabled }
+                Column {
+                    TextPreferenceWidget(
+                        title = item.title,
+                        subtitle = item.subtitle,
+                        subtitleColor = item.subtitleColor,
+                        icon = item.icon,
+                        widget = item.widget,
+                        enabled = item.enabled,
+                        onPreferenceClick = item.onClick,
+                        value = item.value,
+                    )
+                    if (reason != null) {
+                        DisabledReason(reason)
+                    }
+                }
             }
 
             is Preference.PreferenceItem.EditTextPreference -> {

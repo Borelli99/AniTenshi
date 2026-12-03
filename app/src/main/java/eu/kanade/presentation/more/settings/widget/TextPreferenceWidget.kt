@@ -36,22 +36,34 @@ fun TextPreferenceWidget(
     widget: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
     onPreferenceClick: (() -> Unit)? = null,
+    // AniTenshi: what the setting is set to now, in the accent color, above a subtitle that describes it
+    value: String? = null,
 ) {
     BasePreferenceWidget(
         modifier = modifier,
         title = title,
-        subcomponent = if (!subtitle.isNullOrBlank()) {
+        subcomponent = if (!subtitle.isNullOrBlank() || !value.isNullOrBlank()) {
             {
-                if (subtitleColor != null) {
+                if (!value.isNullOrBlank()) {
                     Text(
+                        text = value,
+                        modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 10,
+                    )
+                }
+                when {
+                    subtitle.isNullOrBlank() -> Unit
+                    subtitleColor != null -> Text(
                         text = subtitle,
                         modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
                         style = MaterialTheme.typography.bodySmall,
                         color = subtitleColor,
                         maxLines = 10,
                     )
-                } else if (subtitleIsValue) {
-                    Text(
+                    subtitleIsValue -> Text(
                         text = subtitle,
                         modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
                         style = MaterialTheme.typography.bodyMedium,
@@ -59,8 +71,7 @@ fun TextPreferenceWidget(
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 10,
                     )
-                } else {
-                    Text(
+                    else -> Text(
                         text = subtitle,
                         modifier = Modifier
                             .padding(horizontal = PrefsHorizontalPadding)

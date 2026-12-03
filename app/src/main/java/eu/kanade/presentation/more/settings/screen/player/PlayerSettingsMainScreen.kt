@@ -206,13 +206,13 @@ data class PlayerSettingsMainScreen(val mainSettings: Boolean) : NavKey {
                         titleRes = AYMR.strings.pref_player_internal,
                         icon = Icons.Outlined.PlayCircleOutline,
                         screen = PlayerSettingsPlayerScreen,
-                        subtitle = { stringResource(AYMR.strings.pref_player_internal_summary) },
+                        subtitle = { stringResource(TLMR.strings.anitenshi_settings_player_internal_summary) },
                     ),
                     Item(
                         titleRes = AYMR.strings.pref_player_gestures,
                         icon = Icons.Outlined.Gesture,
                         screen = PlayerSettingsGesturesScreen,
-                        subtitle = { stringResource(AYMR.strings.pref_player_gestures_summary) },
+                        subtitle = { stringResource(TLMR.strings.anitenshi_settings_player_gestures_summary) },
                     ),
                     Item(
                         titleRes = AYMR.strings.pref_player_decoder,

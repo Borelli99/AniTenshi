@@ -7,13 +7,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.more.settings.Preference
@@ -32,7 +29,10 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.WheelTextPicker
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
+// AniTenshi: the page follows the "settings texts, round 2" preview: plainer texts, "Skip by" with the double tap
+// it belongs to, the opening length moved to the Player page and the settings used less often in "Advanced".
 @Serializable
 data object PlayerSettingsGesturesScreen : SearchableSettings {
 
@@ -44,30 +44,35 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val context = androidx.compose.ui.platform.LocalContext.current
         val gesturePreferences = remember { context.appGraph.gesturePreferences }
+        val playerPreferences = remember { context.appGraph.playerPreferences }
 
         return listOf(
             getSlidersGroup(gesturePreferences = gesturePreferences),
             getSeekingGroup(gesturePreferences = gesturePreferences),
-            getDoubleTapGroup(gesturePreferences = gesturePreferences),
-            getMediaControlsGroup(gesturePreferences = gesturePreferences),
+            getDoubleTapGroup(gesturePreferences = gesturePreferences, playerPreferences = playerPreferences),
+            getAdvancedGroup(gesturePreferences = gesturePreferences),
         )
     }
 
     @Composable
     private fun getSlidersGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
         val enableVolumeBrightnessGestures = gesturePreferences.gestureVolumeBrightness()
+        val isVolumeBrightnessEnabled by enableVolumeBrightnessGestures.collectAsState()
         val swapVol = gesturePreferences.swapVolumeBrightness()
 
         return Preference.PreferenceGroup(
-            title = stringResource(AYMR.strings.pref_category_player_sliders),
+            title = stringResource(TLMR.strings.anitenshi_settings_gestures_volume_group),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableVolumeBrightnessGestures,
-                    title = stringResource(AYMR.strings.enable_volume_brightness_gestures),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_volume),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_gestures_volume_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = swapVol,
-                    title = stringResource(AYMR.strings.pref_controls_swap_vol_brightness),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_swap),
+                    // AniTenshi: there is nothing to swap without the gesture
+                    enabled = isVolumeBrightnessEnabled,
                 ),
             ),
         )
@@ -75,70 +80,34 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
 
     @Composable
     private fun getSeekingGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
-        val scope = rememberCoroutineScope()
         val enableHorizontalSeekGesture = gesturePreferences.gestureHorizontalSeek()
         val showSeekbar = gesturePreferences.showSeekBar()
-        val defaultSkipIntroLength by gesturePreferences.defaultIntroLength().stateIn(scope).collectAsState()
-        val skipLengthPreference = gesturePreferences.skipLengthPreference()
-        val playerSmoothSeek = gesturePreferences.playerSmoothSeek()
-
-        var showDialog by rememberSaveable { mutableStateOf(false) }
-        if (showDialog) {
-            SkipIntroLengthDialog(
-                initialSkipIntroLength = defaultSkipIntroLength,
-                onDismissRequest = { showDialog = false },
-                onValueChanged = { skipIntroLength ->
-                    gesturePreferences.defaultIntroLength().set(skipIntroLength)
-                    showDialog = false
-                },
-            )
-        }
 
         return Preference.PreferenceGroup(
-            title = stringResource(AYMR.strings.pref_category_player_seeking),
+            title = stringResource(TLMR.strings.anitenshi_settings_gestures_seek_group),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableHorizontalSeekGesture,
-                    title = stringResource(AYMR.strings.enable_horizontal_seek_gesture),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_seek),
                     subtitle = stringResource(AYMR.strings.enable_horizontal_seek_gesture_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showSeekbar,
-                    title = stringResource(AYMR.strings.pref_show_seekbar),
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.pref_default_intro_length),
-                    subtitle = "${defaultSkipIntroLength}s",
-                    onClick = { showDialog = true },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = skipLengthPreference,
-                    entries = persistentMapOf(
-                        30 to stringResource(AYMR.strings.pref_skip_30),
-                        20 to stringResource(AYMR.strings.pref_skip_20),
-                        10 to stringResource(AYMR.strings.pref_skip_10),
-                        5 to stringResource(AYMR.strings.pref_skip_5),
-                        3 to stringResource(AYMR.strings.pref_skip_3),
-                        0 to stringResource(AYMR.strings.pref_skip_disable),
-                    ),
-                    title = stringResource(AYMR.strings.pref_skip_length),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = playerSmoothSeek,
-                    title = stringResource(AYMR.strings.pref_player_smooth_seek),
-                    subtitle = stringResource(AYMR.strings.pref_player_smooth_seek_summary),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_seekbar),
                 ),
             ),
         )
     }
 
     @Composable
-    private fun getDoubleTapGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val playerPreferences = remember { context.appGraph.playerPreferences }
+    private fun getDoubleTapGroup(
+        gesturePreferences: GesturePreferences,
+        playerPreferences: PlayerPreferences,
+    ): Preference.PreferenceGroup {
         val leftDoubleTap = gesturePreferences.leftDoubleTapGesture()
         val centerDoubleTap = gesturePreferences.centerDoubleTapGesture()
         val rightDoubleTap = gesturePreferences.rightDoubleTapGesture()
+        val skipLengthPreference = gesturePreferences.skipLengthPreference()
         val showDoubleTapOvals = playerPreferences.showDoubleTapOvals()
         val showSeekIcon = playerPreferences.showSeekIcon()
         val showSeekTimeWhileSeeking = playerPreferences.showSeekTimeWhileSeeking()
@@ -155,7 +124,7 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
                         SingleActionGesture.Switch,
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
-                    title = stringResource(AYMR.strings.pref_left_double_tap),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_left),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = centerDoubleTap,
@@ -164,7 +133,7 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
                         SingleActionGesture.PlayPause,
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
-                    title = stringResource(AYMR.strings.pref_center_double_tap),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_center),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = rightDoubleTap,
@@ -175,36 +144,56 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
                         SingleActionGesture.Switch,
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
-                    title = stringResource(AYMR.strings.pref_right_double_tap),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_right),
+                ),
+                // AniTenshi: moved here from "Seeking", with the double tap that uses it
+                Preference.PreferenceItem.ListPreference(
+                    preference = skipLengthPreference,
+                    entries = persistentMapOf(
+                        30 to stringResource(MR.strings.seconds_short, 30),
+                        20 to stringResource(MR.strings.seconds_short, 20),
+                        10 to stringResource(MR.strings.seconds_short, 10),
+                        5 to stringResource(MR.strings.seconds_short, 5),
+                        3 to stringResource(MR.strings.seconds_short, 3),
+                        0 to stringResource(MR.strings.off),
+                    ),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_skip_by),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showDoubleTapOvals,
-                    title = stringResource(TLMR.strings.show_splash_ovals_on_double_tap_to_seek),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_ripple),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showSeekIcon,
-                    title = stringResource(TLMR.strings.show_seek_icon),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_arrows),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showSeekTimeWhileSeeking,
-                    title = stringResource(TLMR.strings.show_seek_time),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_seconds),
                 ),
                 Preference.PreferenceItem.InfoPreference(
-                    title = stringResource(AYMR.strings.pref_double_tap_info),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_double_tap_info),
                 ),
             ),
         )
     }
 
+    // AniTenshi: the precise seeking and the buttons of headphones and remotes, used less often
     @Composable
-    private fun getMediaControlsGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
+    private fun getAdvancedGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
+        val playerSmoothSeek = gesturePreferences.playerSmoothSeek()
         val mediaPrevious = gesturePreferences.mediaPreviousGesture()
         val mediaPlayPause = gesturePreferences.mediaPlayPauseGesture()
         val mediaNext = gesturePreferences.mediaNextGesture()
 
         return Preference.PreferenceGroup(
-            title = stringResource(AYMR.strings.pref_category_media_controls),
+            title = stringResource(MR.strings.pref_category_advanced),
             preferenceItems = persistentListOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerSmoothSeek,
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_precise),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_gestures_precise_summary),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = mediaPrevious,
                     entries = listOf(
@@ -214,7 +203,7 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
                         SingleActionGesture.Switch,
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
-                    title = stringResource(AYMR.strings.pref_media_previous),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_media_previous),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = mediaPlayPause,
@@ -223,7 +212,7 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
                         SingleActionGesture.PlayPause,
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
-                    title = stringResource(AYMR.strings.pref_media_playpause),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_media_playpause),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = mediaNext,
@@ -234,15 +223,16 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
                         SingleActionGesture.Switch,
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
-                    title = stringResource(AYMR.strings.pref_media_next),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_media_next),
                 ),
                 Preference.PreferenceItem.InfoPreference(
-                    title = stringResource(AYMR.strings.pref_media_info),
+                    title = stringResource(TLMR.strings.anitenshi_settings_gestures_media_info),
                 ),
             ),
         )
     }
 
+    // AniTenshi: also opened from the Player page (Skipping openings) and from an anime's page
     @Composable
     fun SkipIntroLengthDialog(
         initialSkipIntroLength: Int,
@@ -253,7 +243,7 @@ data object PlayerSettingsGesturesScreen : SearchableSettings {
         var newLength = 0
         AlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text(text = stringResource(AYMR.strings.pref_intro_length)) },
+            title = { Text(text = stringResource(TLMR.strings.anitenshi_player_opening_length)) },
             text = {
                 Box(
                     modifier = Modifier.fillMaxWidth(),

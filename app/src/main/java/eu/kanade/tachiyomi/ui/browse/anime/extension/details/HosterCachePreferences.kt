@@ -52,7 +52,8 @@ fun PreferenceScreen.addHosterCachePreferences(
     category.addPreference(
         Preference(context).apply {
             key = "app_hoster_priority"
-            title = context.stringResource(AYMR.strings.pref_hosters_priority)
+            // AniTenshi: the same texts as Settings > Anime player > Player ("server", not "hoster")
+            title = context.stringResource(TLMR.strings.anitenshi_player_server_priority)
             summary = context.stringResource(TLMR.strings.pref_hosters_priority_source_summary)
             isIconSpaceReserved = false
             setOnPreferenceClickListener {
@@ -65,14 +66,14 @@ fun PreferenceScreen.addHosterCachePreferences(
     category.addPreference(
         durationPreference(
             preference = preferences.hosterListCacheMinutes(),
-            title = AYMR.strings.pref_hoster_list_cache_duration,
+            title = TLMR.strings.anitenshi_settings_player_server_list_cache,
             durations = HOSTER_LIST_CACHE_DURATIONS,
         ),
     )
     category.addPreference(
         durationPreference(
             preference = preferences.hosterCacheMinutes(),
-            title = AYMR.strings.pref_hoster_cache_duration,
+            title = TLMR.strings.anitenshi_settings_player_link_cache,
             durations = HOSTER_CACHE_DURATIONS,
         ),
     )

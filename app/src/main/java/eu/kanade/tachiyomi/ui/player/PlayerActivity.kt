@@ -119,6 +119,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -993,7 +994,8 @@ class PlayerActivity : BaseActivity() {
 
             PlayerOrientation.Landscape -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
 
-            PlayerOrientation.ReverseLandscape -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
+            // AniTenshi: it turned the phone upside down in portrait instead of landscape the other way round
+            PlayerOrientation.ReverseLandscape -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
 
             PlayerOrientation.SensorLandscape -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
@@ -1209,7 +1211,8 @@ class PlayerActivity : BaseActivity() {
                             switchMethod.hosterList.isEmpty() -> setInitialEpisodeError(
                                 PlayerViewModel.ExceptionWithStringResource(
                                     "Hoster list is empty",
-                                    AYMR.strings.no_hosters,
+                                    // AniTenshi: "No servers for this episode" (it said "hoster")
+                                    TLMR.strings.anitenshi_player_no_servers,
                                 ),
                             )
 
@@ -1225,7 +1228,8 @@ class PlayerActivity : BaseActivity() {
                     } else {
                         logcat(LogPriority.ERROR) { "Error getting links" }
                         viewModel.updateIsLoadingEpisode(false)
-                        launchUI { toast(AYMR.strings.no_hosters) }
+                        // AniTenshi: "No servers for this episode" (it said "hoster")
+                        launchUI { toast(TLMR.strings.anitenshi_player_no_servers) }
                     }
 
                     if (isInPictureInPictureMode && pipEpisodeToasts) {

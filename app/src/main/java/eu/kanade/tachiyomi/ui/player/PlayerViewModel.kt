@@ -171,6 +171,7 @@ import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.source.local.entries.anime.isLocal
 import tachiyomi.source.local.image.anime.LocalAnimeBackgroundManager
 import tachiyomi.source.local.image.anime.LocalAnimeCoverManager
@@ -1589,9 +1590,10 @@ class PlayerViewModel(
                 if (hostList.isNotBlank()) {
                     currentHosterList = hostList.toHosterList().ifEmpty {
                         currentHosterList = null
+                        // AniTenshi: "No servers for this episode", here and below (it said "hoster")
                         throw ExceptionWithStringResource(
                             "Hoster selected from empty list",
-                            AYMR.strings.select_hoster_from_empty_list,
+                            TLMR.strings.anitenshi_player_no_servers,
                         )
                     }
                     qualityIndex = Pair(hostIndex, vidIndex)
@@ -1601,7 +1603,10 @@ class PlayerViewModel(
                         ?.also { currentHosterList = it }
                         ?: run {
                             currentHosterList = null
-                            throw ExceptionWithStringResource("Hoster list is empty", AYMR.strings.no_hosters)
+                            throw ExceptionWithStringResource(
+                                "Hoster list is empty",
+                                TLMR.strings.anitenshi_player_no_servers,
+                            )
                         }
                 }
 
@@ -2176,7 +2181,10 @@ class PlayerViewModel(
             updateIsLoadingHosters(false)
 
             if (hosters.isEmpty()) {
-                eventChannel.trySend(Event.ShowToast(context.stringResource(AYMR.strings.no_hosters)))
+                // AniTenshi: "No servers for this episode" (it said "hoster")
+                eventChannel.trySend(
+                    Event.ShowToast(context.stringResource(TLMR.strings.anitenshi_player_no_servers)),
+                )
                 return@launchIO
             }
 
@@ -2843,13 +2851,14 @@ class PlayerViewModel(
                 if (netflixStyle) {
                     // show a toast with the seconds before the skip
                     if (waitingSkipIntro == defaultWaitingTime) {
+                        // AniTenshi: without the "Skip Intro: " that came before it, always in English
                         eventChannel.trySend(
                             Event.ShowToast(
-                                "Skip Intro: ${context.stringResource(
+                                context.stringResource(
                                     AYMR.strings.player_aniskip_dontskip_toast,
                                     chapter.name,
                                     waitingSkipIntro,
-                                )}",
+                                ),
                             ),
                         )
                     }

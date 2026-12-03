@@ -74,6 +74,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 object SettingsItemsPaddings {
     val Horizontal = 24.dp
@@ -247,6 +248,8 @@ fun BaseSliderItem(
     valueText: String = value.toString(),
     labelStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    // AniTenshi: a line under the title that says what the slider changes
+    summary: String? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     Column(
@@ -268,6 +271,13 @@ fun BaseSliderItem(
                 text = valueText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = pillColor,
+            )
+        }
+        if (!summary.isNullOrBlank()) {
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.secondaryItemAlpha(),
             )
         }
 

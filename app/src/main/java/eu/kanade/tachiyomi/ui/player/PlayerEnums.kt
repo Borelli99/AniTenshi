@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 
 /**
  * Results of the set as art feature.
@@ -40,13 +41,14 @@ enum class ArtType {
 
 enum class PlayerOrientation(val titleRes: StringResource) {
     Free(MR.strings.rotation_free),
-    Video(AYMR.strings.rotation_video),
+    // AniTenshi: clearer names for these three (settings texts, round 2)
+    Video(TLMR.strings.anitenshi_player_rotation_video),
     Portrait(MR.strings.rotation_portrait),
     ReversePortrait(MR.strings.rotation_reverse_portrait),
-    SensorPortrait(AYMR.strings.rotation_sensor_portrait),
+    SensorPortrait(TLMR.strings.anitenshi_player_rotation_sensor_portrait),
     Landscape(MR.strings.rotation_landscape),
     ReverseLandscape(AYMR.strings.rotation_reverse_landscape),
-    SensorLandscape(AYMR.strings.rotation_sensor_landscape),
+    SensorLandscape(TLMR.strings.anitenshi_player_rotation_sensor_landscape),
 }
 
 enum class VideoAspect(val titleRes: StringResource) {
@@ -59,8 +61,9 @@ enum class VideoAspect(val titleRes: StringResource) {
  * Action performed by a button, like double tap or media controls
  */
 enum class SingleActionGesture(val stringRes: StringResource) {
-    None(stringRes = AYMR.strings.single_action_none),
-    Seek(stringRes = AYMR.strings.single_action_seek),
+    // AniTenshi: clearer names for these two (settings texts, round 2)
+    None(stringRes = TLMR.strings.anitenshi_player_gesture_nothing),
+    Seek(stringRes = TLMR.strings.anitenshi_player_gesture_skip),
     PlayPause(stringRes = AYMR.strings.single_action_playpause),
     Switch(stringRes = AYMR.strings.single_action_switch),
     Custom(stringRes = AYMR.strings.single_action_custom),

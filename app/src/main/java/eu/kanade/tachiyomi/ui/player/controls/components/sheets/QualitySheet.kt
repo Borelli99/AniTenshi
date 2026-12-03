@@ -45,6 +45,7 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -123,7 +124,8 @@ fun QualitySheet(
                 if (hosterState.priorityNames().isNotEmpty()) {
                     PlayerSheetIconButton(
                         icon = Icons.Outlined.SwapVert,
-                        contentDescription = stringResource(AYMR.strings.pref_hosters_priority),
+                        // AniTenshi: "server" instead of "hoster"
+                        contentDescription = stringResource(TLMR.strings.anitenshi_player_server_priority),
                         onClick = onEditPriority,
                         enabled = !isLoadingHosters,
                     )

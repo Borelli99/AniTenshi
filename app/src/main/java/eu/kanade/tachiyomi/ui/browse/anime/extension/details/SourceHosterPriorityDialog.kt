@@ -12,7 +12,7 @@ import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.util.system.toast
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.lang.withIOContext
-import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 
 /**
  * Edits the app-wide hoster priority showing only the hosters cached for [sourceId], so the order
@@ -29,7 +29,8 @@ fun SourceHosterPriorityDialog(sourceId: Long, onDismissRequest: () -> Unit) {
 
     if (hosterNames.isEmpty()) {
         LaunchedEffect(Unit) {
-            context.toast(AYMR.strings.pref_hosters_priority_empty)
+            // AniTenshi: the same words as in Settings > Anime player > Player
+            context.toast(TLMR.strings.anitenshi_player_server_priority_empty)
             onDismissRequest()
         }
         return

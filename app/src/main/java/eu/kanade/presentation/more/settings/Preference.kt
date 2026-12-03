@@ -41,6 +41,10 @@ sealed class Preference {
             val onClick: (() -> Unit)? = null,
             // AniTenshi: a color for the subtitle when it reports something to notice, such as an error
             val subtitleColor: Color? = null,
+            // AniTenshi: as for SwitchPreference, while not enabled it stays in sight, grayed out, with this line
+            val disabledReason: String? = null,
+            // AniTenshi: what it is set to now, shown in the accent color above the subtitle
+            val value: String? = null,
         ) : PreferenceItem<String>() {
             override val onValueChanged: suspend (value: String) -> Boolean = { true }
         }
@@ -73,6 +77,8 @@ sealed class Preference {
             override val subtitle: String? = null,
             override val enabled: Boolean = true,
             override val onValueChanged: suspend (value: Int) -> Boolean = { true },
+            // AniTenshi: a line under the slider that says what it changes (the subtitle is the value shown)
+            val summary: String? = null,
         ) : PreferenceItem<Int>() {
             override val icon: ImageVector? = null
         }
@@ -292,7 +298,9 @@ sealed class Preference {
 
 /**
  * AniTenshi: whether the page shows this setting. A setting that is not enabled is hidden, unless it is a switch
- * with a [Preference.PreferenceItem.SwitchPreference.disabledReason]: that one is shown grayed out, with its reason.
+ * or a text setting with a disabledReason: that one is shown grayed out, with its reason.
  */
 val Preference.PreferenceItem<*>.isShown: Boolean
-    get() = enabled || (this is Preference.PreferenceItem.SwitchPreference && disabledReason != null)
+    get() = enabled ||
+        (this is Preference.PreferenceItem.SwitchPreference && disabledReason != null) ||
+        (this is Preference.PreferenceItem.TextPreference && disabledReason != null)

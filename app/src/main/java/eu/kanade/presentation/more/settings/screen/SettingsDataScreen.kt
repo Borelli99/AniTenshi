@@ -1,8 +1,10 @@
 package eu.kanade.presentation.more.settings.screen
 
 import android.content.ActivityNotFoundException
+import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -174,6 +176,22 @@ data object SettingsDataScreen : SearchableSettings {
         }
     }
 
+    /**
+     * AniTenshi: the folder the system picker opens at, so it starts from the folder in use.
+     * After a pick, UniFile saves the tree URI with its document ID (buildDocumentUriUsingTree), the form
+     * EXTRA_INITIAL_URI asks for; a bare tree URI is completed the same way. Anything else (nothing saved,
+     * the default folder in Android/data written as a file:// URI) gives null: the picker opens as before.
+     */
+    fun storageLocationInitialUri(storageDir: String): Uri? {
+        val uri = storageDir.takeIf { it.isNotBlank() }?.toUri() ?: return null
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT || !DocumentsContract.isTreeUri(uri)) return null
+        return runCatching {
+            val documentId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+                ?: DocumentsContract.getTreeDocumentId(uri)
+            DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
+        }.getOrNull()
+    }
+
     @Composable
     fun storageLocationText(
         storageDirPref: tachiyomi.core.common.preference.Preference<String>,
@@ -204,7 +222,9 @@ data object SettingsDataScreen : SearchableSettings {
             subtitle = storageLocationText(storagePreferences.baseStorageDirectory),
             onClick = {
                 try {
-                    pickStorageLocation.launch(null)
+                    pickStorageLocation.launch(
+                        storageLocationInitialUri(storagePreferences.baseStorageDirectory.get()),
+                    )
                 } catch (e: ActivityNotFoundException) {
                     context.toast(MR.strings.file_picker_error)
                 }

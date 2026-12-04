@@ -45,6 +45,8 @@ fun BottomReaderBar(
     onClickSettings: () -> Unit,
     // SY -->
     dualPageSplitEnabled: Boolean,
+    // AniTenshi: true when the open viewer is a paged one (PagerViewer), the only one with double pages
+    isPagedViewer: Boolean,
     doublePages: Boolean,
     onClickWebView: (() -> Unit)?,
     onClickShare: (() -> Unit)?,
@@ -113,10 +115,12 @@ fun BottomReaderBar(
             }
         }
 
+        // AniTenshi: single or double pages only exist in the paged modes; in the long strip and in the
+        // high quality reader the button did nothing.
         if (
+            isPagedViewer &&
             !dualPageSplitEnabled &&
             ReaderBottomButton.PageLayout.isIn(enabledButtons)
-            // && ReadingMode.isPagerType(readingMode.flagValue) Leave it for now
         ) {
             IconButton(onClick = onClickPageLayout) {
                 Icon(
@@ -126,7 +130,8 @@ fun BottomReaderBar(
             }
         }
 
-        if (doublePages) {
+        // The state can still say "double pages" after switching to the long strip: check the viewer too
+        if (isPagedViewer && doublePages) {
             IconButton(onClick = onClickShiftPage) {
                 Icon(
                     painter = painterResource(R.drawable.ic_page_next_outline_24dp),

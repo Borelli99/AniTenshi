@@ -362,6 +362,9 @@ dependencies {
     implementation(libs.nanohttpd)
     // Discord Partner SDK
     implementation(files("libs/discord_partner_sdk.aar"))
+    // A local .aar brings none of its dependencies. Without the Discord app, the SDK opens the
+    // sign-in page in the browser with Custom Tabs (androidx.browser), so it must be added here.
+    implementation(libs.androidx.browser)
 
     // GraphQL generation
     implementation(libs.apollo)

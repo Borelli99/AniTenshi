@@ -141,9 +141,16 @@ data object SettingsReaderScreen : SearchableSettings {
                     preference = readerPreferences.readerBottomButtons,
                     title = stringResource(TLMR.strings.anitenshi_settings_reader_bottom_buttons),
                     subtitle = stringResource(TLMR.strings.anitenshi_settings_reader_bottom_buttons_summary),
+                    // The page layout button only shows in the paged modes: the list says so.
                     entries = ReaderBottomButton.entries
                         .filter { it != ReaderBottomButton.ViewChapters }
-                        .associate { it.value to stringResource(it.stringRes) }
+                        .associate {
+                            it.value to if (it == ReaderBottomButton.PageLayout) {
+                                stringResource(TLMR.strings.anitenshi_reader_bottom_button_page_layout)
+                            } else {
+                                stringResource(it.stringRes)
+                            }
+                        }
                         .toMap(),
                 ),
             ),

@@ -819,6 +819,7 @@
   <string name="anitenshi_reader_split_invert">Inverti l\'ordine delle due metà</string>
   <string name="anitenshi_reader_rotate_invert">Ruotale dall\'altro lato</string>
   <string name="anitenshi_reader_page_layout">Pagine singole o doppie</string>
+  <string name="anitenshi_reader_bottom_button_page_layout">Pagine singole o doppie (solo nelle modalità a pagine)</string>
   <string name="anitenshi_reader_page_layout_automatic">Automatico (doppie in orizzontale)</string>
   <string name="anitenshi_reader_swap_double_pages">Scambia le due pagine</string>
   <string name="anitenshi_reader_side_margins">Margini ai lati</string>

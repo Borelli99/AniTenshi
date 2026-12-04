@@ -85,7 +85,8 @@ internal class StorageStep : OnboardingStep {
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         try {
-                            pickStorageLocation.launch(null)
+                            // AniTenshi: start from the folder already chosen, if there is one
+                            pickStorageLocation.launch(SettingsDataScreen.storageLocationInitialUri(storagePref.get()))
                         } catch (e: ActivityNotFoundException) {
                             context.toast(MR.strings.file_picker_error)
                         }

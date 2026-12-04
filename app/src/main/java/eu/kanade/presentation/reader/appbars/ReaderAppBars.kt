@@ -99,6 +99,7 @@ fun ReaderAppBars(
     currentPageText: String,
     enabledButtons: Set<String>,
     dualPageSplitEnabled: Boolean,
+    isPagedViewer: Boolean,
     doublePages: Boolean,
     onClickPageLayout: () -> Unit,
     onClickShiftPage: () -> Unit,
@@ -278,6 +279,7 @@ fun ReaderAppBars(
                     onClickSettings = onClickSettings,
                     // SY -->
                     dualPageSplitEnabled = dualPageSplitEnabled,
+                    isPagedViewer = isPagedViewer,
                     doublePages = doublePages,
                     onClickWebView = onOpenInWebView,
                     onClickShare = onShare,

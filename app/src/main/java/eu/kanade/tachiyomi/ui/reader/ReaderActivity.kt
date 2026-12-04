@@ -668,6 +668,7 @@ class ReaderActivity : BaseActivity() {
             currentPageText = state.currentPageText,
             enabledButtons = readerBottomButtons,
             dualPageSplitEnabled = dualPageSplitPaged,
+            isPagedViewer = currentViewer is PagerViewer,
             doublePages = state.doublePages,
             onClickPageLayout = {
                 if (readerPreferences.pageLayout.get() == PagerConfig.PageLayout.AUTOMATIC) {

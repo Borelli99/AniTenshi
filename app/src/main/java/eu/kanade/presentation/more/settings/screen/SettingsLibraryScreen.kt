@@ -56,6 +56,12 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
+/*
+ * AniTenshi: this page in plainer words (round 5 of the settings texts, approved by Angelo on 4 December 2026,
+ * "Tutte A"). The new texts are anitenshi_settings_library_* keys. The groups are Categories, Library update,
+ * Episodes and Chapters; the settings used less often (the marks for missing chapters, hidden categories, the
+ * updates of a group of the library, the seasons) sit in "Advanced" at the bottom, and the "Season" group is gone.
+ */
 @Serializable
 data object SettingsLibraryScreen : SearchableSettings {
 
@@ -79,9 +85,9 @@ data object SettingsLibraryScreen : SearchableSettings {
                 libraryPreferences,
             ),
             getGlobalUpdateGroup(allCategories, allAnimeCategories, libraryPreferences),
-            getSeasonBehaviorGroup(libraryPreferences),
             getAnimeBehaviorGroup(libraryPreferences),
             getBehaviorGroup(libraryPreferences),
+            getAdvancedGroup(libraryPreferences),
         )
     }
 
@@ -145,19 +151,18 @@ data object SettingsLibraryScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.categorizedDisplaySettings,
-                    title = stringResource(MR.strings.categorized_display_settings),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_per_category_sort),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_library_per_category_sort_summary),
                     onValueChanged = {
                         if (!it) {
                             scope.launch {
                                 context.appGraph.resetMangaCategoryFlags.await()
+                                // AniTenshi: the anime categories too; only the manga ones went back to one sort
+                                context.appGraph.resetAnimeCategoryFlags.await()
                             }
                         }
                         true
                     },
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.hideHiddenCategoriesSettings,
-                    title = stringResource(AYMR.strings.pref_category_hide_hidden),
                 ),
             ),
         )
@@ -185,8 +190,8 @@ data object SettingsLibraryScreen : SearchableSettings {
         var showAnimeCategoriesDialog by rememberSaveable { mutableStateOf(false) }
         if (showAnimeCategoriesDialog) {
             TriStateListDialog(
-                title = stringResource(AYMR.strings.anime_categories),
-                message = stringResource(AYMR.strings.pref_anime_library_update_categories_details),
+                title = stringResource(TLMR.strings.anitenshi_settings_library_anime_categories),
+                message = stringResource(TLMR.strings.anitenshi_settings_library_anime_categories_details),
                 items = allAnimeCategories,
                 initialChecked = includedAnime.mapNotNull { id -> allAnimeCategories.find { it.id.toString() == id } },
                 initialInversed = excludedAnime.mapNotNull { id -> allAnimeCategories.find { it.id.toString() == id } },
@@ -212,8 +217,8 @@ data object SettingsLibraryScreen : SearchableSettings {
         var showMangaCategoriesDialog by rememberSaveable { mutableStateOf(false) }
         if (showMangaCategoriesDialog) {
             TriStateListDialog(
-                title = stringResource(AYMR.strings.manga_categories),
-                message = stringResource(AYMR.strings.pref_manga_library_update_categories_details),
+                title = stringResource(TLMR.strings.anitenshi_settings_library_manga_categories),
+                message = stringResource(TLMR.strings.anitenshi_settings_library_manga_categories_details),
                 items = allMangaCategories,
                 initialChecked = includedManga.mapNotNull { id -> allMangaCategories.find { it.id.toString() == id } },
                 initialInversed = excludedManga.mapNotNull { id -> allMangaCategories.find { it.id.toString() == id } },
@@ -231,7 +236,7 @@ data object SettingsLibraryScreen : SearchableSettings {
         }
 
         return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.pref_category_library_update),
+            title = stringResource(TLMR.strings.anitenshi_settings_library_update_group),
             preferenceItems = listOf(
                 Preference.PreferenceItem.ListPreference(
                     preference = autoUpdateIntervalPref,
@@ -253,12 +258,13 @@ data object SettingsLibraryScreen : SearchableSettings {
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = libraryPreferences.autoUpdateDeviceRestrictions,
                     entries = mapOf(
-                        DEVICE_ONLY_ON_WIFI to stringResource(MR.strings.connected_to_wifi),
-                        DEVICE_NETWORK_NOT_METERED to stringResource(MR.strings.network_not_metered),
-                        DEVICE_CHARGING to stringResource(MR.strings.charging),
+                        DEVICE_ONLY_ON_WIFI to stringResource(TLMR.strings.anitenshi_settings_library_update_wifi),
+                        DEVICE_NETWORK_NOT_METERED to
+                            stringResource(TLMR.strings.anitenshi_settings_library_update_unmetered),
+                        DEVICE_CHARGING to stringResource(TLMR.strings.anitenshi_settings_library_update_charging),
                     ),
-                    title = stringResource(MR.strings.pref_library_update_restriction),
-                    subtitle = stringResource(MR.strings.restrictions),
+                    // AniTenshi: under the title, just the conditions chosen (it said "Restrictions: ...")
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_update_only_if),
                     enabled = autoUpdateInterval > 0,
                     onValueChanged = {
                         // Post to event looper to allow the preference to be updated.
@@ -304,7 +310,7 @@ data object SettingsLibraryScreen : SearchableSettings {
                     onClick = { navigator.push(FailedUpdatesRoute) },
                 ),
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.anime_categories),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_anime_categories),
                     subtitle = getCategoriesLabel(
                         allCategories = allAnimeCategories,
                         included = includedAnime,
@@ -313,7 +319,7 @@ data object SettingsLibraryScreen : SearchableSettings {
                     onClick = { showAnimeCategoriesDialog = true },
                 ),
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.manga_categories),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_manga_categories),
                     subtitle = getCategoriesLabel(
                         allCategories = allMangaCategories,
                         included = includedManga,
@@ -321,75 +327,93 @@ data object SettingsLibraryScreen : SearchableSettings {
                     ),
                     onClick = { showMangaCategoriesDialog = true },
                 ),
-                // SY -->
-                Preference.PreferenceItem.ListPreference(
-                    preference = libraryPreferences.groupAnimeLibraryUpdateType,
-                    title = stringResource(TLMR.strings.anime_library_group_updates),
-                    entries = mapOf(
-                        AnimeGroupLibraryMode.GLOBAL to stringResource(
-                            TLMR.strings.library_group_updates_global,
-                        ),
-                        AnimeGroupLibraryMode.ALL_BUT_UNGROUPED to stringResource(
-                            TLMR.strings.library_group_updates_all_but_ungrouped,
-                        ),
-                        AnimeGroupLibraryMode.ALL to stringResource(
-                            TLMR.strings.library_group_updates_all,
-                        ),
-                    ),
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = libraryPreferences.groupMangaLibraryUpdateType,
-                    title = stringResource(TLMR.strings.manga_library_group_updates),
-                    entries = mapOf(
-                        MangaGroupLibraryMode.GLOBAL to stringResource(
-                            TLMR.strings.library_group_updates_global,
-                        ),
-                        MangaGroupLibraryMode.ALL_BUT_UNGROUPED to stringResource(
-                            TLMR.strings.library_group_updates_all_but_ungrouped,
-                        ),
-                        MangaGroupLibraryMode.ALL to stringResource(
-                            TLMR.strings.library_group_updates_all,
-                        ),
-                    ),
-                ),
-                // SY <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.autoUpdateMetadata,
-                    title = stringResource(MR.strings.pref_library_update_refresh_metadata),
-                    subtitle = stringResource(MR.strings.pref_library_update_refresh_metadata_summary),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_refresh_metadata),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_library_refresh_metadata_summary),
                 ),
+                // AniTenshi: the choices read as a list under "Skip during updates"
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = libraryPreferences.autoUpdateMangaRestrictions,
                     entries = mapOf(
-                        ENTRY_HAS_UNVIEWED to stringResource(AYMR.strings.pref_update_only_completely_read),
-                        ENTRY_NON_VIEWED to stringResource(MR.strings.pref_update_only_started),
-                        ENTRY_NON_COMPLETED to stringResource(MR.strings.pref_update_only_non_completed),
-                        ENTRY_OUTSIDE_RELEASE_PERIOD to stringResource(MR.strings.pref_update_only_in_release_period),
+                        ENTRY_HAS_UNVIEWED to stringResource(TLMR.strings.anitenshi_settings_library_skip_unviewed),
+                        ENTRY_NON_VIEWED to stringResource(TLMR.strings.anitenshi_settings_library_skip_not_started),
+                        ENTRY_NON_COMPLETED to stringResource(TLMR.strings.anitenshi_settings_library_skip_completed),
+                        ENTRY_OUTSIDE_RELEASE_PERIOD to
+                            stringResource(TLMR.strings.anitenshi_settings_library_skip_release_period),
                     ),
-                    title = stringResource(MR.strings.pref_library_update_smart_update),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_skip),
                 ),
+                // AniTenshi: the number shows on the Anime and Manga buttons (there is no Updates button here)
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.newShowUpdatesCount,
-                    title = stringResource(AYMR.strings.pref_library_update_show_tab_badge),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_updates_badge),
                 ),
             ),
         )
     }
 
+    /**
+     * AniTenshi: the library settings used less often (round 5 of the settings texts). The marks for missing
+     * chapters were among the manga settings, but they are for anime too; the hidden categories were in the
+     * Categories group, the updates of a group of the library in the update group, the seasons in a group of their
+     * own.
+     */
     @Composable
-    private fun getSeasonBehaviorGroup(
+    private fun getAdvancedGroup(
         libraryPreferences: LibraryPreferences,
     ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
-            title = stringResource(AYMR.strings.pref_library_season),
+            title = stringResource(MR.strings.pref_category_advanced),
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.hideMissingChapters,
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_hide_missing),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_library_hide_missing_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.hideHiddenCategoriesSettings,
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_hide_hidden_categories),
+                ),
+                // SY -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = libraryPreferences.groupAnimeLibraryUpdateType,
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_group_updates_anime),
+                    entries = mapOf(
+                        AnimeGroupLibraryMode.GLOBAL to stringResource(
+                            TLMR.strings.anitenshi_settings_library_group_updates_global,
+                        ),
+                        AnimeGroupLibraryMode.ALL_BUT_UNGROUPED to stringResource(
+                            TLMR.strings.anitenshi_settings_library_group_updates_ungrouped,
+                        ),
+                        AnimeGroupLibraryMode.ALL to stringResource(
+                            TLMR.strings.anitenshi_settings_library_group_updates_all,
+                        ),
+                    ),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = libraryPreferences.groupMangaLibraryUpdateType,
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_group_updates_manga),
+                    entries = mapOf(
+                        MangaGroupLibraryMode.GLOBAL to stringResource(
+                            TLMR.strings.anitenshi_settings_library_group_updates_global,
+                        ),
+                        MangaGroupLibraryMode.ALL_BUT_UNGROUPED to stringResource(
+                            TLMR.strings.anitenshi_settings_library_group_updates_ungrouped,
+                        ),
+                        MangaGroupLibraryMode.ALL to stringResource(
+                            TLMR.strings.anitenshi_settings_library_group_updates_all,
+                        ),
+                    ),
+                ),
+                // SY <--
+                Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.updateSeasonOnRefresh,
-                    title = stringResource(AYMR.strings.pref_update_seasons_refresh),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_seasons_refresh),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.updateSeasonOnLibraryUpdate,
-                    title = stringResource(AYMR.strings.pref_update_seasons_update),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_seasons_update),
                 ),
             ),
         )
@@ -400,7 +424,7 @@ data object SettingsLibraryScreen : SearchableSettings {
         libraryPreferences: LibraryPreferences,
     ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
-            title = stringResource(AYMR.strings.pref_behavior),
+            title = stringResource(TLMR.strings.anitenshi_settings_library_chapters_group),
             preferenceItems = listOf(
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.swipeChapterStartAction,
@@ -408,13 +432,13 @@ data object SettingsLibraryScreen : SearchableSettings {
                         LibraryPreferences.ChapterSwipeAction.Disabled to
                             stringResource(MR.strings.disabled),
                         LibraryPreferences.ChapterSwipeAction.ToggleBookmark to
-                            stringResource(MR.strings.action_bookmark),
+                            stringResource(TLMR.strings.anitenshi_settings_library_swipe_bookmark),
                         LibraryPreferences.ChapterSwipeAction.ToggleRead to
                             stringResource(MR.strings.action_mark_as_read),
                         LibraryPreferences.ChapterSwipeAction.Download to
                             stringResource(MR.strings.action_download),
                     ),
-                    title = stringResource(MR.strings.pref_chapter_swipe_start),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_chapter_swipe_start),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.swipeChapterEndAction,
@@ -422,27 +446,23 @@ data object SettingsLibraryScreen : SearchableSettings {
                         LibraryPreferences.ChapterSwipeAction.Disabled to
                             stringResource(MR.strings.disabled),
                         LibraryPreferences.ChapterSwipeAction.ToggleBookmark to
-                            stringResource(MR.strings.action_bookmark),
+                            stringResource(TLMR.strings.anitenshi_settings_library_swipe_bookmark),
                         LibraryPreferences.ChapterSwipeAction.ToggleRead to
                             stringResource(MR.strings.action_mark_as_read),
                         LibraryPreferences.ChapterSwipeAction.Download to
                             stringResource(MR.strings.action_download),
                     ),
-                    title = stringResource(MR.strings.pref_chapter_swipe_end),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_chapter_swipe_end),
                 ),
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = libraryPreferences.markDuplicateReadChapterAsRead,
                     entries = mapOf(
                         MARK_DUPLICATE_CHAPTER_READ_EXISTING to
-                            stringResource(MR.strings.pref_mark_duplicate_read_chapter_read_existing),
+                            stringResource(TLMR.strings.anitenshi_settings_library_duplicate_chapters_read),
                         MARK_DUPLICATE_CHAPTER_READ_NEW to
-                            stringResource(MR.strings.pref_mark_duplicate_read_chapter_read_new),
+                            stringResource(TLMR.strings.anitenshi_settings_library_duplicate_chapters_new),
                     ),
-                    title = stringResource(MR.strings.pref_mark_duplicate_read_chapter_read),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.hideMissingChapters,
-                    title = stringResource(MR.strings.pref_hide_missing_chapter_indicators),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_duplicate_chapters),
                 ),
             ),
         )
@@ -453,7 +473,7 @@ data object SettingsLibraryScreen : SearchableSettings {
         libraryPreferences: LibraryPreferences,
     ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
-            title = stringResource(AYMR.strings.pref_behavior_episode),
+            title = stringResource(TLMR.strings.anitenshi_settings_library_episodes_group),
             preferenceItems = listOf(
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.swipeEpisodeStartAction,
@@ -461,15 +481,15 @@ data object SettingsLibraryScreen : SearchableSettings {
                         LibraryPreferences.EpisodeSwipeAction.Disabled to
                             stringResource(MR.strings.disabled),
                         LibraryPreferences.EpisodeSwipeAction.ToggleBookmark to
-                            stringResource(AYMR.strings.action_bookmark_episode),
+                            stringResource(TLMR.strings.anitenshi_settings_library_swipe_bookmark),
                         LibraryPreferences.EpisodeSwipeAction.ToggleFillermark to
-                            stringResource(AYMR.strings.action_fillermark_episode),
+                            stringResource(TLMR.strings.anitenshi_settings_library_swipe_filler),
                         LibraryPreferences.EpisodeSwipeAction.ToggleSeen to
                             stringResource(AYMR.strings.action_mark_as_seen),
                         LibraryPreferences.EpisodeSwipeAction.Download to
                             stringResource(MR.strings.action_download),
                     ),
-                    title = stringResource(AYMR.strings.pref_episode_swipe_start),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_episode_swipe_start),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.swipeEpisodeEndAction,
@@ -477,15 +497,15 @@ data object SettingsLibraryScreen : SearchableSettings {
                         LibraryPreferences.EpisodeSwipeAction.Disabled to
                             stringResource(MR.strings.disabled),
                         LibraryPreferences.EpisodeSwipeAction.ToggleBookmark to
-                            stringResource(AYMR.strings.action_bookmark_episode),
+                            stringResource(TLMR.strings.anitenshi_settings_library_swipe_bookmark),
                         LibraryPreferences.EpisodeSwipeAction.ToggleFillermark to
-                            stringResource(AYMR.strings.action_fillermark_episode),
+                            stringResource(TLMR.strings.anitenshi_settings_library_swipe_filler),
                         LibraryPreferences.EpisodeSwipeAction.ToggleSeen to
                             stringResource(AYMR.strings.action_mark_as_seen),
                         LibraryPreferences.EpisodeSwipeAction.Download to
                             stringResource(MR.strings.action_download),
                     ),
-                    title = stringResource(AYMR.strings.pref_episode_swipe_end),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_episode_swipe_end),
                 ),
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = libraryPreferences.markDuplicateSeenEpisodeAsSeen,
@@ -493,9 +513,9 @@ data object SettingsLibraryScreen : SearchableSettings {
                         MARK_DUPLICATE_EPISODE_SEEN_EXISTING to
                             stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen_existing),
                         MARK_DUPLICATE_EPISODE_SEEN_NEW to
-                            stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen_new),
+                            stringResource(TLMR.strings.anitenshi_settings_library_duplicate_episodes_new),
                     ),
-                    title = stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen),
+                    title = stringResource(TLMR.strings.anitenshi_settings_library_duplicate_episodes),
                 ),
             ),
         )

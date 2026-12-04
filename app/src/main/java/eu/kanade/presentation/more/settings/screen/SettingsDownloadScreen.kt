@@ -32,6 +32,7 @@ import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.manga.interactor.GetMangaCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -41,6 +42,14 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
+/*
+ * AniTenshi: this page in plainer words (round 5 of the settings texts, approved by Angelo on 4 December 2026,
+ * "Tutte A"). The new texts are anitenshi_settings_download_* keys. The settings that had no group sit in
+ * "General", with the filler episodes, which were among the deletion settings although they are about downloading.
+ * The settings used less often sit in "Advanced" at the bottom: the file names (the unique code in the names of
+ * chapters and the plain characters came from Settings > Advanced) and the external download app, which had a group
+ * of its own.
+ */
 @Serializable
 data object SettingsDownloadScreen : SearchableSettings {
 
@@ -57,6 +66,32 @@ data object SettingsDownloadScreen : SearchableSettings {
         val allAnimeCategories by getAnimeCategories.subscribe().collectAsState(initial = emptyList())
         val downloadPreferences = remember { context.appGraph.downloadPreferences }
         val basePreferences = remember { context.appGraph.basePreferences }
+        val libraryPreferences = remember { context.appGraph.libraryPreferences }
+        return listOf(
+            getGeneralGroup(downloadPreferences = downloadPreferences),
+            getAutoDownloadGroup(
+                downloadPreferences = downloadPreferences,
+                allAnimeCategories = allAnimeCategories.toList(),
+                allMangaCategories = allMangaCategories.toList(),
+            ),
+            getDownloadAheadGroup(downloadPreferences = downloadPreferences),
+            getDeleteChaptersGroup(
+                downloadPreferences = downloadPreferences,
+                animeCategories = allAnimeCategories.toList(),
+                mangaCategories = allMangaCategories.toList(),
+            ),
+            getAdvancedGroup(
+                downloadPreferences = downloadPreferences,
+                libraryPreferences = libraryPreferences,
+                basePreferences = basePreferences,
+            ),
+        )
+    }
+
+    @Composable
+    private fun getGeneralGroup(
+        downloadPreferences: DownloadPreferences,
+    ): Preference.PreferenceGroup {
         val speedLimit by downloadPreferences.downloadSpeedLimit.collectAsState()
         var currentSpeedLimit by remember { mutableIntStateOf(speedLimit) }
         var showDownloadLimitDialog by rememberSaveable { mutableStateOf(false) }
@@ -73,53 +108,52 @@ data object SettingsDownloadScreen : SearchableSettings {
                 },
             )
         }
-        return listOf(
-            Preference.PreferenceItem.SwitchPreference(
-                preference = downloadPreferences.downloadOnlyOverWifi,
-                title = stringResource(MR.strings.connected_to_wifi),
-            ),
-            Preference.PreferenceItem.TextPreference(
-                title = stringResource(AYMR.strings.download_speed_limit),
-                subtitle = if (speedLimit == 0) {
-                    stringResource(MR.strings.off)
-                } else {
-                    "$speedLimit KiB/s"
-                },
-                onClick = { showDownloadLimitDialog = true },
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = downloadPreferences.saveChaptersAsCBZ,
-                title = stringResource(MR.strings.save_chapter_as_cbz),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = downloadPreferences.includeHashInDownloadFilenames,
-                title = stringResource(MR.strings.pref_include_download_filename_hash),
-                subtitle = stringResource(MR.strings.pref_include_download_filename_hash_summary),
-            ),
-            Preference.PreferenceItem.ListPreference(
-                preference = downloadPreferences.numberOfDownloads,
-                entries = (1..5).associateWith { it.toString() }.toMap(),
-                title = stringResource(AYMR.strings.pref_download_slots),
-            ),
-            Preference.PreferenceItem.InfoPreference(stringResource(TLMR.strings.download_slots_anime_info)),
-            getDeleteChaptersGroup(
-                downloadPreferences = downloadPreferences,
-                animeCategories = allAnimeCategories.toList(),
-                mangaCategories = allMangaCategories.toList(),
-            ),
-            getAutoDownloadGroup(
-                downloadPreferences = downloadPreferences,
-                allAnimeCategories = allAnimeCategories.toList(),
-                allMangaCategories = allMangaCategories.toList(),
-            ),
-            getDownloadAheadGroup(downloadPreferences = downloadPreferences),
-            getExternalDownloaderGroup(
-                downloadPreferences = downloadPreferences,
-                basePreferences = basePreferences,
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.pref_category_general),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = downloadPreferences.downloadOnlyOverWifi,
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_wifi_only),
+                ),
+                // Only the chapters download with a speed limit (MangaDownloader), as the title says
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(AYMR.strings.download_speed_limit),
+                    subtitle = if (speedLimit == 0) {
+                        stringResource(MR.strings.off)
+                    } else {
+                        "$speedLimit KiB/s"
+                    },
+                    onClick = { showDownloadLimitDialog = true },
+                ),
+                // Only the episodes download more at once (AnimeDownloader)
+                Preference.PreferenceItem.ListPreference(
+                    preference = downloadPreferences.numberOfDownloads,
+                    entries = (1..5).associateWith { it.toString() }.toMap(),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_episodes_at_once),
+                ),
+                Preference.PreferenceItem.InfoPreference(stringResource(TLMR.strings.download_slots_anime_info)),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = downloadPreferences.saveChaptersAsCBZ,
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_cbz),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_download_cbz_summary),
+                ),
+                // AniTenshi: this was among the deletion settings. It counts for every download of an episode
+                // (AnimeDownloadManager.downloadEpisodes), not only the automatic ones, and the line says so.
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = downloadPreferences.downloadFillermarkedItems,
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_fillers),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_download_fillers_summary),
+                ),
             ),
         )
     }
 
+    /**
+     * AniTenshi: the settings of this group count for deleting by hand too (AnimeDownloadManager.deleteEpisodes and
+     * MangaDownloadManager.deleteChapters filter by bookmark and by category), so none of them is grayed out when no
+     * automatic deletion is on, and the group is just "Deletion".
+     */
     @Composable
     private fun getDeleteChaptersGroup(
         downloadPreferences: DownloadPreferences,
@@ -127,31 +161,28 @@ data object SettingsDownloadScreen : SearchableSettings {
         mangaCategories: List<Category>,
     ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
-            title = stringResource(AYMR.strings.pref_category_delete_chapters),
+            title = stringResource(TLMR.strings.anitenshi_settings_download_delete_group),
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadPreferences.removeAfterMarkedAsRead,
-                    title = stringResource(AYMR.strings.pref_remove_after_marked_as_read),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_delete_marked),
                 ),
+                // AniTenshi: the choices said "read chapter" for the episodes too
                 Preference.PreferenceItem.ListPreference(
                     preference = downloadPreferences.removeAfterReadSlots,
                     entries = mapOf(
                         -1 to stringResource(MR.strings.disabled),
-                        0 to stringResource(MR.strings.last_read_chapter),
-                        1 to stringResource(MR.strings.second_to_last),
-                        2 to stringResource(MR.strings.third_to_last),
-                        3 to stringResource(MR.strings.fourth_to_last),
-                        4 to stringResource(MR.strings.fifth_to_last),
+                        0 to stringResource(TLMR.strings.anitenshi_settings_download_delete_last),
+                        1 to stringResource(TLMR.strings.anitenshi_settings_download_delete_second),
+                        2 to stringResource(TLMR.strings.anitenshi_settings_download_delete_third),
+                        3 to stringResource(TLMR.strings.anitenshi_settings_download_delete_fourth),
+                        4 to stringResource(TLMR.strings.anitenshi_settings_download_delete_fifth),
                     ),
-                    title = stringResource(AYMR.strings.pref_remove_after_read),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_delete_after),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadPreferences.removeBookmarkedChapters,
-                    title = stringResource(AYMR.strings.pref_remove_bookmarked_chapters),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = downloadPreferences.downloadFillermarkedItems,
-                    title = stringResource(AYMR.strings.pref_download_fillermarked_items),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_delete_bookmarked),
                 ),
                 getExcludedAnimeCategoriesPreference(
                     downloadPreferences = downloadPreferences,
@@ -175,7 +206,7 @@ data object SettingsDownloadScreen : SearchableSettings {
             entries = categories()
                 .associate { it.id.toString() to it.visualName }
                 .toMap(),
-            title = stringResource(AYMR.strings.pref_remove_exclude_categories_manga),
+            title = stringResource(TLMR.strings.anitenshi_settings_download_keep_manga_categories),
         )
     }
 
@@ -189,7 +220,7 @@ data object SettingsDownloadScreen : SearchableSettings {
             entries = categories()
                 .associate { it.id.toString() to it.visualName }
                 .toMap(),
-            title = stringResource(AYMR.strings.pref_remove_exclude_categories_anime),
+            title = stringResource(TLMR.strings.anitenshi_settings_download_keep_anime_categories),
         )
     }
 
@@ -211,8 +242,8 @@ data object SettingsDownloadScreen : SearchableSettings {
         var showAnimeDialog by rememberSaveable { mutableStateOf(false) }
         if (showAnimeDialog) {
             TriStateListDialog(
-                title = stringResource(AYMR.strings.anime_categories),
-                message = stringResource(MR.strings.pref_download_new_categories_details),
+                title = stringResource(TLMR.strings.anitenshi_settings_download_anime_categories),
+                message = stringResource(TLMR.strings.anitenshi_settings_download_categories_details),
                 items = allAnimeCategories,
                 initialChecked = includedAnime.mapNotNull { id -> allAnimeCategories.find { it.id.toString() == id } },
                 initialInversed = excludedAnime.mapNotNull { id -> allAnimeCategories.find { it.id.toString() == id } },
@@ -242,8 +273,8 @@ data object SettingsDownloadScreen : SearchableSettings {
         var showDialog by rememberSaveable { mutableStateOf(false) }
         if (showDialog) {
             TriStateListDialog(
-                title = stringResource(AYMR.strings.manga_categories),
-                message = stringResource(MR.strings.pref_download_new_categories_details),
+                title = stringResource(TLMR.strings.anitenshi_settings_download_manga_categories),
+                message = stringResource(TLMR.strings.anitenshi_settings_download_categories_details),
                 items = allMangaCategories,
                 initialChecked = included.mapNotNull { id -> allMangaCategories.find { it.id.toString() == id } },
                 initialInversed = excluded.mapNotNull { id -> allMangaCategories.find { it.id.toString() == id } },
@@ -270,11 +301,11 @@ data object SettingsDownloadScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadNewUnseenEpisodesOnlyPref,
-                    title = stringResource(AYMR.strings.pref_download_new_unseen_episodes_only),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_skip_seen_duplicates),
                     enabled = downloadNewEpisodes,
                 ),
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.anime_categories),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_anime_categories),
                     subtitle = getCategoriesLabel(
                         allCategories = allAnimeCategories,
                         included = includedAnime,
@@ -285,15 +316,15 @@ data object SettingsDownloadScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadNewChaptersPref,
-                    title = stringResource(MR.strings.pref_download_new),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_new_chapters),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadNewUnreadChaptersOnlyPref,
-                    title = stringResource(MR.strings.pref_download_new_unread_chapters_only),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_skip_read_duplicates),
                     enabled = downloadNewChapters,
                 ),
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.manga_categories),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_manga_categories),
                     subtitle = getCategoriesLabel(
                         allCategories = allMangaCategories,
                         included = included,
@@ -311,7 +342,7 @@ data object SettingsDownloadScreen : SearchableSettings {
         downloadPreferences: DownloadPreferences,
     ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.download_ahead),
+            title = stringResource(TLMR.strings.anitenshi_settings_download_ahead_group),
             preferenceItems = listOf(
                 Preference.PreferenceItem.ListPreference(
                     preference = downloadPreferences.autoDownloadWhileWatching,
@@ -320,11 +351,16 @@ data object SettingsDownloadScreen : SearchableSettings {
                             if (it == 0) {
                                 stringResource(MR.strings.disabled)
                             } else {
-                                pluralStringResource(AYMR.plurals.next_unseen_episodes, count = it, it)
+                                // AniTenshi: it said "puntata" in Italian
+                                pluralStringResource(
+                                    TLMR.plurals.anitenshi_settings_download_ahead_episodes,
+                                    count = it,
+                                    it,
+                                )
                             }
                         }
                         .toMap(),
-                    title = stringResource(AYMR.strings.auto_download_while_watching),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_ahead_watching),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = downloadPreferences.autoDownloadWhileReading,
@@ -337,22 +373,30 @@ data object SettingsDownloadScreen : SearchableSettings {
                             }
                         }
                         .toMap(),
-                    title = stringResource(MR.strings.auto_download_while_reading),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_ahead_reading),
                 ),
                 Preference.PreferenceItem.InfoPreference(
-                    stringResource(AYMR.strings.download_ahead_info),
+                    stringResource(TLMR.strings.anitenshi_settings_download_ahead_info),
                 ),
             ),
         )
     }
 
+    /**
+     * AniTenshi: the download settings used less often (round 5 of the settings texts): the three about file names,
+     * together (two came from Settings > Advanced, where their texts were written in round 4), and the external
+     * download app, which had a group of its own. The list of apps shows only with its switch on, and "None" is
+     * in the app's language (it was written in the code).
+     */
     @Composable
-    private fun getExternalDownloaderGroup(
+    private fun getAdvancedGroup(
         downloadPreferences: DownloadPreferences,
+        libraryPreferences: LibraryPreferences,
         basePreferences: BasePreferences,
     ): Preference.PreferenceGroup {
         val useExternalDownloader = downloadPreferences.useExternalDownloader
         val externalDownloaderPreference = downloadPreferences.externalDownloaderSelection
+        val externalDownloaderOn by useExternalDownloader.collectAsState()
 
         val pm = basePreferences.context.packageManager
         val installedPackages = pm.getInstalledPackages(0)
@@ -370,19 +414,36 @@ data object SettingsDownloadScreen : SearchableSettings {
             .map { pm.getApplicationLabel(it.applicationInfo!!).toString() }
 
         val packageNamesMap: Map<String, String> =
-            mapOf("" to "None") + packageNames.zip(packageNamesReadable).toMap()
+            mapOf("" to stringResource(MR.strings.none)) + packageNames.zip(packageNamesReadable).toMap()
 
         return Preference.PreferenceGroup(
-            title = stringResource(AYMR.strings.pref_category_external_downloader),
+            title = stringResource(MR.strings.pref_category_advanced),
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = downloadPreferences.includeHashInDownloadFilenames,
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_episode_hash),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_download_episode_hash_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.enableChapterNameHash,
+                    title = stringResource(TLMR.strings.anitenshi_settings_advanced_chapter_hash),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_advanced_chapter_hash_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.disallowNonAsciiFilenames,
+                    title = stringResource(TLMR.strings.anitenshi_settings_advanced_ascii),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_advanced_ascii_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = useExternalDownloader,
-                    title = stringResource(AYMR.strings.pref_use_external_downloader),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_external),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_download_external_summary),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = externalDownloaderPreference,
                     entries = packageNamesMap.toMap(),
-                    title = stringResource(AYMR.strings.pref_external_downloader_selection),
+                    title = stringResource(TLMR.strings.anitenshi_settings_download_external_app),
+                    enabled = externalDownloaderOn,
                 ),
             ),
         )

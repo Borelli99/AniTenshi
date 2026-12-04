@@ -124,4 +124,9 @@
         <item quantity="one">%d title outside your library</item>
         <item quantity="other">%d titles outside your library</item>
     </plurals>
+    <!-- AniTenshi: Settings > Downloads (round 5 of the settings texts) -->
+    <plurals name="anitenshi_settings_download_ahead_episodes">
+        <item quantity="one">Next unwatched episode</item>
+        <item quantity="other">Next %d unwatched episodes</item>
+    </plurals>
 </resources>

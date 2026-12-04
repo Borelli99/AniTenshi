@@ -77,6 +77,9 @@ import tachiyomi.core.common.preference.Preference as BasePreference
  * data saver, extensions, library, data, and at the bottom what is needed to report a problem (logs, debug info).
  * New texts are anitenshi_settings_advanced_* keys. The two reader settings that were here (high quality reader,
  * reset per-series settings) are now in Settings > Manga reader > Advanced; the debug info page stays in English.
+ * The two about file names (unique code in chapter names, plain characters only) are in Settings > Downloads >
+ * Advanced since round 5, next to the unique code in episode names; they keep their anitenshi_settings_advanced_*
+ * texts.
  */
 @Serializable
 data object SettingsAdvancedScreen : SearchableSettings {
@@ -523,16 +526,8 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     title = stringResource(TLMR.strings.anitenshi_settings_advanced_source_titles),
                     subtitle = stringResource(TLMR.strings.anitenshi_settings_advanced_source_titles_summary),
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.disallowNonAsciiFilenames,
-                    title = stringResource(TLMR.strings.anitenshi_settings_advanced_ascii),
-                    subtitle = stringResource(TLMR.strings.anitenshi_settings_advanced_ascii_summary),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.enableChapterNameHash,
-                    title = stringResource(TLMR.strings.anitenshi_settings_advanced_chapter_hash),
-                    subtitle = stringResource(TLMR.strings.anitenshi_settings_advanced_chapter_hash_summary),
-                ),
+                // AniTenshi: the plain characters and the unique code in chapter names are in Settings > Downloads >
+                // Advanced (round 5 of the settings texts), with the other setting about file names
             ),
         )
     }

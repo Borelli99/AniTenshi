@@ -127,4 +127,10 @@
     <item quantity="many">%d titoli fuori libreria</item>
     <item quantity="other">%d titoli fuori libreria</item>
   </plurals>
+  <!-- AniTenshi: Impostazioni > Download (giro 5 dei testi delle impostazioni) -->
+  <plurals name="anitenshi_settings_download_ahead_episodes">
+    <item quantity="one">Il prossimo episodio non visto</item>
+    <item quantity="many">I prossimi %d episodi non visti</item>
+    <item quantity="other">I prossimi %d episodi non visti</item>
+  </plurals>
 </resources>

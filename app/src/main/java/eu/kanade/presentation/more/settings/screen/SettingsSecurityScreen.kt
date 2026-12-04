@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -34,14 +35,19 @@ data object SettingsSecurityScreen : SearchableSettings {
         val useAuthPref = securityPreferences.useAuthenticator
         val useAuth by useAuthPref.collectAsState()
 
+        // AniTenshi: clearer texts (round 7 of the settings texts). Without a screen lock on the phone the
+        // app lock can't work: it stays in sight, grayed out, with the reason (it used to disappear).
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
                 preference = useAuthPref,
-                title = stringResource(MR.strings.lock_with_biometrics),
+                title = stringResource(TLMR.strings.anitenshi_settings_security_lock),
+                subtitle = stringResource(TLMR.strings.anitenshi_settings_security_lock_summary),
                 enabled = authSupported,
+                disabledReason = stringResource(TLMR.strings.anitenshi_settings_security_lock_no_screen_lock)
+                    .takeUnless { authSupported },
                 onValueChanged = {
                     (context as FragmentActivity).authenticate(
-                        title = context.stringResource(MR.strings.lock_with_biometrics),
+                        title = context.stringResource(TLMR.strings.anitenshi_settings_security_lock),
                     )
                 },
             ),
@@ -50,38 +56,47 @@ data object SettingsSecurityScreen : SearchableSettings {
                 entries = LockAfterValues
                     .associateWith {
                         when (it) {
-                            -1 -> stringResource(MR.strings.lock_never)
+                            // -1: locks again only when the app starts from scratch (SecureActivityDelegate)
+                            -1 -> stringResource(TLMR.strings.anitenshi_settings_security_relock_never)
 
-                            0 -> stringResource(MR.strings.lock_always)
+                            0 -> stringResource(TLMR.strings.anitenshi_settings_security_relock_always)
 
                             else -> pluralStringResource(
-                                MR.plurals.lock_after_mins,
+                                TLMR.plurals.anitenshi_settings_security_relock_after,
                                 count = it,
                                 it,
                             )
                         }
                     }
                     .toMap(),
-                title = stringResource(MR.strings.lock_when_idle),
+                title = stringResource(TLMR.strings.anitenshi_settings_security_relock),
                 enabled = authSupported && useAuth,
                 onValueChanged = {
                     (context as FragmentActivity).authenticate(
-                        title = context.stringResource(MR.strings.lock_when_idle),
+                        title = context.stringResource(TLMR.strings.anitenshi_settings_security_relock),
                     )
                 },
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = securityPreferences.hideNotificationContent(),
-                title = stringResource(MR.strings.hide_notification_content),
+                title = stringResource(TLMR.strings.anitenshi_settings_security_hide_notifications),
             ),
             Preference.PreferenceItem.ListPreference(
                 preference = securityPreferences.secureScreen(),
                 entries = SecurityPreferences.SecureScreenMode.entries
-                    .associateWith { stringResource(it.titleRes) }
+                    .associateWith {
+                        when (it) {
+                            SecurityPreferences.SecureScreenMode.INCOGNITO ->
+                                stringResource(TLMR.strings.anitenshi_settings_security_secure_screen_incognito)
+                            else -> stringResource(it.titleRes)
+                        }
+                    }
                     .toMap(),
-                title = stringResource(MR.strings.secure_screen),
+                title = stringResource(TLMR.strings.anitenshi_settings_security_secure_screen),
             ),
-            Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.secure_screen_summary)),
+            Preference.PreferenceItem.InfoPreference(
+                stringResource(TLMR.strings.anitenshi_settings_security_secure_screen_info),
+            ),
         )
     }
 }

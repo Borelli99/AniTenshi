@@ -5,6 +5,7 @@ package eu.kanade.tachiyomi.ui.setting.connections
 import android.os.Bundle
 import android.util.Log
 import eu.kanade.domain.connections.service.ConnectionsPreferences
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.ConnectionsManager
 import eu.kanade.tachiyomi.data.connections.discord.DiscordAccount
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -65,16 +66,17 @@ class DiscordLoginActivity : BaseActivity() {
                             handleLoginSuccess()
                         } else {
                             Log.e(TAG, "Failed to fetch user info")
-                            handleLoginError("Failed to fetch Discord user info")
+                            // AniTenshi: the three messages were in English only
+                            handleLoginError(getString(R.string.anitenshi_discord_login_no_data))
                         }
                     } else {
                         Log.e(TAG, "Access token is null after successful authorization")
-                        handleLoginError("Authorization succeeded but no token received")
+                        handleLoginError(getString(R.string.anitenshi_discord_login_no_data))
                     }
                 }
             } else {
                 Log.e(TAG, "Authorization failed or was cancelled")
-                handleLoginError("Discord authorization failed or was cancelled")
+                handleLoginError(getString(R.string.anitenshi_discord_login_failed))
             }
         }
     }

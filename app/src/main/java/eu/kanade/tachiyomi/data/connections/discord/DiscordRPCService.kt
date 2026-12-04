@@ -378,7 +378,8 @@ class DiscordRPCService : Service() {
 
             try {
                 val categories = getAnimeCategories(context, playerData.animeId)
-                val discordIncognito = isIncognito(context, categories, playerData.incognitoMode)
+                val hiddenCategories = context.appGraph.connectionsPreferences.discordRPCIncognitoCategories().get()
+                val discordIncognito = isIncognito(context, categories, hiddenCategories, playerData.incognitoMode)
 
                 val animeTitle = playerData.animeTitle.takeUnless { discordIncognito }
                 val episodeNumber = getFormattedEpisodeNumber(context, playerData, discordIncognito)
@@ -429,7 +430,10 @@ class DiscordRPCService : Service() {
             if (readerData.mangaId == null) return
             try {
                 val categories = getMangaCategories(context, readerData.mangaId)
-                val discordIncognito = isIncognito(context, categories, readerData.incognitoMode)
+                // AniTenshi: the manga categories to hide (it checked manga against the anime ones)
+                val hiddenCategories = context.appGraph.connectionsPreferences
+                    .discordRPCIncognitoMangaCategories().get()
+                val discordIncognito = isIncognito(context, categories, hiddenCategories, readerData.incognitoMode)
 
                 val mangaTitle = readerData.mangaTitle.takeUnless { discordIncognito }
                 val chapterNumber = getFormattedChapterNumber(context, readerData, discordIncognito)
@@ -494,11 +498,15 @@ class DiscordRPCService : Service() {
                 .run { ifEmpty { plus(UNCATEGORIZED_ID.toString()) } }
         }
 
-        private fun isIncognito(context: Context, categories: List<String>, incognitoMode: Boolean): Boolean {
+        private fun isIncognito(
+            context: Context,
+            categories: List<String>,
+            hiddenCategories: Set<String>,
+            incognitoMode: Boolean,
+        ): Boolean {
             val connectionsPreferences = context.appGraph.connectionsPreferences
             val discordIncognitoMode = connectionsPreferences.discordRPCIncognito().get()
-            val incognitoCategories = connectionsPreferences.discordRPCIncognitoCategories().get()
-            val incognitoCategory = categories.fastAny { it in incognitoCategories }
+            val incognitoCategory = categories.fastAny { it in hiddenCategories }
             return discordIncognitoMode || incognitoMode || incognitoCategory
         }
 
@@ -511,9 +519,11 @@ class DiscordRPCService : Service() {
             if (discordIncognito) return null
             val connectionsPreferences = context.appGraph.connectionsPreferences
 
+            // AniTenshi: in the app's language (they were in English for everyone but Spanish). Spanish keeps its
+            // own words, as our texts are not translated into Spanish yet.
             val isSpanish = java.util.Locale.getDefault().language == "es"
-            val movieText = if (isSpanish) "Película" else "Movie"
-            val episodeText = if (isSpanish) "Episodio" else "Episode"
+            val movieText = if (isSpanish) "Película" else context.getString(R.string.anitenshi_discord_movie)
+            val episodeText = if (isSpanish) "Episodio" else context.getString(R.string.anitenshi_discord_episode)
 
             val progress = playerData.episodeProgress
             if (progress != null) {
@@ -575,12 +585,13 @@ class DiscordRPCService : Service() {
             if (discordIncognito) return null
             val connectionsPreferences = context.appGraph.connectionsPreferences
 
+            // AniTenshi: in the app's language, as for episodes
             val isSpanish = java.util.Locale.getDefault().language == "es"
-            val chapterText = if (isSpanish) "Capítulo" else "Chapter"
+            val chapterText = if (isSpanish) "Capítulo" else context.getString(R.string.anitenshi_discord_chapter)
             val pageProgress = if (isSpanish) {
                 "Pág. ${chapterProgress.first}/${chapterProgress.second}"
             } else {
-                "Page ${chapterProgress.first}/${chapterProgress.second}"
+                context.getString(R.string.anitenshi_discord_page, chapterProgress.first, chapterProgress.second)
             }
 
             if (connectionsPreferences.useChapterTitles().get()) {

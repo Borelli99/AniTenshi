@@ -42,6 +42,7 @@ import mihon.icons.materialsymbols.rounded.VisibilityOff
 import mihon.icons.simpleicons.Discord
 import mihon.icons.simpleicons.SimpleIcons
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -172,7 +173,12 @@ private fun ExtensionStoresListItem(
                             } else {
                                 MaterialSymbols.Rounded.Visibility
                             },
-                            contentDescription = stringResource(MR.strings.action_disable),
+                            // AniTenshi: it said "Disable" also when the button turns the repo on
+                            contentDescription = if (isDisabled) {
+                                stringResource(TLMR.strings.anitenshi_repo_turn_on)
+                            } else {
+                                stringResource(TLMR.strings.anitenshi_repo_turn_off)
+                            },
                         )
                     }
                     // KMK <--

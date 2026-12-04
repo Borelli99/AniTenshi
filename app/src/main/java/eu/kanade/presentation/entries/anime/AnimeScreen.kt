@@ -514,8 +514,10 @@ private fun AnimeScreenSmallImpl(
                     onClickEditInfo = onEditInfoClicked.takeIf { state.anime.favorite },
                     // SY <--
                     // KMK -->
+                    // AniTenshi: only with the suggestions on (it showed also with them off)
                     onClickRelatedAnimes = onRelatedAnimesScreenClick.takeIf {
-                        !expandRelatedAnimes &&
+                        relatedAnimesEnabled &&
+                            !expandRelatedAnimes &&
                             showRelatedAnimesInOverflow
                     },
                     // KMK <--
@@ -1030,8 +1032,10 @@ fun AnimeScreenLargeImpl(
                     onClickEditInfo = onEditInfoClicked.takeIf { state.anime.favorite },
                     // SY <--
                     // KMK -->
+                    // AniTenshi: only with the suggestions on (it showed also with them off)
                     onClickRelatedAnimes = onRelatedAnimesScreenClick.takeIf {
-                        !expandRelatedAnimes &&
+                        relatedAnimesEnabled &&
+                            !expandRelatedAnimes &&
                             showRelatedAnimesInOverflow
                     },
                     // KMK <--

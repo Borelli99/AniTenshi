@@ -134,4 +134,13 @@
         <item quantity="one">Cache cleared: %d file deleted</item>
         <item quantity="other">Cache cleared: %d files deleted</item>
     </plurals>
+    <!-- AniTenshi: Settings > Security and Browse (round 7 of the settings texts) -->
+    <plurals name="anitenshi_settings_security_relock_after">
+        <item quantity="one">After %d minute away</item>
+        <item quantity="other">After %d minutes away</item>
+    </plurals>
+    <plurals name="anitenshi_settings_browse_repo_count">
+        <item quantity="one">%d repo</item>
+        <item quantity="other">%d repos</item>
+    </plurals>
 </resources>

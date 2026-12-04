@@ -18,7 +18,10 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import mihon.core.navigation.LocalNavigator
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 data class ExtensionStoreDeepLinkEvent(val url: String)
@@ -59,6 +62,9 @@ fun ExtensionStoresScreen(
 
     ExtensionStoresScreen(
         state = successState,
+        title = stringResource(
+            if (isManga) AYMR.strings.label_manga_extension_repos else AYMR.strings.label_anime_extension_repos,
+        ),
         onClickCreate = { viewModel.showDialog(ExtensionStoreDialog.Create()) },
         onCopy = { context.copyToClipboard(it.indexUrl, it.indexUrl) },
         onOpenWebsite = { it.contact.website.let(context::openInBrowser) },
@@ -66,11 +72,11 @@ fun ExtensionStoresScreen(
         onClickDelete = { viewModel.showDialog(ExtensionStoreDialog.Delete(it)) },
         onClickEnable = {
             viewModel.enableRepo(it)
-            context.toast(TLMR.strings.extensions_page_need_refresh)
+            context.toast(TLMR.strings.anitenshi_repo_refresh_extensions)
         },
         onClickDisable = {
             viewModel.disableRepo(it)
-            context.toast(TLMR.strings.extensions_page_need_refresh)
+            context.toast(TLMR.strings.anitenshi_repo_refresh_extensions)
         },
         onClickRefresh = { viewModel.refreshRepos() },
         navigateUp = navigator::pop,
@@ -85,7 +91,8 @@ fun ExtensionStoresScreen(
                 onCreate = { viewModel.createRepo(it) },
                 storeIndexUrls = successState.stores.map { it.indexUrl }.toSet(),
                 processing = dialog.processing,
-                errorMessage = dialog.errorMessage,
+                // An empty message: the error had no text of its own
+                errorMessage = dialog.errorMessage?.ifEmpty { stringResource(MR.strings.unknown_error) },
             )
         }
 
@@ -105,7 +112,8 @@ fun ExtensionStoresScreen(
                 storeIndexUrl = dialog.url,
                 storeAlreadyExists = dialog.alreadyExists,
                 processing = dialog.processing,
-                errorMessage = dialog.errorMessage,
+                // An empty message: the error had no text of its own
+                errorMessage = dialog.errorMessage?.ifEmpty { stringResource(MR.strings.unknown_error) },
             )
         }
     }

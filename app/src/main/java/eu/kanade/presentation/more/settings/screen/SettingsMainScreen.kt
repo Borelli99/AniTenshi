@@ -260,7 +260,8 @@ data object SettingsMainScreen : NavKey {
                     titleRes = MR.strings.browse,
                     icon = MaterialSymbols.Rounded.Explore,
                     screen = SettingsBrowseScreen,
-                    subtitle = { stringResource(MR.strings.pref_browse_summary) },
+                    // AniTenshi: it said "global search" too, which isn't on that page
+                    subtitle = { stringResource(TLMR.strings.anitenshi_settings_browse_summary) },
                 ),
                 Item(
                     titleRes = MR.strings.pref_category_downloads,

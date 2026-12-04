@@ -28,6 +28,7 @@ import org.xmlpull.v1.XmlPullParser
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.R
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -107,7 +108,8 @@ private fun getLangs(context: Context): List<Language> = buildList {
     }
 
     sortBy { it.displayName }
-    add(0, Language("", context.stringResource(MR.strings.label_default), null))
+    // AniTenshi: no language chosen = the phone's (it said "Default")
+    add(0, Language("", context.stringResource(TLMR.strings.anitenshi_settings_follow_system), null))
 }
 
 private data class Language(

@@ -25,6 +25,8 @@ import tachiyomi.presentation.core.util.plus
 @Composable
 fun ExtensionStoresScreen(
     state: ExtensionStoreScreenState.Success,
+    // AniTenshi: says which repos these are, anime or manga (it was "Extension stores" for both)
+    title: String,
     onClickCreate: () -> Unit,
     onCopy: (ExtensionStore) -> Unit,
     onOpenWebsite: (ExtensionStore) -> Unit,
@@ -42,7 +44,7 @@ fun ExtensionStoresScreen(
         topBar = { scrollBehavior ->
             AppBar(
                 navigateUp = navigateUp,
-                title = stringResource(MR.strings.extensionStores),
+                title = title,
                 scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(onClick = onClickRefresh) {

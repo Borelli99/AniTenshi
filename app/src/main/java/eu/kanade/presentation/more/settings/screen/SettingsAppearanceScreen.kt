@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen
 
 import android.app.Activity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -22,6 +23,7 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDateTime
@@ -32,7 +34,6 @@ import mihon.core.navigation.AppCustomThemeColorPickerRoute
 import mihon.core.navigation.AppLanguageRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -50,15 +51,13 @@ data object SettingsAppearanceScreen : SearchableSettings {
         val context = LocalContext.current
         val uiPreferences = remember { context.appGraph.uiPreferences }
 
+        // AniTenshi: groups from the most used down (round 7 of the settings texts). The "Fork settings"
+        // group is gone: its settings are in "Entry page", with the suggestions switch from Browse.
         return listOf(
             getThemeGroup(uiPreferences = uiPreferences),
-            // KMK -->
-            getAnimeInfoThemeGroup(uiPreferences = uiPreferences),
-            // KMK <--
-            getDisplayGroup(uiPreferences = uiPreferences),
-            // SY -->
-            getForkGroup(uiPreferences = uiPreferences),
-            // SY <--
+            getEntryPageGroup(uiPreferences = uiPreferences),
+            getLanguageGroup(uiPreferences = uiPreferences),
+            getAdvancedGroup(uiPreferences = uiPreferences),
         )
     }
 
@@ -82,7 +81,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
         val customPreferenceItem = if (appTheme == AppTheme.CUSTOM) {
             listOf(
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(TLMR.strings.pref_custom_color),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_custom_color),
                     subtitle = stringResource(TLMR.strings.custom_color_description),
                     onClick = { navigator.push(AppCustomThemeColorPickerRoute) },
                 ),
@@ -104,7 +103,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
             title = stringResource(MR.strings.pref_category_theme),
             preferenceItems = listOf(
                 Preference.PreferenceItem.CustomPreference(
-                    title = stringResource(MR.strings.pref_app_theme),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_app_theme),
                 ) {
                     Column {
                         AppThemeModePreferenceWidget(
@@ -125,7 +124,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 *customPreferenceItem.toTypedArray(),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = amoledPref,
-                    title = stringResource(MR.strings.pref_dark_theme_pure_black),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_pure_black),
                     enabled = themeMode != ThemeMode.LIGHT,
                     onValueChanged = {
                         (context as? Activity)?.let { ActivityCompat.recreate(it) }
@@ -153,11 +152,16 @@ data object SettingsAppearanceScreen : SearchableSettings {
     }
 
     @Composable
-    private fun getAnimeInfoThemeGroup(
+    private fun getEntryPageGroup(
         uiPreferences: UiPreferences,
     ): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val sourcePreferences = remember { context.appGraph.sourcePreferences }
+        val relatedAnimes by sourcePreferences.relatedAnimes.collectAsState()
+        val expandRelatedAnimes by uiPreferences.expandRelatedAnimes.collectAsState()
+
         return Preference.PreferenceGroup(
-            title = stringResource(TLMR.strings.pref_anime_info),
+            title = stringResource(TLMR.strings.anitenshi_settings_appearance_entry_group),
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.usePanoramaCoverMangaInfo,
@@ -169,16 +173,50 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     title = stringResource(TLMR.strings.pref_top_align_cover),
                     subtitle = stringResource(TLMR.strings.pref_top_align_cover_summary),
                 ),
+                // Only the manga page shows images in the description (MangaInfoHeader).
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.imagesInDescription,
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_images_description),
+                ),
+                // The cast shows only on an anime's page, and only with a tracker logged in.
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.showCast,
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_show_cast),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_appearance_show_cast_summary),
+                ),
+                // The suggestions switch lives in SourcePreferences but sits here, with the settings that
+                // depend on it: those are hidden while it is off.
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = sourcePreferences.relatedAnimes,
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_suggestions),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_appearance_suggestions_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.expandRelatedAnimes,
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_suggestions_expanded),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_appearance_suggestions_expanded_summary),
+                    enabled = relatedAnimes,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.relatedAnimesInOverflow,
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_suggestions_menu),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_appearance_suggestions_menu_summary),
+                    enabled = relatedAnimes && !expandRelatedAnimes,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.showHomeOnRelatedAnimes,
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_suggestions_home),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_appearance_suggestions_home_summary),
+                    enabled = relatedAnimes,
+                ),
             ),
         )
     }
-    // KMK <--
 
     @Composable
-    private fun getDisplayGroup(
+    private fun getLanguageGroup(
         uiPreferences: UiPreferences,
     ): Preference.PreferenceGroup {
-        val context = LocalContext.current
         val navigator = LocalNavigator.current
         val locale = LocalLocale.current
         val is24HourSystem = rememberIs24HourSystem()
@@ -190,33 +228,21 @@ data object SettingsAppearanceScreen : SearchableSettings {
             UiPreferences.dateFormat(dateFormat, locale.platformLocale).format(now)
         }
 
+        // The language in use, as the language list names it; no language chosen = the phone's.
+        val appLanguageTag = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag().orEmpty()
+        val appLanguage = if (appLanguageTag.isEmpty()) {
+            stringResource(TLMR.strings.anitenshi_settings_follow_system)
+        } else {
+            LocaleHelper.getLocalizedDisplayName(appLanguageTag)
+        }
+
         return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.pref_category_display),
+            title = stringResource(TLMR.strings.anitenshi_settings_appearance_language_group),
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_app_language),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_app_language),
+                    subtitle = appLanguage,
                     onClick = { navigator.push(AppLanguageRoute) },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.tabletUiMode,
-                    entries = TabletUiMode.entries
-                        .associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_tablet_ui_mode),
-                    onValueChanged = {
-                        context.toast(TLMR.strings.anitenshi_requires_restart)
-                        true
-                    },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.startScreen,
-                    entries = StartScreen.entries
-                        .associateWith { stringResource(it.titleRes) }
-                        .toMap(),
-                    title = stringResource(AYMR.strings.pref_start_screen),
-                    onValueChanged = {
-                        context.toast(TLMR.strings.anitenshi_requires_restart)
-                        true
-                    },
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.dateFormat,
@@ -225,7 +251,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
                             val formattedDate = UiPreferences.dateFormat(it, locale.platformLocale).format(now)
                             "${it.ifEmpty { stringResource(MR.strings.label_default) }} ($formattedDate)"
                         },
-                    title = stringResource(MR.strings.pref_date_format),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_date_format),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.timeFormat,
@@ -236,122 +262,86 @@ data object SettingsAppearanceScreen : SearchableSettings {
                                 locale.platformLocale,
                                 is24HourSystem,
                             ).format(now)
-                            "${stringResource(it.titleRes)} ($formattedTime)"
+                            // The inherited names have no Italian translation.
+                            val name = when (it) {
+                                TimeFormat.FOLLOW_LANGUAGE ->
+                                    stringResource(TLMR.strings.anitenshi_settings_appearance_time_follow_language)
+                                TimeFormat.FOLLOW_SYSTEM ->
+                                    stringResource(TLMR.strings.anitenshi_settings_follow_system)
+                                TimeFormat.HOURS_24 ->
+                                    stringResource(TLMR.strings.anitenshi_settings_appearance_time_24)
+                                TimeFormat.HOURS_12 ->
+                                    stringResource(TLMR.strings.anitenshi_settings_appearance_time_12)
+                            }
+                            "$name ($formattedTime)"
                         },
                     title = stringResource(MR.strings.pref_time_format),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.relativeTime,
-                    title = stringResource(MR.strings.pref_relative_format),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_relative_dates),
                     subtitle = stringResource(
                         MR.strings.pref_relative_format_summary,
                         stringResource(MR.strings.relative_time_today),
                         formattedDateNow,
                     ),
                 ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getAdvancedGroup(
+        uiPreferences: UiPreferences,
+    ): Preference.PreferenceGroup {
+        val context = LocalContext.current
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.pref_category_advanced),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.startScreen,
+                    entries = StartScreen.entries
+                        .associateWith { stringResource(it.titleRes) }
+                        .toMap(),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_start_screen),
+                    onValueChanged = {
+                        context.toast(TLMR.strings.anitenshi_requires_restart)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.tabletUiMode,
+                    entries = TabletUiMode.entries
+                        .associateWith {
+                            when (it) {
+                                TabletUiMode.AUTOMATIC ->
+                                    stringResource(TLMR.strings.anitenshi_settings_appearance_tablet_auto)
+                                TabletUiMode.ALWAYS -> stringResource(MR.strings.lock_always)
+                                TabletUiMode.LANDSCAPE ->
+                                    stringResource(TLMR.strings.anitenshi_settings_appearance_tablet_landscape)
+                                TabletUiMode.NEVER -> stringResource(MR.strings.lock_never)
+                            }
+                        },
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_tablet),
+                    onValueChanged = {
+                        context.toast(TLMR.strings.anitenshi_requires_restart)
+                        true
+                    },
+                ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showEpisodeTimestamps,
-                    title = stringResource(TLMR.strings.pref_show_episode_timestamp),
-                    subtitle = stringResource(TLMR.strings.pref_show_episode_timestamp_summary),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_episode_dates),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_appearance_episode_dates_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showChapterTimestamps,
-                    title = stringResource(TLMR.strings.pref_show_chapter_timestamp),
-                    subtitle = stringResource(TLMR.strings.pref_show_chapter_timestamp_summary),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.imagesInDescription,
-                    title = stringResource(MR.strings.pref_display_images_description),
+                    title = stringResource(TLMR.strings.anitenshi_settings_appearance_chapter_dates),
+                    subtitle = stringResource(TLMR.strings.anitenshi_settings_appearance_chapter_dates_summary),
                 ),
             ),
         )
     }
-
-    // SY -->
-    @Composable
-    fun getForkGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
-//        val previewsRowCount by uiPreferences.previewsRowCount().collectAsState()
-        // KMK -->
-        val context = LocalContext.current
-        val sourcePreferences = remember { context.appGraph.sourcePreferences }
-        val relatedAnimes by sourcePreferences.relatedAnimes.collectAsState()
-        val relatedMangasInOverflow by uiPreferences.expandRelatedAnimes.collectAsState()
-        val showCast by uiPreferences.showCast.collectAsState()
-        // KMK <--
-
-        return Preference.PreferenceGroup(
-            stringResource(TLMR.strings.pref_category_fork),
-            preferenceItems = listOf(
-                // KMK -->
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.usePanoramaCoverFlow(),
-//                    title = stringResource(KMR.strings.pref_panorama_cover_flow),
-//                    subtitle = stringResource(KMR.strings.pref_panorama_cover_flow_summary),
-//                ),
-                // KMK <--
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.expandFilters,
-//                    title = stringResource(SYMR.strings.toggle_expand_search_filters),
-//                ),
-//                // KMK -->
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.expandRelatedAnimes,
-                    title = stringResource(TLMR.strings.pref_expand_related_animes),
-                    subtitle = stringResource(TLMR.strings.pref_expand_related_animes_summary),
-                    enabled = relatedAnimes,
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.relatedAnimesInOverflow,
-                    enabled = !relatedMangasInOverflow,
-                    title = stringResource(TLMR.strings.put_related_animes_in_overflow),
-                    subtitle = stringResource(TLMR.strings.put_related_animes_in_overflow_summary),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.showHomeOnRelatedAnimes,
-                    title = stringResource(TLMR.strings.pref_show_home_on_related_animes),
-                    subtitle = stringResource(TLMR.strings.pref_show_home_on_related_animes_summary),
-                    enabled = relatedAnimes,
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.showCast,
-                    title = stringResource(TLMR.strings.pref_show_cast),
-                    subtitle = stringResource(TLMR.strings.pref_show_cast_summary),
-                ),
-                // KMK <--
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.recommendsInOverflow(),
-//                    title = stringResource(SYMR.strings.put_recommends_in_overflow),
-//                    subtitle = stringResource(SYMR.strings.put_recommends_in_overflow_summary),
-//                ),
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.mergeInOverflow(),
-//                    title = stringResource(SYMR.strings.put_merge_in_overflow),
-//                    subtitle = stringResource(SYMR.strings.put_merge_in_overflow_summary),
-//                ),
-//                Preference.PreferenceItem.SliderPreference(
-//                    value = previewsRowCount,
-//                    title = stringResource(SYMR.strings.pref_previews_row_count),
-//                    subtitle = if (previewsRowCount > 0) {
-//                        pluralStringResource(
-//                            SYMR.plurals.row_count,
-//                            previewsRowCount,
-//                            previewsRowCount,
-//                        )
-//                    } else {
-//                        stringResource(MR.strings.disabled)
-//                    },
-//                    min = 0,
-//                    max = 10,
-//                    onValueChanged = {
-//                        uiPreferences.previewsRowCount().set(it)
-//                        true
-//                    },
-//                ),
-            ),
-        )
-    }
-
-// SY <--
 }
 
 private val DateFormats = listOf(

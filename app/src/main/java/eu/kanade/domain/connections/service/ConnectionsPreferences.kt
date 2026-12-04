@@ -38,8 +38,15 @@ class ConnectionsPreferences(
 
     fun discordRPCIncognito() = preferenceStore.getBoolean("pref_discord_rpc_incognito", false)
 
+    // AniTenshi: anime categories only; the manga ones are in discordRPCIncognitoMangaCategories
     fun discordRPCIncognitoCategories() = preferenceStore.getStringSet(
         "discord_rpc_incognito_categories",
+        emptySet(),
+    )
+
+    // AniTenshi: the manga categories to hide on Discord (before, manga were checked against the anime ones)
+    fun discordRPCIncognitoMangaCategories() = preferenceStore.getStringSet(
+        "discord_rpc_incognito_manga_categories",
         emptySet(),
     )
 

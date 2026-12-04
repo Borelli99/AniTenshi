@@ -102,12 +102,14 @@ class ExtensionStoresViewModel(
                         when (it) {
                             is ExtensionStoreDialog.Create -> it.copy(
                                 processing = false,
-                                errorMessage = throwable.message ?: "unknown error",
+                                // AniTenshi: empty = "Unknown error", translated (it was in English only)
+                                errorMessage = throwable.message.orEmpty(),
                             )
 
                             is ExtensionStoreDialog.Confirm -> it.copy(
                                 processing = false,
-                                errorMessage = throwable.message ?: "unknown error",
+                                // AniTenshi: empty = "Unknown error", translated (it was in English only)
+                                errorMessage = throwable.message.orEmpty(),
                             )
 
                             else -> it

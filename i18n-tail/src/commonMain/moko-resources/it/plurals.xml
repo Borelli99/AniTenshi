@@ -139,4 +139,15 @@
     <item quantity="many">Cache svuotata: %d file tolti</item>
     <item quantity="other">Cache svuotata: %d file tolti</item>
   </plurals>
+  <!-- AniTenshi: Impostazioni > Sicurezza e Sfoglia (giro 7 dei testi delle impostazioni) -->
+  <plurals name="anitenshi_settings_security_relock_after">
+    <item quantity="one">Dopo %d minuto fuori dall\'app</item>
+    <item quantity="many">Dopo %d minuti fuori dall\'app</item>
+    <item quantity="other">Dopo %d minuti fuori dall\'app</item>
+  </plurals>
+  <plurals name="anitenshi_settings_browse_repo_count">
+    <item quantity="one">%d repo</item>
+    <item quantity="many">%d repo</item>
+    <item quantity="other">%d repo</item>
+  </plurals>
 </resources>

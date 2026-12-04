@@ -47,7 +47,7 @@ fun AppCustomThemeColorPickerScreen() {
     Scaffold(
         topBar = { scrollBehavior ->
             AppBar(
-                title = stringResource(TLMR.strings.pref_custom_color),
+                title = stringResource(TLMR.strings.anitenshi_settings_appearance_custom_color),
                 navigateUp = navigator::pop,
                 scrollBehavior = scrollBehavior,
             )

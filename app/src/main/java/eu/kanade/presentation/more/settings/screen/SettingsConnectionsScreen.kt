@@ -44,7 +44,6 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
 import eu.kanade.tachiyomi.util.system.openDiscordLoginActivity
 import eu.kanade.tachiyomi.util.system.toast
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.LocalNavigator
@@ -80,25 +79,23 @@ data object SettingsConnectionsScreen : SearchableSettings {
             }
         }
 
+        // AniTenshi: clearer texts (round 7 of the settings texts). No group title (Discord is the only
+        // service); the two lines say what it is for and how you sign in: through Discord's own page
+        // (DiscordLoginActivity), no more by token.
         return listOf(
-            Preference.PreferenceGroup(
-                title = stringResource(R.string.special_services),
-                preferenceItems = persistentListOf(
-                    Preference.PreferenceItem.ConnectionsPreference(
-                        title = stringResource(connectionsManager.discord.nameRes()),
-                        service = connectionsManager.discord,
-                        login = {
-                            context.openDiscordLoginActivity()
-                        },
-                        openSettings = { navigator.push(SettingsDiscordScreen) },
-                    ),
-                    Preference.PreferenceItem.InfoPreference(
-                        stringResource(R.string.connections_discord_info),
-                    ),
-                    Preference.PreferenceItem.InfoPreference(
-                        stringResource(R.string.connections_info),
-                    ),
-                ),
+            Preference.PreferenceItem.ConnectionsPreference(
+                title = stringResource(connectionsManager.discord.nameRes()),
+                service = connectionsManager.discord,
+                login = {
+                    context.openDiscordLoginActivity()
+                },
+                openSettings = { navigator.push(SettingsDiscordScreen) },
+            ),
+            Preference.PreferenceItem.InfoPreference(
+                stringResource(R.string.anitenshi_settings_connections_discord_what),
+            ),
+            Preference.PreferenceItem.InfoPreference(
+                stringResource(R.string.anitenshi_settings_connections_discord_signin),
             ),
         )
     }
@@ -234,6 +231,8 @@ data object SettingsConnectionsScreen : SearchableSettings {
 internal fun ConnectionsLogoutDialog(
     service: ConnectionsService,
     onDismissRequest: () -> Unit,
+    // AniTenshi: runs only on a real logout ("Cancel" and a tap outside only close the dialog)
+    onLogout: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
@@ -241,7 +240,7 @@ internal fun ConnectionsLogoutDialog(
         onDismissRequest = onDismissRequest,
         title = {
             Text(
-                text = stringResource(R.string.logout_title, stringResource(service.nameRes())),
+                text = stringResource(R.string.anitenshi_logout_title, stringResource(service.nameRes())),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -258,8 +257,11 @@ internal fun ConnectionsLogoutDialog(
                     modifier = Modifier.weight(1f),
                     onClick = {
                         service.logout()
+                        onLogout()
                         onDismissRequest()
-                        context.toast(MR.strings.logout_success)
+                        context.toast(
+                            context.getString(R.string.anitenshi_logout_done, context.getString(service.nameRes())),
+                        )
                         navigator.pop()
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -267,7 +269,7 @@ internal fun ConnectionsLogoutDialog(
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
                 ) {
-                    Text(text = stringResource(R.string.logout))
+                    Text(text = stringResource(R.string.anitenshi_logout_action))
                 }
             }
         },

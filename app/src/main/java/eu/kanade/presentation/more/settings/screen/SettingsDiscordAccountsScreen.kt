@@ -78,7 +78,6 @@ private fun DiscordAccountsScreenContent() {
     val screenModel = metroViewModel<DiscordAccountsScreenModel>()
     val state by screenModel.state.collectAsState()
 
-    val noAccountsFoundString = stringResource(TLMR.strings.no_accounts_found)
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -122,8 +121,20 @@ private fun DiscordAccountsScreenContent() {
 
                 state.error != null -> {
                     Text(
-                        text = state.error!!,
+                        // AniTenshi: an empty message: the error had no text of its own ("Unknown error", translated)
+                        text = state.error!!.ifEmpty { stringResource(MR.strings.unknown_error) },
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(16.dp),
+                    )
+                }
+
+                // AniTenshi: no accounts is not an error: it was in red, through the error message
+                state.accounts.isEmpty() -> {
+                    Text(
+                        text = stringResource(TLMR.strings.anitenshi_discord_no_accounts),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(16.dp),
@@ -150,7 +161,6 @@ private fun DiscordAccountsScreenContent() {
     }
 
     LaunchedEffect(Unit) {
-        screenModel.setNoAccountsFoundString(noAccountsFoundString)
         screenModel.refreshAccounts()
     }
 }
@@ -166,8 +176,6 @@ class DiscordAccountsScreenModel(
     private val mutableState = MutableStateFlow(DiscordAccountsScreenState())
     val state: StateFlow<DiscordAccountsScreenState> = mutableState.asStateFlow()
 
-    private var noAccountsFoundString: String = ""
-
     init {
         viewModelScope.launch {
             connectionsPreferences.discordAccounts().changes()
@@ -176,37 +184,24 @@ class DiscordAccountsScreenModel(
         loadAccounts()
     }
 
-    fun setNoAccountsFoundString(value: String) {
-        noAccountsFoundString = value
-    }
-
     private fun loadAccounts() {
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, error = null) }
             runCatching {
                 val accounts = discord.getAccounts()
-                logcat(logcat.LogPriority.DEBUG) { "Debug: Loaded accounts: $accounts" } // Debug log
-                if (accounts.isEmpty()) {
-                    mutableState.update {
-                        it.copy(
-                            accounts = emptyList(),
-                            isLoading = false,
-                            error = noAccountsFoundString,
-                        )
-                    }
-                } else {
-                    mutableState.update {
-                        it.copy(
-                            accounts = accounts,
-                            isLoading = false,
-                        )
-                    }
+                // AniTenshi: only how many, never the accounts: they hold the sign-in codes
+                logcat(logcat.LogPriority.DEBUG) { "Discord accounts: ${accounts.size}" }
+                mutableState.update {
+                    it.copy(
+                        accounts = accounts,
+                        isLoading = false,
+                    )
                 }
             }.onFailure { e ->
                 mutableState.update {
                     it.copy(
                         isLoading = false,
-                        error = e.message ?: "Unknown error",
+                        error = e.message.orEmpty(),
                     )
                 }
             }
@@ -220,7 +215,7 @@ class DiscordAccountsScreenModel(
                 discord.removeAccount(accountId)
                 loadAccounts()
             }.onFailure { e ->
-                mutableState.update { it.copy(isLoading = false, error = e.message ?: "Unknown error") }
+                mutableState.update { it.copy(isLoading = false, error = e.message.orEmpty()) }
             }
         }
     }
@@ -233,7 +228,7 @@ class DiscordAccountsScreenModel(
                 discord.restartRichPresence()
                 loadAccounts()
             }.onFailure { e ->
-                mutableState.update { it.copy(isLoading = false, error = e.message ?: "Unknown error") }
+                mutableState.update { it.copy(isLoading = false, error = e.message.orEmpty()) }
             }
         }
     }

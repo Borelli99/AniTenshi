@@ -55,7 +55,9 @@ class Discord(
 
     fun addAccount(account: DiscordAccount) {
         val accounts = getAccounts().toMutableList()
-        logcat(LogPriority.DEBUG) { "Debug: Adding account: $account" }
+        // AniTenshi: never the account itself in the log: it holds the sign-in codes (token, refreshToken),
+        // and with verbose logging the log ends up in the shared crash log
+        logcat(LogPriority.DEBUG) { "Adding a Discord account" }
 
         if (account.isActive) {
             accounts.replaceAll { it.copy(isActive = false) }
@@ -78,7 +80,7 @@ class Discord(
             accounts.add(account)
         }
 
-        logcat(LogPriority.DEBUG) { "Debug: Updated accounts: $accounts" } // Debug log
+        logcat(LogPriority.DEBUG) { "Discord accounts: ${accounts.size}" }
         saveAccounts(accounts)
     }
 

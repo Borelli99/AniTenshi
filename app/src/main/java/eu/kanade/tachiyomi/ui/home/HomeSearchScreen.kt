@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -29,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.GlobalSearchField
-import eu.kanade.presentation.browse.components.FilterPill
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.library.anime.AnimeLibrarySearchContent
 import eu.kanade.presentation.library.manga.MangaLibrarySearchContent
@@ -47,6 +48,7 @@ import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
@@ -113,19 +115,20 @@ fun HomeSearchScreen(initialQuery: String, initialManga: Boolean?) {
                         )
                     }
                 }
-                Row(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterPill(
-                        text = stringResource(MR.strings.label_anime),
+                // AniTenshi: Anime or Manga as tabs, drawn as in TabbedScreen (Angelo, 4 December 2026: choice 16 A).
+                // Only a tap changes them: the extensions' rows already scroll sideways (choice 17 A).
+                PrimaryTabRow(selectedTabIndex = if (isManga) 1 else 0) {
+                    Tab(
                         selected = !isManga,
                         onClick = { viewModel.setManga(false) },
+                        text = { TabText(text = stringResource(MR.strings.label_anime)) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurface,
                     )
-                    FilterPill(
-                        text = stringResource(MR.strings.label_manga),
+                    Tab(
                         selected = isManga,
                         onClick = { viewModel.setManga(true) },
+                        text = { TabText(text = stringResource(MR.strings.label_manga)) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

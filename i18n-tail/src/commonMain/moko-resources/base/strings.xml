@@ -1441,4 +1441,67 @@
     <string name="anitenshi_discord_chapter">Chapter</string>
     <string name="anitenshi_discord_page">Page %1$d/%2$d</string>
     <string name="anitenshi_discord_no_accounts">No accounts. Tap + to add one</string>
+    <!-- AniTenshi: custom buttons, script editor, repo dialogs, create backup, search, About (round 8 of the settings texts) -->
+    <!-- Shared by the settings pages of round 8 -->
+    <string name="anitenshi_action_delete">Delete</string>
+    <string name="anitenshi_action_rename">Rename</string>
+    <string name="anitenshi_delete_title">Delete \"%s\"?</string>
+    <string name="anitenshi_remove_title">Remove \"%s\"?</string>
+    <string name="anitenshi_optional">Optional</string>
+    <!-- Player > Custom buttons -->
+    <string name="anitenshi_custom_buttons_guide">Guide on the Aniyomi website</string>
+    <string name="anitenshi_custom_buttons_hint">All buttons are in the player\'s ⋮ menu. The one with the star also shows on the screen.</string>
+    <string name="anitenshi_custom_buttons_empty">No buttons yet. Tap + to make one.</string>
+    <string name="anitenshi_custom_buttons_primary">Show on the player screen</string>
+    <string name="anitenshi_custom_buttons_drag">Drag to change the order</string>
+    <string name="anitenshi_custom_buttons_new">New button</string>
+    <string name="anitenshi_custom_buttons_name">Name</string>
+    <string name="anitenshi_custom_buttons_name_exists">There\'s already a button with this name</string>
+    <string name="anitenshi_custom_buttons_on_tap">Lua code on tap</string>
+    <string name="anitenshi_custom_buttons_on_long_press">Lua code on long press</string>
+    <string name="anitenshi_custom_buttons_on_start">Lua code when the player opens</string>
+    <string name="anitenshi_custom_buttons_delete_body">The button goes away from the player.</string>
+    <string name="anitenshi_custom_buttons_save_error">Change not saved: something went wrong. Try again.</string>
+    <!-- Player > Script editor -->
+    <string name="anitenshi_editor_scripts">Scripts (.lua)</string>
+    <string name="anitenshi_editor_script_opts">Script options (.conf)</string>
+    <string name="anitenshi_editor_empty">No files yet. Tap + to make one.</string>
+    <string name="anitenshi_editor_more">More actions</string>
+    <string name="anitenshi_editor_new_file">New file</string>
+    <string name="anitenshi_editor_rename_file">Rename file</string>
+    <string name="anitenshi_editor_file_exists">There\'s already a file with this name</string>
+    <string name="anitenshi_editor_invalid_name">Invalid name: remove symbols like / : * ?</string>
+    <string name="anitenshi_editor_delete_body">You can\'t get the file back.</string>
+    <string name="anitenshi_editor_unsaved_title">Leave without saving?</string>
+    <string name="anitenshi_editor_unsaved_body">Your changes to this file will be lost.</string>
+    <string name="anitenshi_editor_leave">Leave</string>
+    <string name="anitenshi_editor_open_error">Unable to open file</string>
+    <!-- Player > Server priority (also in the player) -->
+    <string name="anitenshi_player_hoster_move_up">Move up</string>
+    <string name="anitenshi_player_hoster_move_down">Move down</string>
+    <!-- Browse > Extension repos: dialogs -->
+    <string name="anitenshi_repo_add_title">Add repo</string>
+    <string name="anitenshi_repo_address">Repo address</string>
+    <string name="anitenshi_repo_already_added">You\'ve already added this repo</string>
+    <string name="anitenshi_repo_adding">Adding…</string>
+    <string name="anitenshi_repo_add_error">Repo not found. Check the address and your connection.</string>
+    <string name="anitenshi_repo_add_link_body">Add this repo?</string>
+    <string name="anitenshi_repo_remove_body">Its extensions stay installed, but you may have to approve them again.</string>
+    <!-- Data > Create backup -->
+    <string name="anitenshi_backup_miui_warning">With MIUI optimization off, backup and restore may not work. You can turn it back on in Developer options.</string>
+    <string name="anitenshi_backup_option_extension_files">Also the files of installed extensions</string>
+    <string name="anitenshi_backup_no_file_picker">No app found to choose where to save the file</string>
+    <string name="anitenshi_backup_in_progress">A backup is already running: wait for it to finish</string>
+    <string name="anitenshi_backup_failed">Backup failed</string>
+    <!-- Search settings -->
+    <string name="anitenshi_settings_search_clear">Clear text</string>
+    <string name="anitenshi_settings_search_no_results">No settings found</string>
+    <!-- About -->
+    <string name="anitenshi_about_privacy">Privacy policy</string>
+    <string name="anitenshi_about_up_to_date">You have the latest version</string>
+    <string name="anitenshi_about_update_check_error">Couldn\'t check for updates. Check your connection.</string>
+    <!-- Include/exclude categories dialog, read by TalkBack -->
+    <string name="anitenshi_tristate_included">Included</string>
+    <string name="anitenshi_tristate_excluded">Excluded</string>
+    <string name="anitenshi_tristate_not_chosen">Not chosen</string>
 </resources>

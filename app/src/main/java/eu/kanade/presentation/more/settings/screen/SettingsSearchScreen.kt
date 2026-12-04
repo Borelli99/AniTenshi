@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.isShown
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAudioScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsDecoderScreen
@@ -59,8 +60,7 @@ import mihon.core.navigation.LocalBackButtonVisibility
 import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
-import tachiyomi.i18n.MR
-import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -121,11 +121,12 @@ fun SettingsSearchScreen(isPlayer: Boolean = false) {
                             decorator = {
                                 if (textFieldState.text.isEmpty()) {
                                     Text(
+                                        // AniTenshi: the same words as the search bar that opens this page
                                         text = stringResource(
                                             resource = if (isPlayer) {
-                                                AYMR.strings.action_search_player_settings
+                                                TLMR.strings.anitenshi_player_search
                                             } else {
-                                                MR.strings.action_search_settings
+                                                TLMR.strings.anitenshi_settings_search
                                             },
                                         ),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -141,7 +142,8 @@ fun SettingsSearchScreen(isPlayer: Boolean = false) {
                             IconButton(onClick = { textFieldState.clearText() }) {
                                 Icon(
                                     imageVector = MaterialSymbols.Rounded.Close,
-                                    contentDescription = null,
+                                    // AniTenshi: a name for TalkBack
+                                    contentDescription = stringResource(TLMR.strings.anitenshi_settings_search_clear),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -184,14 +186,18 @@ private fun SearchResult(
             .flatMap { settingsData ->
                 settingsData.contents.asSequence()
                     // Only search from enabled prefs and one with valid title
-                    .filter { it.enabled && it.title.isNotBlank() }
+                    // AniTenshi: also the grayed-out ones that show their reason (isShown), as the page shows them.
+                    // Hidden ones (not enabled, no reason) stay out.
+                    .filter { p ->
+                        p.title.isNotBlank() && if (p is Preference.PreferenceItem<*>) p.isShown else p.enabled
+                    }
                     // Flatten items contained inside *enabled* PreferenceGroup
                     .flatMap { p ->
                         when (p) {
                             is Preference.PreferenceGroup -> {
                                 if (p.enabled) {
                                     p.preferenceItems.asSequence()
-                                        .filter { it.enabled && it.title.isNotBlank() }
+                                        .filter { it.isShown && it.title.isNotBlank() }
                                         .map { p.title to it }
                                 } else {
                                     emptySequence()
@@ -217,7 +223,8 @@ private fun SearchResult(
                             breadcrumbs = getLocalizedBreadcrumb(
                                 nodes = buildList {
                                     if (!isPlayer && settingsData.playerSettings) {
-                                        add(AYMR.strings.label_player_settings.getString(context))
+                                        // AniTenshi: the name of the entry in the main settings page
+                                        add(TLMR.strings.anitenshi_settings_player_anime.getString(context))
                                     }
                                     add(settingsData.title)
                                     if (categoryTitle != null) add(categoryTitle)
@@ -240,7 +247,7 @@ private fun SearchResult(
             it == null -> {}
 
             it.isEmpty() -> {
-                EmptyScreen(stringResource(MR.strings.no_results_found))
+                EmptyScreen(stringResource(TLMR.strings.anitenshi_settings_search_no_results))
             }
 
             else -> {
@@ -334,6 +341,8 @@ private val settingScreens: List<SearchableSettings> = listOf(
     // AM (CONNECTIONS) -->
     SettingsConnectionsScreen,
     // <-- AM (CONNECTIONS)
+    // AniTenshi: the Discord page was left out, so none of its settings could be found
+    SettingsDiscordScreen,
     SettingsBrowseScreen,
     SettingsDataScreen,
     SettingsSecurityScreen,

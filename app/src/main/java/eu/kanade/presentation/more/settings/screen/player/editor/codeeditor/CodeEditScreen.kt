@@ -43,6 +43,7 @@ import eu.kanade.presentation.more.settings.screen.player.editor.components.Unsa
 import kotlinx.collections.immutable.persistentListOf
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -111,8 +112,9 @@ fun CodeEditScreen(filePath: String) {
             }
 
             is CodeEditScreenState.Error -> {
+                // AniTenshi: a plain sentence instead of the technical message (it is in the log).
                 EmptyScreen(
-                    message = (state as CodeEditScreenState.Error).throwable.message ?: "Unknown exception",
+                    message = stringResource(TLMR.strings.anitenshi_editor_open_error),
                     isError = true,
                 )
             }

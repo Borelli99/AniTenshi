@@ -58,6 +58,7 @@ import eu.kanade.tachiyomi.util.system.isNightlyBuildType
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -241,7 +242,8 @@ fun AboutScreen() {
                         onClick = { navigator.push(OpenSourceLicensesRoute) },
                     )
                     CardEntry(
-                        title = stringResource(MR.strings.privacy_policy),
+                        // AniTenshi: "Informativa sulla privacy", the usual Italian name
+                        title = stringResource(TLMR.strings.anitenshi_about_privacy),
                         icon = Icons.Outlined.Lock,
                         onClick = { uriHandler.openUri(Constants.URL_PRIVACY) },
                     )
@@ -365,15 +367,21 @@ private suspend fun checkVersion(
                 }
 
                 is GetApplicationRelease.Result.NoNewUpdate -> {
-                    context.toast(MR.strings.update_check_no_new_updates)
+                    // AniTenshi: plainer words (settings texts, round 8)
+                    context.toast(TLMR.strings.anitenshi_about_up_to_date)
                 }
 
                 is GetApplicationRelease.Result.OsTooOld -> {
                     context.toast(MR.strings.update_check_eol)
                 }
             }
+        } catch (e: CancellationException) {
+            // AniTenshi: leaving the page is not a failed check
+            throw e
         } catch (e: Exception) {
-            context.toast(e.message)
+            // AniTenshi: a plain sentence; the technical message (in English, or none at all, which gave an empty
+            // toast) stays in the log.
+            context.toast(TLMR.strings.anitenshi_about_update_check_error)
             logcat(LogPriority.ERROR, e)
         } finally {
             onFinish()

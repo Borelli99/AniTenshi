@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -29,7 +30,7 @@ fun ExtensionStoreCreateDialog(
     onCreate: (String) -> Unit,
     storeIndexUrls: Set<String>,
     processing: Boolean,
-    errorMessage: String?,
+    failed: Boolean,
 ) {
     val state = rememberTextFieldState()
     val storeAlreadyExists by remember(storeIndexUrls) {
@@ -43,8 +44,9 @@ fun ExtensionStoreCreateDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        // AniTenshi: "repo" in English too, as in the pages; a plain sentence when adding fails.
         title = {
-            Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title))
+            Text(text = stringResource(TLMR.strings.anitenshi_repo_add_title))
         },
         text = {
             OutlinedTextField(
@@ -53,17 +55,17 @@ fun ExtensionStoreCreateDialog(
                     .focusRequester(focusRequester),
                 state = state,
                 label = {
-                    Text(text = stringResource(MR.strings.extensionStoresScreen_addStoreInput_inputLabel))
+                    Text(text = stringResource(TLMR.strings.anitenshi_repo_address))
                 },
                 supportingText = {
-                    val msgRes = if (storeAlreadyExists) {
-                        MR.strings.extensionStoresScreen_addStore_alreadyExists
-                    } else {
-                        MR.strings.information_required_plain
+                    val msgRes = when {
+                        failed -> TLMR.strings.anitenshi_repo_add_error
+                        storeAlreadyExists -> TLMR.strings.anitenshi_repo_already_added
+                        else -> MR.strings.information_required_plain
                     }
-                    Text(text = errorMessage ?: stringResource(msgRes))
+                    Text(text = stringResource(msgRes))
                 },
-                isError = errorMessage != null || storeAlreadyExists,
+                isError = failed || storeAlreadyExists,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 lineLimits = TextFieldLineLimits.SingleLine,
             )
@@ -76,7 +78,7 @@ fun ExtensionStoreCreateDialog(
                 Text(
                     text = stringResource(
                         resource = if (processing) {
-                            MR.strings.extensionStoresScreen_addStore_processing
+                            TLMR.strings.anitenshi_repo_adding
                         } else {
                             MR.strings.action_add
                         },
@@ -103,20 +105,22 @@ fun ExtensionStoreDeleteDialog(
     storeName: String,
     storeIndexUrl: String,
 ) {
+    // AniTenshi: like the categories: the name in the title, the address and what happens below, the action on
+    // the button. The trust of an extension comes from the repo's key (TrustAnimeExtension), so it may be lost.
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = {
-            Text(text = stringResource(MR.strings.extensionStoresScreen_deleteStore_title))
+            Text(text = stringResource(TLMR.strings.anitenshi_remove_title, storeName))
         },
         text = {
-            Text(text = stringResource(MR.strings.extensionStoresScreen_deleteStore_body, storeName, storeIndexUrl))
+            Text(text = storeIndexUrl + "\n" + stringResource(TLMR.strings.anitenshi_repo_remove_body))
         },
         confirmButton = {
             TextButton(onClick = {
                 onDelete()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(text = stringResource(MR.strings.action_remove))
             }
         },
         dismissButton = {
@@ -134,17 +138,17 @@ fun ExtensionStoreConfirmDialog(
     storeIndexUrl: String,
     storeAlreadyExists: Boolean,
     processing: Boolean,
-    errorMessage: String?,
+    failed: Boolean,
 ) {
     val state = rememberTextFieldState(initialText = storeIndexUrl)
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = {
-            Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title))
+            Text(text = stringResource(TLMR.strings.anitenshi_repo_add_title))
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = stringResource(MR.strings.extensionStoresScreen_addStoreDeeplink_bodyText))
+                Text(text = stringResource(TLMR.strings.anitenshi_repo_add_link_body))
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
                     state = state,
@@ -152,19 +156,19 @@ fun ExtensionStoreConfirmDialog(
                     supportingText = when {
                         storeAlreadyExists -> {
                             {
-                                Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_alreadyExists))
+                                Text(text = stringResource(TLMR.strings.anitenshi_repo_already_added))
                             }
                         }
 
-                        errorMessage != null -> {
+                        failed -> {
                             {
-                                Text(text = errorMessage)
+                                Text(text = stringResource(TLMR.strings.anitenshi_repo_add_error))
                             }
                         }
 
                         else -> null
                     },
-                    isError = errorMessage != null || storeAlreadyExists,
+                    isError = failed || storeAlreadyExists,
                 )
             }
         },
@@ -173,7 +177,7 @@ fun ExtensionStoreConfirmDialog(
                 Text(
                     text = stringResource(
                         resource = if (processing) {
-                            MR.strings.extensionStoresScreen_addStore_processing
+                            TLMR.strings.anitenshi_repo_adding
                         } else {
                             MR.strings.action_add
                         },

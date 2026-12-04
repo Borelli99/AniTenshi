@@ -35,12 +35,15 @@ data class BackupOptions(
         extensions,
     )
 
+    // AniTenshi: a backup of the extension files alone is fine too (it was left out). "Choose what to sync" never
+    // sets extensions, so it is not affected.
     fun canCreate() = libraryEntries ||
         categories ||
         appSettings ||
         extensionStores ||
         customButton ||
-        sourceSettings
+        sourceSettings ||
+        extensions
 
     companion object {
         val libraryOptions = listOf(
@@ -112,7 +115,8 @@ data class BackupOptions(
 
         val extensionOptions = listOf(
             Entry(
-                label = MR.strings.label_extensions,
+                // AniTenshi: says that the box saves the files of the extensions (their APKs)
+                label = TLMR.strings.anitenshi_backup_option_extension_files,
                 getter = BackupOptions::extensions,
                 setter = { options, enabled -> options.copy(extensions = enabled) },
             ),

@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -62,7 +63,8 @@ class BackupNotifier(
         context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
 
         with(completeNotificationBuilder) {
-            setContentTitle(context.stringResource(MR.strings.creating_backup_error))
+            // AniTenshi: "Backup non riuscito" (it was "Backup fallito")
+            setContentTitle(context.stringResource(TLMR.strings.anitenshi_backup_failed))
             setContentText(error)
 
             show(Notifications.ID_BACKUP_COMPLETE)

@@ -1352,4 +1352,67 @@
   <string name="anitenshi_discord_chapter">Capitolo</string>
   <string name="anitenshi_discord_page">pag. %1$d/%2$d</string>
   <string name="anitenshi_discord_no_accounts">Nessun account. Tocca + per aggiungerne uno</string>
+  <!-- AniTenshi: pulsanti personalizzati, editor script, finestre delle repo, crea backup, ricerca, Info (giro 8 dei testi delle impostazioni) -->
+  <!-- In comune tra le pagine del giro 8 -->
+  <string name="anitenshi_action_delete">Elimina</string>
+  <string name="anitenshi_action_rename">Rinomina</string>
+  <string name="anitenshi_delete_title">Elimina «%s»?</string>
+  <string name="anitenshi_remove_title">Rimuovi «%s»?</string>
+  <string name="anitenshi_optional">Facoltativo</string>
+  <!-- Player > Pulsanti personalizzati -->
+  <string name="anitenshi_custom_buttons_guide">Guida sul sito di Aniyomi (in inglese)</string>
+  <string name="anitenshi_custom_buttons_hint">Tutti i pulsanti sono nel menu ⋮ del player. Quello con la stella compare anche sullo schermo.</string>
+  <string name="anitenshi_custom_buttons_empty">Nessun pulsante. Tocca + per crearne uno.</string>
+  <string name="anitenshi_custom_buttons_primary">Mostra sullo schermo del player</string>
+  <string name="anitenshi_custom_buttons_drag">Trascina per cambiare l\'ordine</string>
+  <string name="anitenshi_custom_buttons_new">Nuovo pulsante</string>
+  <string name="anitenshi_custom_buttons_name">Nome</string>
+  <string name="anitenshi_custom_buttons_name_exists">C\'è già un pulsante con questo nome</string>
+  <string name="anitenshi_custom_buttons_on_tap">Codice Lua al tocco</string>
+  <string name="anitenshi_custom_buttons_on_long_press">Codice Lua tenendo premuto</string>
+  <string name="anitenshi_custom_buttons_on_start">Codice Lua all\'apertura del player</string>
+  <string name="anitenshi_custom_buttons_delete_body">Il pulsante sparisce dal player.</string>
+  <string name="anitenshi_custom_buttons_save_error">Modifica non salvata: qualcosa è andato storto. Riprova.</string>
+  <!-- Player > Editor script -->
+  <string name="anitenshi_editor_scripts">Script (.lua)</string>
+  <string name="anitenshi_editor_script_opts">Opzioni degli script (.conf)</string>
+  <string name="anitenshi_editor_empty">Nessun file. Tocca + per crearne uno.</string>
+  <string name="anitenshi_editor_more">Altre azioni</string>
+  <string name="anitenshi_editor_new_file">Nuovo file</string>
+  <string name="anitenshi_editor_rename_file">Rinomina file</string>
+  <string name="anitenshi_editor_file_exists">C\'è già un file con questo nome</string>
+  <string name="anitenshi_editor_invalid_name">Nome non valido: togli simboli come / : * ?</string>
+  <string name="anitenshi_editor_delete_body">Il file non si può recuperare.</string>
+  <string name="anitenshi_editor_unsaved_title">Uscire senza salvare?</string>
+  <string name="anitenshi_editor_unsaved_body">Le modifiche a questo file andranno perse.</string>
+  <string name="anitenshi_editor_leave">Esci</string>
+  <string name="anitenshi_editor_open_error">Impossibile aprire il file</string>
+  <!-- Player > Priorità dei server (anche nel player) -->
+  <string name="anitenshi_player_hoster_move_up">Sposta su</string>
+  <string name="anitenshi_player_hoster_move_down">Sposta giù</string>
+  <!-- Sfoglia > Repo delle estensioni: finestre -->
+  <string name="anitenshi_repo_add_title">Aggiungi una repo</string>
+  <string name="anitenshi_repo_address">Indirizzo della repo</string>
+  <string name="anitenshi_repo_already_added">Questa repo è già stata aggiunta</string>
+  <string name="anitenshi_repo_adding">Aggiungo…</string>
+  <string name="anitenshi_repo_add_error">Repo non trovata. Controlla l\'indirizzo e la connessione.</string>
+  <string name="anitenshi_repo_add_link_body">Vuoi aggiungere questa repo?</string>
+  <string name="anitenshi_repo_remove_body">Le sue estensioni restano installate, ma potresti doverle approvare di nuovo.</string>
+  <!-- Dati > Crea backup -->
+  <string name="anitenshi_backup_miui_warning">Con le ottimizzazioni MIUI spente, backup e ripristino possono non funzionare. Si riaccendono dalle Opzioni sviluppatore.</string>
+  <string name="anitenshi_backup_option_extension_files">Anche i file delle estensioni installate</string>
+  <string name="anitenshi_backup_no_file_picker">Manca un\'app per scegliere dove salvare il file</string>
+  <string name="anitenshi_backup_in_progress">Un backup è già in corso: aspetta che finisca</string>
+  <string name="anitenshi_backup_failed">Backup non riuscito</string>
+  <!-- Cerca nelle impostazioni -->
+  <string name="anitenshi_settings_search_clear">Cancella il testo</string>
+  <string name="anitenshi_settings_search_no_results">Nessuna impostazione trovata</string>
+  <!-- Info -->
+  <string name="anitenshi_about_privacy">Informativa sulla privacy</string>
+  <string name="anitenshi_about_up_to_date">Hai già l\'ultima versione</string>
+  <string name="anitenshi_about_update_check_error">Ricerca degli aggiornamenti non riuscita. Controlla la connessione.</string>
+  <!-- Finestra includi/escludi delle categorie, letta da TalkBack -->
+  <string name="anitenshi_tristate_included">Inclusa</string>
+  <string name="anitenshi_tristate_excluded">Esclusa</string>
+  <string name="anitenshi_tristate_not_chosen">Non scelta</string>
 </resources>

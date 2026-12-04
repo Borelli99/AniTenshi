@@ -30,7 +30,7 @@ import tachiyomi.domain.custombuttons.interactor.ToggleFavoriteCustomButton
 import tachiyomi.domain.custombuttons.interactor.UpdateCustomButton
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.domain.custombuttons.model.CustomButtonUpdate
-import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 
 @Inject
 @ViewModelKey
@@ -163,7 +163,8 @@ sealed interface CustomButtonDialog {
 
 sealed interface CustomButtonEvent {
     sealed class LocalizedMessage(val stringRes: StringResource) : CustomButtonEvent
-    data object InternalError : LocalizedMessage(MR.strings.internal_error)
+    // AniTenshi: a plain sentence instead of "InternalError: Check crash logs…".
+    data object InternalError : LocalizedMessage(TLMR.strings.anitenshi_custom_buttons_save_error)
 }
 
 sealed interface CustomButtonScreenState {

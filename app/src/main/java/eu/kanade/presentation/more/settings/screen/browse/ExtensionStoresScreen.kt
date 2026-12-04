@@ -18,7 +18,6 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import mihon.core.navigation.LocalNavigator
-import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -91,8 +90,7 @@ fun ExtensionStoresScreen(
                 onCreate = { viewModel.createRepo(it) },
                 storeIndexUrls = successState.stores.map { it.indexUrl }.toSet(),
                 processing = dialog.processing,
-                // An empty message: the error had no text of its own
-                errorMessage = dialog.errorMessage?.ifEmpty { stringResource(MR.strings.unknown_error) },
+                failed = dialog.failed,
             )
         }
 
@@ -112,8 +110,7 @@ fun ExtensionStoresScreen(
                 storeIndexUrl = dialog.url,
                 storeAlreadyExists = dialog.alreadyExists,
                 processing = dialog.processing,
-                // An empty message: the error had no text of its own
-                errorMessage = dialog.errorMessage?.ifEmpty { stringResource(MR.strings.unknown_error) },
+                failed = dialog.failed,
             )
         }
     }

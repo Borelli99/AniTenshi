@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import logcat.LogPriority
 import mihon.domain.extension.anime.interactor.AddAnimeExtensionStore
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
 import mihon.domain.extension.anime.interactor.RemoveAnimeExtensionStore
@@ -33,6 +34,7 @@ import mihon.domain.extension.manga.interactor.RemoveMangaExtensionStore
 import mihon.domain.extension.manga.interactor.UpdateMangaExtensionStores
 import mihon.domain.extension.model.ExtensionStore
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.system.logcat
 import kotlin.time.Duration.Companion.seconds
 
 @AssistedInject
@@ -83,8 +85,9 @@ class ExtensionStoresViewModel(
         viewModelScope.launch {
             dialog.update {
                 when (it) {
-                    is ExtensionStoreDialog.Create -> it.copy(processing = true)
-                    is ExtensionStoreDialog.Confirm -> it.copy(processing = true)
+                    // AniTenshi: a new try clears the error line.
+                    is ExtensionStoreDialog.Create -> it.copy(processing = true, failed = false)
+                    is ExtensionStoreDialog.Confirm -> it.copy(processing = true, failed = false)
                     else -> it
                 }
             }
@@ -98,18 +101,18 @@ class ExtensionStoresViewModel(
                 dismissDialog()
             }
                 .onFailure { throwable ->
+                    // AniTenshi: the technical message goes to the log; the dialog shows a plain sentence.
+                    logcat(LogPriority.WARN, throwable) { "Unable to add the extension repo" }
                     dialog.update {
                         when (it) {
                             is ExtensionStoreDialog.Create -> it.copy(
                                 processing = false,
-                                // AniTenshi: empty = "Unknown error", translated (it was in English only)
-                                errorMessage = throwable.message.orEmpty(),
+                                failed = true,
                             )
 
                             is ExtensionStoreDialog.Confirm -> it.copy(
                                 processing = false,
-                                // AniTenshi: empty = "Unknown error", translated (it was in English only)
-                                errorMessage = throwable.message.orEmpty(),
+                                failed = true,
                             )
 
                             else -> it
@@ -187,13 +190,14 @@ class ExtensionStoresViewModel(
 }
 
 sealed class ExtensionStoreDialog {
-    data class Create(val processing: Boolean = false, val errorMessage: String? = null) : ExtensionStoreDialog()
+    // AniTenshi: failed instead of the error message, which was shown as it came (in English).
+    data class Create(val processing: Boolean = false, val failed: Boolean = false) : ExtensionStoreDialog()
     data class Delete(val store: ExtensionStore) : ExtensionStoreDialog()
     data class Confirm(
         val url: String,
         val alreadyExists: Boolean = false,
         val processing: Boolean = false,
-        val errorMessage: String? = null,
+        val failed: Boolean = false,
     ) : ExtensionStoreDialog()
 }
 

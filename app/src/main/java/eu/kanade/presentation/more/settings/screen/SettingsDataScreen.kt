@@ -268,7 +268,8 @@ data object SettingsDataScreen : SearchableSettings {
                                     onCheckedChange = {
                                         if (!BackupRestoreJob.isRunning(context.workManager)) {
                                             if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
-                                                context.toast(MR.strings.restore_miui_warning)
+                                                // AniTenshi: the same text as in the backup pages
+                                                context.toast(TLMR.strings.anitenshi_backup_miui_warning)
                                             }
                                             chooseBackup.launch(arrayOf("*/*"))
                                         } else {

@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -117,12 +118,13 @@ fun CustomButtonButtonDialog(
                         .focusRequester(focusRequester),
                     value = title,
                     onValueChange = { title = it },
+                    // AniTenshi: clearer labels and hints in the four fields.
                     label = {
-                        Text(text = stringResource(AYMR.strings.pref_player_custom_button_title))
+                        Text(text = stringResource(TLMR.strings.anitenshi_custom_buttons_name))
                     },
                     supportingText = {
                         val msgRes = if (title.isNotEmpty() && titleAlreadyExists) {
-                            AYMR.strings.pref_player_custom_button_error_exists
+                            TLMR.strings.anitenshi_custom_buttons_name_exists
                         } else {
                             MR.strings.information_required_plain
                         }
@@ -136,7 +138,7 @@ fun CustomButtonButtonDialog(
                     value = content,
                     onValueChange = { content = it.copy(luaHighlight.toAnnotatedString(it.text)) },
                     label = {
-                        Text(text = stringResource(AYMR.strings.pref_player_custom_button_content))
+                        Text(text = stringResource(TLMR.strings.anitenshi_custom_buttons_on_tap))
                     },
                     supportingText = {
                         Text(text = stringResource(MR.strings.information_required_plain))
@@ -149,10 +151,10 @@ fun CustomButtonButtonDialog(
                     value = longPressContent,
                     onValueChange = { longPressContent = it.copy(luaHighlight.toAnnotatedString(it.text)) },
                     label = {
-                        Text(text = stringResource(AYMR.strings.pref_player_custom_button_content_long))
+                        Text(text = stringResource(TLMR.strings.anitenshi_custom_buttons_on_long_press))
                     },
                     supportingText = {
-                        Text(text = stringResource(AYMR.strings.pref_player_custom_button_optional))
+                        Text(text = stringResource(TLMR.strings.anitenshi_optional))
                     },
                     minLines = 3,
                     maxLines = 5,
@@ -162,10 +164,10 @@ fun CustomButtonButtonDialog(
                     value = startUp,
                     onValueChange = { startUp = it.copy(luaHighlight.toAnnotatedString(it.text)) },
                     label = {
-                        Text(text = stringResource(AYMR.strings.pref_player_custom_button_startup))
+                        Text(text = stringResource(TLMR.strings.anitenshi_custom_buttons_on_start))
                     },
                     supportingText = {
-                        Text(text = stringResource(AYMR.strings.pref_player_custom_button_optional))
+                        Text(text = stringResource(TLMR.strings.anitenshi_optional))
                     },
                     minLines = 2,
                     maxLines = 4,
@@ -190,7 +192,8 @@ fun CustomButtonCreateDialog(
     CustomButtonButtonDialog(
         onDismissRequest = onDismissRequest,
         onAction = onCreate,
-        titleRes = AYMR.strings.pref_player_custom_button_add,
+        // AniTenshi: "New button"
+        titleRes = TLMR.strings.anitenshi_custom_buttons_new,
         actionRes = MR.strings.action_add,
         buttonNames = buttonNames,
         initialState = null,
@@ -208,7 +211,8 @@ fun CustomButtonEditDialog(
         onDismissRequest = onDismissRequest,
         onAction = onEdit,
         titleRes = AYMR.strings.pref_player_custom_button_edit,
-        actionRes = MR.strings.action_edit,
+        // AniTenshi: the button saves the changes.
+        actionRes = MR.strings.action_save,
         buttonNames = buttonNames,
         initialState = initialState,
     )
@@ -220,6 +224,7 @@ fun CustomButtonDeleteDialog(
     onDelete: () -> Unit,
     buttonTitle: String,
 ) {
+    // AniTenshi: like the categories: the name in the title, a line on what happens, the action on the button.
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
@@ -227,7 +232,7 @@ fun CustomButtonDeleteDialog(
                 onDelete()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(text = stringResource(TLMR.strings.anitenshi_action_delete))
             }
         },
         dismissButton = {
@@ -236,10 +241,10 @@ fun CustomButtonDeleteDialog(
             }
         },
         title = {
-            Text(text = stringResource(AYMR.strings.pref_player_custom_button_delete))
+            Text(text = stringResource(TLMR.strings.anitenshi_delete_title, buttonTitle))
         },
         text = {
-            Text(text = stringResource(AYMR.strings.pref_player_custom_button_delete_confirm, buttonTitle))
+            Text(text = stringResource(TLMR.strings.anitenshi_custom_buttons_delete_body))
         },
     )
 }

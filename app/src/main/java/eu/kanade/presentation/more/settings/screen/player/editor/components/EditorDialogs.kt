@@ -19,6 +19,7 @@ import eu.kanade.presentation.more.settings.screen.player.editor.FileCreationRes
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
@@ -58,7 +59,12 @@ fun FileCreateDialog(
                     onDismissRequest()
                 },
             ) {
-                Text(text = stringResource(if (initialName == null) MR.strings.action_add else MR.strings.action_edit))
+                // AniTenshi: the button says the action.
+                Text(
+                    text = stringResource(
+                        if (initialName == null) MR.strings.action_create else TLMR.strings.anitenshi_action_rename,
+                    ),
+                )
             }
         },
         dismissButton = {
@@ -67,14 +73,13 @@ fun FileCreateDialog(
             }
         },
         title = {
+            // AniTenshi: "New file" and "Rename file".
             Text(
                 text = stringResource(
-                    if (initialName ==
-                        null
-                    ) {
-                        AYMR.strings.editor_create_file
+                    if (initialName == null) {
+                        TLMR.strings.anitenshi_editor_new_file
                     } else {
-                        AYMR.strings.editor_edit_file
+                        TLMR.strings.anitenshi_editor_rename_file
                     },
                 ),
             )
@@ -113,6 +118,7 @@ fun FileDeleteDialog(
     onDismissRequest: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    // AniTenshi: like the categories: the name in the title, a line on what happens, the action on the button.
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
@@ -120,7 +126,7 @@ fun FileDeleteDialog(
                 onDelete()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(text = stringResource(TLMR.strings.anitenshi_action_delete))
             }
         },
         dismissButton = {
@@ -129,10 +135,10 @@ fun FileDeleteDialog(
             }
         },
         title = {
-            Text(text = stringResource(AYMR.strings.editor_delete_file))
+            Text(text = stringResource(TLMR.strings.anitenshi_delete_title, name))
         },
         text = {
-            Text(text = stringResource(AYMR.strings.editor_delete_file_confirmation, name))
+            Text(text = stringResource(TLMR.strings.anitenshi_editor_delete_body))
         },
     )
 }
@@ -149,7 +155,8 @@ fun UnsavedChangesDialog(
                 onConfirm()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                // AniTenshi: a question in the title, what happens below, the action on the button.
+                Text(text = stringResource(TLMR.strings.anitenshi_editor_leave))
             }
         },
         dismissButton = {
@@ -158,10 +165,10 @@ fun UnsavedChangesDialog(
             }
         },
         title = {
-            Text(text = stringResource(MR.strings.label_warning))
+            Text(text = stringResource(TLMR.strings.anitenshi_editor_unsaved_title))
         },
         text = {
-            Text(text = stringResource(AYMR.strings.editor_unsaved_progress))
+            Text(text = stringResource(TLMR.strings.anitenshi_editor_unsaved_body))
         },
     )
 }

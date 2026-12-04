@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.update
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.LazyColumnWithAction
 import tachiyomi.presentation.core.components.SectionCard
@@ -76,16 +77,18 @@ fun CreateBackupScreen() {
                     try {
                         chooseBackupDir.launch(BackupCreator.getFilename())
                     } catch (_: ActivityNotFoundException) {
-                        context.toast(MR.strings.file_picker_error)
+                        // AniTenshi: plainer messages (settings texts, round 8)
+                        context.toast(TLMR.strings.anitenshi_backup_no_file_picker)
                     }
                 } else {
-                    context.toast(MR.strings.backup_in_progress)
+                    context.toast(TLMR.strings.anitenshi_backup_in_progress)
                 }
             },
         ) {
             if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
                 item {
-                    WarningBanner(MR.strings.restore_miui_warning)
+                    // AniTenshi: says what happens and how to turn it back on
+                    WarningBanner(TLMR.strings.anitenshi_backup_miui_warning)
                 }
             }
 

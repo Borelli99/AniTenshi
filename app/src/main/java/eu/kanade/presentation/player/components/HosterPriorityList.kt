@@ -18,7 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.stringResource
 
 /**
  * Reorderable list of hoster names with a checkbox to turn each one off. Used by the player's
@@ -73,11 +75,18 @@ private fun HosterPriorityRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        // AniTenshi: the arrows had no name for TalkBack.
         IconButton(onClick = onMoveUp, enabled = canMoveUp) {
-            Icon(Icons.Outlined.ArrowUpward, contentDescription = null)
+            Icon(
+                Icons.Outlined.ArrowUpward,
+                contentDescription = stringResource(TLMR.strings.anitenshi_player_hoster_move_up),
+            )
         }
         IconButton(onClick = onMoveDown, enabled = canMoveDown) {
-            Icon(Icons.Outlined.ArrowDownward, contentDescription = null)
+            Icon(
+                Icons.Outlined.ArrowDownward,
+                contentDescription = stringResource(TLMR.strings.anitenshi_player_hoster_move_down),
+            )
         }
     }
 }

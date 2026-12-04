@@ -72,6 +72,8 @@ class CodeEditScreenModel(
                     )
                 }
             } catch (e: Exception) {
+                // AniTenshi: the detail goes to the log; the screen shows a plain sentence (CodeEditScreen).
+                logcat(LogPriority.ERROR, e) { "Unable to open $filePath" }
                 mutableState.update { _ -> CodeEditScreenState.Error(e) }
             }
         }
@@ -154,7 +156,8 @@ class CodeEditScreenModel(
             context.toast(context.stringResource(AYMR.strings.editor_save_success))
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
-            context.toast(e.message ?: context.stringResource(AYMR.strings.editor_save_error))
+            // AniTenshi: always the plain sentence; the technical message stays in the log.
+            context.toast(context.stringResource(AYMR.strings.editor_save_error))
         }
     }
 

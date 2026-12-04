@@ -30,7 +30,7 @@ import eu.kanade.presentation.more.settings.screen.player.editor.EditorListItem
 import eu.kanade.presentation.more.settings.screen.player.editor.EditorListType
 import eu.kanade.presentation.more.settings.screen.player.editor.EditorScreenState
 import kotlinx.collections.immutable.toPersistentList
-import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -77,7 +77,8 @@ fun EditorScreen(
             is EditorScreenState.Success -> {
                 if (state.isEmpty) {
                     EmptyScreen(
-                        stringRes = AYMR.strings.pref_player_no_items,
+                        // AniTenshi: shorter text.
+                        stringRes = TLMR.strings.anitenshi_editor_empty,
                         modifier = Modifier.padding(paddingValues),
                     )
                     return@Scaffold
@@ -158,8 +159,9 @@ private fun FileListItem(
                 expanded = expanded,
                 onDismissRequest = { onExpand(false) },
             ) {
+                // AniTenshi: the menu is next to the file, so "Rename" and "Delete" are enough.
                 DropdownMenuItem(
-                    text = { Text(text = stringResource(AYMR.strings.editor_action_rename)) },
+                    text = { Text(text = stringResource(TLMR.strings.anitenshi_action_rename)) },
                     onClick = {
                         onRename()
                         onExpand(false)
@@ -167,7 +169,7 @@ private fun FileListItem(
                 )
 
                 DropdownMenuItem(
-                    text = { Text(text = stringResource(AYMR.strings.editor_action_delete)) },
+                    text = { Text(text = stringResource(TLMR.strings.anitenshi_action_delete)) },
                     onClick = {
                         onDelete()
                         onExpand(false)
@@ -176,12 +178,13 @@ private fun FileListItem(
             }
 
             IconButton(onClick = { onExpand(true) }) {
-                Icon(Icons.Filled.MoreHoriz, null)
+                // AniTenshi: a name for TalkBack.
+                Icon(Icons.Filled.MoreHoriz, stringResource(TLMR.strings.anitenshi_editor_more))
             }
         },
         supportingContent = {
             Text(
-                text = listOfNotNull(item.size, item.lastModified).joinToString(" - "),
+                text = listOfNotNull(item.size, item.lastModified).joinToString(" · "),
             )
         },
     ) {

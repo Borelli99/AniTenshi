@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen.player.editor
 
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.util.size
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.system.toast
@@ -25,8 +27,9 @@ import tachiyomi.domain.storage.service.SCRIPTS_PATH
 import tachiyomi.domain.storage.service.SCRIPT_OPTS_PATH
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.aniyomi.AYMR
-import java.text.SimpleDateFormat
-import java.util.Date
+import tachiyomi.i18n.tail.TLMR
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Locale
 
 @Inject
@@ -35,6 +38,7 @@ import java.util.Locale
 class PlayerSettingsEditorScreenModel(
     private val context: Context,
     private val storageManager: StorageManager,
+    private val uiPreferences: UiPreferences,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<EditorScreenState>(EditorScreenState.Loading)
     val state: StateFlow<EditorScreenState> = mutableState.asStateFlow()
@@ -105,11 +109,12 @@ class PlayerSettingsEditorScreenModel(
             .orEmpty()
 
         if (names.any { it.equals(name, true) }) {
-            return FileCreationResult.Failure(AYMR.strings.editor_file_already_exists)
+            // AniTenshi: clearer messages, the second one says what to do.
+            return FileCreationResult.Failure(TLMR.strings.anitenshi_editor_file_exists)
         }
 
         if (name != DiskUtil.buildValidFilename(name)) {
-            return FileCreationResult.Failure(AYMR.strings.editor_invalid_filename)
+            return FileCreationResult.Failure(TLMR.strings.anitenshi_editor_invalid_name)
         }
 
         return FileCreationResult.Success
@@ -135,7 +140,14 @@ class PlayerSettingsEditorScreenModel(
         val directory = storageManager.getMPVConfigDirectory()?.createDirectory(type.directoryName)
             ?: return emptyList()
 
-        val dateFormat = SimpleDateFormat("MMMM d, yyyy HH:mm", Locale.getDefault())
+        // AniTenshi: the date format chosen in Appearance, as in the rest of the app. The fixed
+        // "MMMM d, yyyy" pattern gave "dicembre 4, 2026" in Italian.
+        val dateFormat = UiPreferences.dateTimeFormat(
+            uiPreferences.dateFormat.get(),
+            uiPreferences.timeFormat.get(),
+            Locale.getDefault(),
+            DateFormat.is24HourFormat(context),
+        )
 
         return directory.listFiles()?.mapNotNull { file ->
             if (file.isDirectory) {
@@ -143,7 +155,7 @@ class PlayerSettingsEditorScreenModel(
             }
 
             val lastModified = file.lastModified().takeIf { it != -1L }?.let {
-                dateFormat.format(Date(it))
+                dateFormat.format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
             }
 
             EditorListItem(
@@ -167,8 +179,9 @@ sealed interface EditorFileDialog {
 }
 
 enum class EditorListType(val directoryName: String, val stringRes: StringResource, val fileExtension: String) {
-    SCRIPTS(SCRIPTS_PATH, AYMR.strings.pref_player_editor_script, "lua"),
-    SCRIPTS_OPTS(SCRIPT_OPTS_PATH, AYMR.strings.pref_player_editor_script_opts, "conf"),
+    // AniTenshi: the names say which files go there.
+    SCRIPTS(SCRIPTS_PATH, TLMR.strings.anitenshi_editor_scripts, "lua"),
+    SCRIPTS_OPTS(SCRIPT_OPTS_PATH, TLMR.strings.anitenshi_editor_script_opts, "conf"),
 }
 
 data class EditorListItem(

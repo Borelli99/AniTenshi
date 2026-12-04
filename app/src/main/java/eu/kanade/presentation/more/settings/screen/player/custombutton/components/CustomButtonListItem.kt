@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -48,9 +50,10 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // AniTenshi: names for TalkBack on the handle and the star, which had none.
             Icon(
                 imageVector = Icons.Outlined.DragHandle,
-                contentDescription = null,
+                contentDescription = stringResource(TLMR.strings.anitenshi_custom_buttons_drag),
                 modifier = Modifier
                     .padding(MaterialTheme.padding.medium)
                     .draggableHandle(),
@@ -63,11 +66,12 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
 
             val starColor = Color(0xFFFDD835)
             val starImage = if (isFavorite) Icons.Outlined.Star else Icons.Outlined.StarOutline
-            IconButton(onClick = onTogglePrimary) {
+            // AniTenshi: a toggle, so TalkBack also says whether the star is on.
+            IconToggleButton(checked = isFavorite, onCheckedChange = { onTogglePrimary() }) {
                 Icon(
                     imageVector = starImage,
                     tint = starColor,
-                    contentDescription = null,
+                    contentDescription = stringResource(TLMR.strings.anitenshi_custom_buttons_primary),
                 )
             }
             IconButton(onClick = onEdit) {
@@ -79,7 +83,7 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
-                    contentDescription = stringResource(MR.strings.action_delete),
+                    contentDescription = stringResource(TLMR.strings.anitenshi_action_delete),
                 )
             }
         }

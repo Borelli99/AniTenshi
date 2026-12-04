@@ -77,7 +77,8 @@ fun RestoreBackupScreen(uri: String) {
         ) {
             if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
                 item {
-                    WarningBanner(MR.strings.restore_miui_warning)
+                    // AniTenshi: the same text as in "Create backup" (settings texts, round 8)
+                    WarningBanner(TLMR.strings.anitenshi_backup_miui_warning)
                 }
             }
 

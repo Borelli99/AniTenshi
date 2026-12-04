@@ -30,6 +30,7 @@ import mihon.icons.materialsymbols.rounded.CheckBoxOutlineBlank
 import mihon.icons.materialsymbols.roundedfilled.CheckBox
 import mihon.icons.materialsymbols.roundedfilled.DisabledByDefault
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 private enum class State {
@@ -110,11 +111,12 @@ fun <T> TriStateListDialog(
                                     } else {
                                         MaterialTheme.colorScheme.primary
                                     },
+                                    // AniTenshi: TalkBack said "Disabled" for all three states
                                     contentDescription = stringResource(
                                         when (state) {
-                                            State.UNCHECKED -> MR.strings.disabled
-                                            State.CHECKED -> MR.strings.disabled
-                                            State.INVERSED -> MR.strings.disabled
+                                            State.UNCHECKED -> TLMR.strings.anitenshi_tristate_not_chosen
+                                            State.CHECKED -> TLMR.strings.anitenshi_tristate_included
+                                            State.INVERSED -> TLMR.strings.anitenshi_tristate_excluded
                                         },
                                     ),
                                 )

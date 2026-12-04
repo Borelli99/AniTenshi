@@ -26,12 +26,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.LazyColumnWithAction
 import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+
+// AniTenshi: the sync never saves these three (SyncSettings has no place for them) and SyncManager leaves them
+// at their default: the extension repos always go, read entries outside the library and custom buttons never do.
+// Their boxes changed nothing, so they're not shown here; "Create backup" keeps them.
+private val unsyncedOptions = setOf(
+    TLMR.strings.anitenshi_backup_option_read_entries,
+    MR.strings.extensionStores,
+    AYMR.strings.custom_button_settings,
+)
 
 @Composable
 fun SyncSettingsSelector() {
@@ -64,13 +74,13 @@ fun SyncSettingsSelector() {
         ) {
             item {
                 SectionCard(MR.strings.label_library) {
-                    Options(BackupOptions.libraryOptions, state, model)
+                    Options(BackupOptions.libraryOptions.filterNot { it.label in unsyncedOptions }, state, model)
                 }
             }
 
             item {
                 SectionCard(MR.strings.label_settings) {
-                    Options(BackupOptions.settingsOptions, state, model)
+                    Options(BackupOptions.settingsOptions.filterNot { it.label in unsyncedOptions }, state, model)
                 }
             }
         }

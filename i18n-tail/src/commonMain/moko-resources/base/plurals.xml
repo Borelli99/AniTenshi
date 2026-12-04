@@ -129,4 +129,9 @@
         <item quantity="one">Next unwatched episode</item>
         <item quantity="other">Next %d unwatched episodes</item>
     </plurals>
+    <!-- AniTenshi: Settings > Data and storage (round 6 of the settings texts) -->
+    <plurals name="anitenshi_data_cache_cleared">
+        <item quantity="one">Cache cleared: %d file deleted</item>
+        <item quantity="other">Cache cleared: %d files deleted</item>
+    </plurals>
 </resources>

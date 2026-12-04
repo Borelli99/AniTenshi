@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.LazyColumnWithAction
 import tachiyomi.presentation.core.components.SectionCard
@@ -115,7 +116,8 @@ private fun LazyListScope.errorMessageItem(
                 val msg = buildAnnotatedString {
                     when (error) {
                         is MissingRestoreComponents -> {
-                            appendLine(stringResource(MR.strings.backup_restore_content_full))
+                            // AniTenshi: plainer words (settings texts, round 6)
+                            appendLine(stringResource(TLMR.strings.anitenshi_restore_content))
                             if (error.sources.isNotEmpty()) {
                                 appendLine()
                                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
@@ -142,7 +144,7 @@ private fun LazyListScope.errorMessageItem(
 
                         is InvalidRestore -> {
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                appendLine(stringResource(MR.strings.invalid_backup_file))
+                                appendLine(stringResource(TLMR.strings.anitenshi_restore_invalid_file))
                             }
                             appendLine(error.uri.toString())
 

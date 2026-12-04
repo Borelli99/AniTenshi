@@ -52,7 +52,8 @@ fun SyncTriggerOptionsScreen() {
             },
         ) {
             item {
-                SectionCard(TLMR.strings.label_triggers) {
+                // AniTenshi: «Sincronizza da solo», not «Trigger»
+                SectionCard(TLMR.strings.anitenshi_sync_triggers_card) {
                     Options(SyncTriggerOptions.mainOptions, state, model)
                 }
             }

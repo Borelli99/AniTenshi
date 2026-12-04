@@ -521,7 +521,7 @@
     <string name="anitenshi_onboarding_step">Step %1$d of %2$d</string>
     <string name="anitenshi_manage_trackers">Manage tracking sites</string>
     <string name="anitenshi_auto_tracked">Linked automatically: %1$s</string>
-    <string name="anitenshi_pref_track_on_add">Track on adding to library</string>
+    <string name="anitenshi_pref_track_on_add">Link trackers when you add to the library</string>
     <string name="anitenshi_pref_track_on_add_summary">Links AniList and MyAnimeList by itself. If the anime can\'t be found for sure, the tracking menu opens</string>
     <string name="anitenshi_pref_group_dates">Dates and releases</string>
     <string name="anitenshi_pref_air_dates">Episode dates from AniList and MyAnimeList</string>
@@ -841,8 +841,8 @@
     <string name="anitenshi_upcoming_show_week">Show the week</string>
     <string name="anitenshi_upcoming_empty">Nothing coming up for the anime you follow</string>
     <string name="anitenshi_pref_release_check">Look for new episodes when they air</string>
-    <string name="anitenshi_pref_release_check_summary">After the air time the app checks the source and sends the new episodes notification as soon as it\'s there.</string>
-    <string name="anitenshi_pref_release_check_hours">For how long</string>
+    <string name="anitenshi_pref_release_check_summary">After the air time the app checks the source and lets you know as soon as the new episode is there.</string>
+    <string name="anitenshi_pref_release_check_hours">How long to check</string>
     <!-- AniTenshi: the network is back but the downloads couldn't start again by themselves in the background -->
     <string name="anitenshi_download_notif_network_back">The network is back</string>
     <string name="anitenshi_download_notif_network_back_text">Tap to resume the downloads</string>
@@ -1289,4 +1289,64 @@
     <string name="anitenshi_settings_download_external">Download anime with another app</string>
     <string name="anitenshi_settings_download_external_summary">For example 1DM or ADM, if you have it</string>
     <string name="anitenshi_settings_download_external_app">App to download with</string>
+    <!-- AniTenshi: clearer texts for Settings > Tracking (round 6 of the settings texts) -->
+    <string name="anitenshi_tracking_guide">Tracking guide</string>
+    <string name="anitenshi_tracking_auto_update">Update trackers when you finish an episode or a chapter</string>
+    <string name="anitenshi_tracking_auto_update_summary">Saves your progress on AniList, MyAnimeList and the other linked trackers</string>
+    <string name="anitenshi_tracking_update_on_mark">Update trackers when you mark as watched or read</string>
+    <string name="anitenshi_tracking_next_episode">Show when the next episode airs</string>
+    <string name="anitenshi_tracking_group_trackers">Trackers</string>
+    <string name="anitenshi_tracking_info">Once you log in, the app saves the episodes you watched and the chapters you read on these sites. To link a title, tap the tracking button on its page.</string>
+    <string name="anitenshi_tracking_group_enhanced">Enhanced trackers</string>
+    <string name="anitenshi_tracking_enhanced_sync">Read progress when you open an anime</string>
+    <string name="anitenshi_tracking_enhanced_sync_summary">Takes the watched episodes from the enhanced tracker (Jellyfin)</string>
+    <string name="anitenshi_tracking_smart_seasons">Seasons: stop at the one in progress</string>
+    <string name="anitenshi_tracking_smart_seasons_summary">In anime split into seasons, skips the finished ones and stops at the first one not finished</string>
+    <string name="anitenshi_tracking_enhanced_info">They work only with their own source, for example your Jellyfin server. When you add a title from that source to the library, they link by themselves.</string>
+    <string name="anitenshi_tracking_enhanced_missing">Available, but the extension is missing: %s</string>
+    <string name="anitenshi_tracking_login_failed">Couldn\'t log in</string>
+    <!-- AniTenshi: clearer texts for Settings > Data and storage (round 6 of the settings texts) -->
+    <string name="anitenshi_data_guide">App folder guide</string>
+    <string name="anitenshi_data_folder">App folder</string>
+    <string name="anitenshi_data_folder_none">No folder chosen</string>
+    <string name="anitenshi_data_folder_invalid">Invalid folder: %s</string>
+    <string name="anitenshi_data_folder_info">Automatic backups, downloads (episodes and chapters) and local source titles go here.</string>
+    <string name="anitenshi_data_folder_permission">Couldn\'t get lasting access to the folder. The app may not work properly.</string>
+    <string name="anitenshi_data_backup_interval">Automatic backup</string>
+    <string name="anitenshi_data_backup_info">Keep a copy of your backups somewhere else too. They can hold personal data, such as saved passwords: be careful who you give them to.</string>
+    <string name="anitenshi_data_no_file_selected">No file selected</string>
+    <string name="anitenshi_data_group_sync">Sync</string>
+    <string name="anitenshi_data_drive_sign_in">Sign in to Google Drive</string>
+    <string name="anitenshi_data_drive_purge">Delete the synced data on Drive</string>
+    <string name="anitenshi_data_drive_purge_summary">Removes from Drive the copy used for syncing. The library on the phone stays</string>
+    <string name="anitenshi_data_drive_purge_title">Delete the data on Drive?</string>
+    <string name="anitenshi_data_drive_purge_message">All the synced data on Google Drive is deleted. The library on this phone stays as it is.</string>
+    <string name="anitenshi_data_drive_purge_nothing">There\'s nothing to delete on Drive</string>
+    <string name="anitenshi_data_drive_purge_done">Synced data deleted from Google Drive</string>
+    <string name="anitenshi_data_drive_purge_error">Couldn\'t delete the data on Drive. Try disconnecting and signing in again.</string>
+    <string name="anitenshi_data_syncyomi_host">Server address</string>
+    <string name="anitenshi_data_syncyomi_host_summary">Your SyncYomi server\'s address</string>
+    <string name="anitenshi_data_syncyomi_key_summary">Your SyncYomi server\'s key</string>
+    <string name="anitenshi_data_sync_now_summary">Choose what to sync and start right away</string>
+    <string name="anitenshi_data_group_auto_sync">Automatic sync</string>
+    <string name="anitenshi_data_sync_interval">How often to sync</string>
+    <string name="anitenshi_data_last_sync">Last sync: %1$s</string>
+    <string name="anitenshi_data_group_space">Space</string>
+    <string name="anitenshi_data_storage_summary">How much space each downloaded title takes</string>
+    <string name="anitenshi_data_clear_cache">Clear the manga page cache</string>
+    <string name="anitenshi_data_cache_used">Space used: %1$s</string>
+    <string name="anitenshi_data_cache_clear_error">Couldn\'t clear the cache</string>
+    <string name="anitenshi_data_export_library">Export the library list</string>
+    <string name="anitenshi_data_export_library_summary">A CSV file to open in a spreadsheet</string>
+    <string name="anitenshi_data_library_exported">Library exported</string>
+    <string name="anitenshi_data_episode_file_size">Show the size of each downloaded episode</string>
+    <string name="anitenshi_data_episode_file_size_summary">On the anime page and in Updates</string>
+    <string name="anitenshi_data_clear_cache_on_launch">Clear the manga cache at every launch</string>
+    <!-- AniTenshi: backup, restore and sync pages (round 6 of the settings texts) -->
+    <string name="anitenshi_backup_option_entries">Titles in the library</string>
+    <string name="anitenshi_backup_option_read_entries">Also titles watched or read outside the library</string>
+    <string name="anitenshi_backup_option_private">Also login data (for example for trackers)</string>
+    <string name="anitenshi_restore_content">Afterwards, install the missing extensions and log in to the trackers to use them.</string>
+    <string name="anitenshi_restore_invalid_file">Invalid backup file:</string>
+    <string name="anitenshi_sync_triggers_card">Sync by itself</string>
 </resources>

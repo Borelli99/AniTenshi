@@ -77,6 +77,7 @@ import mihon.core.navigation.SyncTriggerOptionsRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Storage
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -110,7 +111,8 @@ data object SettingsDataScreen : SearchableSettings {
         IconButton(onClick = { uriHandler.openUri(HELP_URL) }) {
             Icon(
                 imageVector = MaterialSymbols.AutoMirroredRounded.Help,
-                contentDescription = stringResource(MR.strings.tracking_guide),
+                // AniTenshi: it opens the storage guide, not the tracking one
+                contentDescription = stringResource(TLMR.strings.anitenshi_data_guide),
             )
         }
     }
@@ -124,15 +126,19 @@ data object SettingsDataScreen : SearchableSettings {
         val syncPreferences = remember { context.appGraph.syncPreferences }
         val syncService by syncPreferences.syncService().collectAsState()
 
+        // AniTenshi: the sync comes right after backups, the settings used less often go in "Advanced"
+        // at the bottom (settings texts, round 6)
         return listOf(
             getStorageLocationPref(storagePreferences = storagePreferences),
-            Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.pref_storage_location_info)),
+            Preference.PreferenceItem.InfoPreference(stringResource(TLMR.strings.anitenshi_data_folder_info)),
             getBackupAndRestoreGroup(backupPreferences = backupPreferences),
+        ) + getSyncPreferences(syncPreferences = syncPreferences, syncService = syncService) + listOf(
             // AM (FILE_SIZE) -->
-            getDataGroup(storagePreferences = storagePreferences),
+            getDataGroup(),
             getExportGroup(),
+            getAdvancedGroup(storagePreferences = storagePreferences),
             // <-- AM (FILE_SIZE)
-        ) + getSyncPreferences(syncPreferences = syncPreferences, syncService = syncService)
+        )
     }
 
     @Composable
@@ -157,7 +163,8 @@ data object SettingsDataScreen : SearchableSettings {
                     context.contentResolver.takePersistableUriPermission(uri, flags)
                 } catch (e: SecurityException) {
                     logcat(LogPriority.ERROR, e)
-                    context.toast(MR.strings.file_picker_uri_permission_unsupported)
+                    // AniTenshi: the Italian text had typos
+                    context.toast(TLMR.strings.anitenshi_data_folder_permission)
                 }
 
                 UniFile.fromUri(context, uri)?.let {
@@ -174,14 +181,15 @@ data object SettingsDataScreen : SearchableSettings {
         val context = LocalContext.current
         val storageDir by storageDirPref.collectAsState()
 
+        // AniTenshi: it's "the app folder" (also in the welcome guide, which uses this too)
         if (!storageDirPref.isSet()) {
-            return stringResource(MR.strings.no_location_set)
+            return stringResource(TLMR.strings.anitenshi_data_folder_none)
         }
 
         return remember(storageDir) {
             val file = UniFile.fromUri(context, storageDir.toUri())
             file?.displayablePath
-        } ?: stringResource(MR.strings.invalid_location, storageDir)
+        } ?: stringResource(TLMR.strings.anitenshi_data_folder_invalid, storageDir)
     }
 
     @Composable
@@ -192,7 +200,7 @@ data object SettingsDataScreen : SearchableSettings {
         val pickStorageLocation = storageLocationPicker(storagePreferences.baseStorageDirectory)
 
         return Preference.PreferenceItem.TextPreference(
-            title = stringResource(MR.strings.pref_storage_location),
+            title = stringResource(TLMR.strings.anitenshi_data_folder),
             subtitle = storageLocationText(storagePreferences.baseStorageDirectory),
             onClick = {
                 try {
@@ -214,7 +222,8 @@ data object SettingsDataScreen : SearchableSettings {
             ActivityResultContracts.OpenDocument(),
         ) {
             if (it == null) {
-                context.toast(MR.strings.file_null_uri_error)
+                // AniTenshi: the Italian text said the opposite ("the picker returned a file")
+                context.toast(TLMR.strings.anitenshi_data_no_file_selected)
                 return@rememberLauncherForActivityResult
             }
 
@@ -286,14 +295,14 @@ data object SettingsDataScreen : SearchableSettings {
                         48 to stringResource(MR.strings.update_48hour),
                         168 to stringResource(MR.strings.update_weekly),
                     ),
-                    title = stringResource(MR.strings.pref_backup_interval),
+                    title = stringResource(TLMR.strings.anitenshi_data_backup_interval),
                     onValueChanged = {
                         BackupCreateJob.setupTask(context, it)
                         true
                     },
                 ),
                 Preference.PreferenceItem.InfoPreference(
-                    stringResource(MR.strings.backup_info) +
+                    stringResource(TLMR.strings.anitenshi_data_backup_info) +
                         "\n\n" +
                         stringResource(MR.strings.last_auto_backup_info, relativeTimeSpanString(lastAutoBackup)),
                 ),
@@ -302,17 +311,78 @@ data object SettingsDataScreen : SearchableSettings {
     }
 
     @Composable
-    private fun getDataGroup(storagePreferences: StoragePreferences): Preference.PreferenceGroup {
+    private fun getDataGroup(): Preference.PreferenceGroup {
         val context = LocalContext.current
         val navigator = LocalNavigator.current
         val scope = rememberCoroutineScope()
-        val libraryPreferences = remember { context.appGraph.libraryPreferences }
 
         val chapterCache = remember { context.appGraph.chapterCache }
         var cacheReadableSizeSema by remember { mutableIntStateOf(0) }
         val cacheReadableSize by produceState("", cacheReadableSizeSema) {
             value = chapterCache.readableSize()
         }
+
+        return Preference.PreferenceGroup(
+            // AniTenshi: «Spazio», not «Archiviazione utilizzata»
+            title = stringResource(TLMR.strings.anitenshi_data_group_space),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.CustomPreference(
+                    title = stringResource(MR.strings.pref_storage_usage),
+                ) {
+                    BasePreferenceWidget(
+                        subcomponent = {
+                            StorageInfo(
+                                modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                            )
+                        },
+                    )
+                },
+
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(AYMR.strings.label_storage),
+                    // AniTenshi: says what the "Storage" page shows
+                    subtitle = stringResource(TLMR.strings.anitenshi_data_storage_summary),
+                    icon = MaterialSymbols.Rounded.Storage,
+                    onClick = {
+                        navigator.push(StorageRoute)
+                    },
+                ),
+
+                // AniTenshi: ChapterCache only holds manga pages (page lists and images), never episodes,
+                // so the texts say so; what it clears stays the same
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TLMR.strings.anitenshi_data_clear_cache),
+                    subtitle = stringResource(TLMR.strings.anitenshi_data_cache_used, cacheReadableSize),
+                    onClick = {
+                        scope.launchNonCancellable {
+                            try {
+                                val deletedFiles = chapterCache.clear()
+                                withUIContext {
+                                    context.toast(
+                                        context.pluralStringResource(
+                                            TLMR.plurals.anitenshi_data_cache_cleared,
+                                            deletedFiles,
+                                            deletedFiles,
+                                        ),
+                                    )
+                                    cacheReadableSizeSema++
+                                }
+                            } catch (e: Throwable) {
+                                logcat(LogPriority.ERROR, e)
+                                withUIContext { context.toast(TLMR.strings.anitenshi_data_cache_clear_error) }
+                            }
+                        }
+                    },
+                ),
+            ),
+        )
+    }
+
+    // AniTenshi: the two settings used less often, at the bottom of the page (settings texts, round 6)
+    @Composable
+    private fun getAdvancedGroup(storagePreferences: StoragePreferences): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val libraryPreferences = remember { context.appGraph.libraryPreferences }
 
         // AM (FILE_SIZE) -->
         LaunchedEffect(Unit) {
@@ -327,56 +397,18 @@ data object SettingsDataScreen : SearchableSettings {
         // <-- AM (FILE_SIZE)
 
         return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.pref_storage_usage),
+            title = stringResource(MR.strings.pref_category_advanced),
             preferenceItems = listOf(
-                Preference.PreferenceItem.CustomPreference(
-                    title = stringResource(MR.strings.pref_storage_usage),
-                ) {
-                    BasePreferenceWidget(
-                        subcomponent = {
-                            StorageInfo(
-                                modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
-                            )
-                        },
-                    )
-                },
-
                 // AM (FILE_SIZE) -->
                 Preference.PreferenceItem.SwitchPreference(
                     preference = storagePreferences.showEpisodeFileSize,
-                    title = stringResource(TLMR.strings.pref_show_downloaded_episode_file_size),
+                    title = stringResource(TLMR.strings.anitenshi_data_episode_file_size),
+                    subtitle = stringResource(TLMR.strings.anitenshi_data_episode_file_size_summary),
                 ),
                 // <-- AM (FILE_SIZE)
-
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.label_storage),
-                    icon = MaterialSymbols.Rounded.Storage,
-                    onClick = {
-                        navigator.push(StorageRoute)
-                    },
-                ),
-
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.pref_clear_chapter_cache),
-                    subtitle = stringResource(MR.strings.used_cache, cacheReadableSize),
-                    onClick = {
-                        scope.launchNonCancellable {
-                            try {
-                                val deletedFiles = chapterCache.clear()
-                                withUIContext {
-                                    context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
-                                    cacheReadableSizeSema++
-                                }
-                            } catch (e: Throwable) {
-                                logcat(LogPriority.ERROR, e)
-                                withUIContext { context.toast(MR.strings.cache_delete_error) }
-                            }
-                        }
-                    },
-                ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.autoClearItemCache,
-                    title = stringResource(AYMR.strings.pref_auto_clear_chapter_cache),
+                    title = stringResource(TLMR.strings.anitenshi_data_clear_cache_on_launch),
                 ),
             ),
         )
@@ -420,7 +452,7 @@ data object SettingsDataScreen : SearchableSettings {
                         options = exportOptions,
                         onExportComplete = {
                             scope.launch(Dispatchers.Main) {
-                                context.toast(MR.strings.library_exported)
+                                context.toast(TLMR.strings.anitenshi_data_library_exported)
                             }
                         },
                     )
@@ -433,7 +465,8 @@ data object SettingsDataScreen : SearchableSettings {
                 options = exportOptions,
                 onConfirm = { options ->
                     exportOptions = options
-                    saveFileLauncher.launch("animetail_library.csv")
+                    // AniTenshi: the suggested name still said "animetail"
+                    saveFileLauncher.launch("anitenshi_library.csv")
                 },
                 onDismissRequest = { showDialog = false },
             )
@@ -443,7 +476,8 @@ data object SettingsDataScreen : SearchableSettings {
             title = stringResource(MR.strings.export),
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.library_list),
+                    title = stringResource(TLMR.strings.anitenshi_data_export_library),
+                    subtitle = stringResource(TLMR.strings.anitenshi_data_export_library_summary),
                     onClick = { showDialog = true },
                 ),
             ),
@@ -536,37 +570,35 @@ data object SettingsDataScreen : SearchableSettings {
         )
     }
 
+    // AniTenshi: two groups (settings texts, round 6). "Sync" holds the service, its account rows (they sat in a
+    // card without a title) and "Sync now"; "Automatic sync" holds when and how often. Only the layout changes:
+    // what gets synced, and when, stays the same.
     @Composable
     private fun getSyncPreferences(syncPreferences: SyncPreferences, syncService: Int): List<Preference> {
-        return listOf(
-            Preference.PreferenceGroup(
-                title = stringResource(TLMR.strings.pref_sync_service_category),
-                preferenceItems = listOf(
-                    Preference.PreferenceItem.ListPreference(
-                        preference = syncPreferences.syncService(),
-                        title = stringResource(TLMR.strings.pref_sync_service),
-                        entries = mapOf(
-                            SyncManager.SyncService.NONE.value to stringResource(MR.strings.off),
-                            SyncManager.SyncService.SYNCYOMI.value to stringResource(TLMR.strings.syncyomi),
-                            SyncManager.SyncService.GOOGLE_DRIVE.value to stringResource(TLMR.strings.google_drive),
-                        ),
-                        onValueChanged = { true },
-                    ),
-                ),
-            ),
-        ) + getSyncServicePreferences(syncPreferences, syncService)
-    }
-
-    @Composable
-    private fun getSyncServicePreferences(syncPreferences: SyncPreferences, syncService: Int): List<Preference> {
         val syncServiceType = SyncManager.SyncService.fromInt(syncService)
+        val serviceOn = syncServiceType != SyncManager.SyncService.NONE
 
-        val basePreferences = getBasePreferences(syncServiceType, syncPreferences)
+        val syncGroup = Preference.PreferenceGroup(
+            title = stringResource(TLMR.strings.anitenshi_data_group_sync),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = syncPreferences.syncService(),
+                    title = stringResource(TLMR.strings.pref_sync_service),
+                    entries = mapOf(
+                        SyncManager.SyncService.NONE.value to stringResource(MR.strings.off),
+                        SyncManager.SyncService.SYNCYOMI.value to stringResource(TLMR.strings.syncyomi),
+                        SyncManager.SyncService.GOOGLE_DRIVE.value to stringResource(TLMR.strings.google_drive),
+                    ),
+                    onValueChanged = { true },
+                ),
+            ) + getBasePreferences(syncServiceType, syncPreferences) +
+                listOfNotNull(getSyncNowPref().takeIf { serviceOn }),
+        )
 
-        return if (syncServiceType != SyncManager.SyncService.NONE) {
-            basePreferences + getAdditionalPreferences(syncPreferences)
+        return if (serviceOn) {
+            listOf(syncGroup, getAutomaticSyncGroup(syncPreferences))
         } else {
-            basePreferences
+            listOf(syncGroup)
         }
     }
 
@@ -574,7 +606,7 @@ data object SettingsDataScreen : SearchableSettings {
     private fun getBasePreferences(
         syncServiceType: SyncManager.SyncService,
         syncPreferences: SyncPreferences,
-    ): List<Preference> {
+    ): List<Preference.PreferenceItem<out Any>> {
         return when (syncServiceType) {
             SyncManager.SyncService.NONE -> emptyList()
             SyncManager.SyncService.SYNCYOMI -> getSelfHostPreferences(syncPreferences)
@@ -583,12 +615,9 @@ data object SettingsDataScreen : SearchableSettings {
     }
 
     @Composable
-    private fun getAdditionalPreferences(syncPreferences: SyncPreferences): List<Preference> {
-        return listOf(getSyncNowPref(), getAutomaticSyncGroup(syncPreferences))
-    }
-
-    @Composable
-    private fun getGoogleDrivePreferences(syncPreferences: SyncPreferences): List<Preference> {
+    private fun getGoogleDrivePreferences(
+        syncPreferences: SyncPreferences,
+    ): List<Preference.PreferenceItem<out Any>> {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         // AniTenshi: the row follows the account: "Accedi" until signed in, then "Connesso" with "Disconnetti"
@@ -637,14 +666,16 @@ data object SettingsDataScreen : SearchableSettings {
             )
         } else {
             Preference.PreferenceItem.TextPreference(
-                title = stringResource(TLMR.strings.pref_google_drive_sign_in),
+                title = stringResource(TLMR.strings.anitenshi_data_drive_sign_in),
                 onClick = signInToGoogleDrive,
             )
         }
 
-        return listOf(
+        // AniTenshi: deleting the data on Drive only works while connected, so the row shows only then
+        val purgePreference = getGoogleDrivePurge()
+        return listOfNotNull(
             accountPreference,
-            getGoogleDrivePurge(),
+            purgePreference.takeIf { connected },
         )
     }
 
@@ -670,18 +701,19 @@ data object SettingsDataScreen : SearchableSettings {
                                 duration = 5000,
                             )
 
+                            // AniTenshi: plainer messages; the Italian "purged" one said "sync the deleted data"
                             GoogleDriveSyncService.DeleteSyncDataStatus.NO_FILES -> context.toast(
-                                TLMR.strings.google_drive_sync_data_not_found,
+                                TLMR.strings.anitenshi_data_drive_purge_nothing,
                                 duration = 5000,
                             )
 
                             GoogleDriveSyncService.DeleteSyncDataStatus.SUCCESS -> context.toast(
-                                TLMR.strings.google_drive_sync_data_purged,
+                                TLMR.strings.anitenshi_data_drive_purge_done,
                                 duration = 5000,
                             )
 
                             GoogleDriveSyncService.DeleteSyncDataStatus.ERROR -> context.toast(
-                                TLMR.strings.google_drive_sync_data_purge_error,
+                                TLMR.strings.anitenshi_data_drive_purge_error,
                                 duration = 10000,
                             )
                         }
@@ -692,7 +724,8 @@ data object SettingsDataScreen : SearchableSettings {
         }
 
         return Preference.PreferenceItem.TextPreference(
-            title = stringResource(TLMR.strings.pref_google_drive_purge_sync_data),
+            title = stringResource(TLMR.strings.anitenshi_data_drive_purge),
+            subtitle = stringResource(TLMR.strings.anitenshi_data_drive_purge_summary),
             onClick = { showPurgeDialog = true },
         )
     }
@@ -704,8 +737,9 @@ data object SettingsDataScreen : SearchableSettings {
     ) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text(text = stringResource(TLMR.strings.pref_purge_confirmation_title)) },
-            text = { Text(text = stringResource(TLMR.strings.pref_purge_confirmation_message)) },
+            // AniTenshi: says what gets deleted and what stays; the button says what it does
+            title = { Text(text = stringResource(TLMR.strings.anitenshi_data_drive_purge_title)) },
+            text = { Text(text = stringResource(TLMR.strings.anitenshi_data_drive_purge_message)) },
             dismissButton = {
                 TextButton(onClick = onDismissRequest) {
                     Text(text = stringResource(MR.strings.action_cancel))
@@ -713,19 +747,20 @@ data object SettingsDataScreen : SearchableSettings {
             },
             confirmButton = {
                 TextButton(onClick = onConfirm) {
-                    Text(text = stringResource(MR.strings.action_ok))
+                    Text(text = stringResource(MR.strings.action_delete))
                 }
             },
         )
     }
 
     @Composable
-    private fun getSelfHostPreferences(syncPreferences: SyncPreferences): List<Preference> {
+    private fun getSelfHostPreferences(syncPreferences: SyncPreferences): List<Preference.PreferenceItem<out Any>> {
         val scope = rememberCoroutineScope()
         return listOf(
+            // AniTenshi: «Indirizzo del server» instead of «Host»
             Preference.PreferenceItem.EditTextPreference(
-                title = stringResource(TLMR.strings.pref_sync_host),
-                subtitle = stringResource(TLMR.strings.pref_sync_host_summ),
+                title = stringResource(TLMR.strings.anitenshi_data_syncyomi_host),
+                subtitle = stringResource(TLMR.strings.anitenshi_data_syncyomi_host_summary),
                 preference = syncPreferences.clientHost(),
                 onValueChanged = { newValue ->
                     scope.launch {
@@ -739,27 +774,23 @@ data object SettingsDataScreen : SearchableSettings {
             ),
             Preference.PreferenceItem.EditTextPreference(
                 title = stringResource(TLMR.strings.pref_sync_api_key),
-                subtitle = stringResource(TLMR.strings.pref_sync_api_key_summ),
+                subtitle = stringResource(TLMR.strings.anitenshi_data_syncyomi_key_summary),
                 preference = syncPreferences.clientAPIKey(),
             ),
         )
     }
 
+    // AniTenshi: a row of the "Sync" group; the "Sync Actions" group is gone and "When to sync" went to
+    // "Automatic sync"
     @Composable
-    private fun getSyncNowPref(): Preference.PreferenceGroup {
+    private fun getSyncNowPref(): Preference.PreferenceItem.TextPreference {
         val navigator = LocalNavigator.current
-        return Preference.PreferenceGroup(
-            title = stringResource(TLMR.strings.pref_sync_now_group_title),
-            preferenceItems = listOf(
-                getSyncOptionsPref(),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(TLMR.strings.pref_sync_now),
-                    subtitle = stringResource(TLMR.strings.pref_sync_now_subtitle),
-                    onClick = {
-                        navigator.push(SyncSettingsSelectorRoute)
-                    },
-                ),
-            ),
+        return Preference.PreferenceItem.TextPreference(
+            title = stringResource(TLMR.strings.pref_sync_now),
+            subtitle = stringResource(TLMR.strings.anitenshi_data_sync_now_summary),
+            onClick = {
+                navigator.push(SyncSettingsSelectorRoute)
+            },
         )
     }
 
@@ -783,11 +814,13 @@ data object SettingsDataScreen : SearchableSettings {
         val lastSyncError by syncPreferences.lastSyncError().collectAsState()
 
         return Preference.PreferenceGroup(
-            title = stringResource(TLMR.strings.pref_sync_automatic_category),
+            title = stringResource(TLMR.strings.anitenshi_data_group_auto_sync),
             preferenceItems = listOfNotNull(
+                // AniTenshi: when the app syncs by itself, then how often
+                getSyncOptionsPref(),
                 Preference.PreferenceItem.ListPreference(
                     preference = syncIntervalPref,
-                    title = stringResource(TLMR.strings.pref_sync_interval),
+                    title = stringResource(TLMR.strings.anitenshi_data_sync_interval),
                     entries = mapOf(
                         0 to stringResource(MR.strings.off),
                         30 to stringResource(TLMR.strings.update_30min),
@@ -805,7 +838,7 @@ data object SettingsDataScreen : SearchableSettings {
                     },
                 ),
                 Preference.PreferenceItem.InfoPreference(
-                    stringResource(TLMR.strings.last_synchronization, relativeTimeSpanString(lastSync)),
+                    stringResource(TLMR.strings.anitenshi_data_last_sync, relativeTimeSpanString(lastSync)),
                 ),
                 // AniTenshi: why the latest sync failed; automatic syncs fail quietly, so it's said here
                 lastSyncError.takeIf { it.isNotBlank() }?.let { reason ->

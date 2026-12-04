@@ -133,4 +133,10 @@
     <item quantity="many">I prossimi %d episodi non visti</item>
     <item quantity="other">I prossimi %d episodi non visti</item>
   </plurals>
+  <!-- AniTenshi: Impostazioni > Dati e archiviazione (giro 6 dei testi delle impostazioni) -->
+  <plurals name="anitenshi_data_cache_cleared">
+    <item quantity="one">Cache svuotata: %d file tolto</item>
+    <item quantity="many">Cache svuotata: %d file tolti</item>
+    <item quantity="other">Cache svuotata: %d file tolti</item>
+  </plurals>
 </resources>

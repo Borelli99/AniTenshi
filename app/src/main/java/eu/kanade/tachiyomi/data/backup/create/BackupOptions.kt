@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.backup.create
 import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 
 data class BackupOptions(
     val libraryEntries: Boolean = true,
@@ -44,7 +45,8 @@ data class BackupOptions(
     companion object {
         val libraryOptions = listOf(
             Entry(
-                label = AYMR.strings.entries,
+                // AniTenshi: plainer labels, also in "Choose what to sync" (settings texts, round 6)
+                label = TLMR.strings.anitenshi_backup_option_entries,
                 getter = BackupOptions::libraryEntries,
                 setter = { options, enabled -> options.copy(libraryEntries = enabled) },
             ),
@@ -72,7 +74,7 @@ data class BackupOptions(
                 setter = { options, enabled -> options.copy(categories = enabled) },
             ),
             Entry(
-                label = AYMR.strings.non_library_settings,
+                label = TLMR.strings.anitenshi_backup_option_read_entries,
                 getter = BackupOptions::readEntries,
                 setter = { options, enabled -> options.copy(readEntries = enabled) },
                 enabled = { it.libraryEntries },
@@ -101,7 +103,7 @@ data class BackupOptions(
                 setter = { options, enabled -> options.copy(sourceSettings = enabled) },
             ),
             Entry(
-                label = MR.strings.private_settings,
+                label = TLMR.strings.anitenshi_backup_option_private,
                 getter = BackupOptions::privateSettings,
                 setter = { options, enabled -> options.copy(privateSettings = enabled) },
                 enabled = { it.appSettings || it.sourceSettings },

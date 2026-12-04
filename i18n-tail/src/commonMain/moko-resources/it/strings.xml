@@ -434,7 +434,7 @@
   <string name="anitenshi_onboarding_step">Passo %1$d di %2$d</string>
   <string name="anitenshi_manage_trackers">Gestisci siti di tracking</string>
   <string name="anitenshi_auto_tracked">Collegato in automatico: %1$s</string>
-  <string name="anitenshi_pref_track_on_add">Traccia quando aggiungi alla libreria</string>
+  <string name="anitenshi_pref_track_on_add">Collega i tracker quando aggiungi alla libreria</string>
   <string name="anitenshi_pref_track_on_add_summary">Collega da solo AniList e MyAnimeList. Se l\'anime non si trova con sicurezza, apre il menu del tracciamento</string>
   <string name="anitenshi_pref_group_dates">Date e uscite</string>
   <string name="anitenshi_pref_air_dates">Date degli episodi da AniList e MyAnimeList</string>
@@ -752,8 +752,8 @@
   <string name="anitenshi_upcoming_show_week">Mostra la settimana</string>
   <string name="anitenshi_upcoming_empty">Niente in arrivo per gli anime che segui</string>
   <string name="anitenshi_pref_release_check">Cerca i nuovi episodi all\'uscita</string>
-  <string name="anitenshi_pref_release_check_summary">Dopo l\'orario di uscita controllo la fonte e ti mando la notifica dei nuovi episodi appena c\'è.</string>
-  <string name="anitenshi_pref_release_check_hours">Per quanto tempo controllo</string>
+  <string name="anitenshi_pref_release_check_summary">Dopo l\'orario di uscita l\'app controlla la fonte e ti avvisa appena l\'episodio nuovo c\'è.</string>
+  <string name="anitenshi_pref_release_check_hours">Per quanto tempo controllare</string>
   <!-- AniTenshi: la rete è tornata ma i download non sono potuti ripartire da soli in background -->
   <string name="anitenshi_download_notif_network_back">La rete è tornata</string>
   <string name="anitenshi_download_notif_network_back_text">Tocca per riprendere i download</string>
@@ -1200,4 +1200,64 @@
   <string name="anitenshi_settings_download_external">Scarica gli anime con un\'altra app</string>
   <string name="anitenshi_settings_download_external_summary">Per esempio 1DM o ADM, se ce l\'hai</string>
   <string name="anitenshi_settings_download_external_app">App per scaricare</string>
+  <!-- AniTenshi: Impostazioni > Tracciamento (giro 6 dei testi delle impostazioni) -->
+  <string name="anitenshi_tracking_guide">Guida al tracciamento</string>
+  <string name="anitenshi_tracking_auto_update">Aggiorna i tracker quando finisci un episodio o un capitolo</string>
+  <string name="anitenshi_tracking_auto_update_summary">Segna i progressi su AniList, MyAnimeList e gli altri tracker collegati</string>
+  <string name="anitenshi_tracking_update_on_mark">Aggiorna i tracker quando segni come visto o letto</string>
+  <string name="anitenshi_tracking_next_episode">Mostra quando esce il prossimo episodio</string>
+  <string name="anitenshi_tracking_group_trackers">Tracker</string>
+  <string name="anitenshi_tracking_info">Dopo l\'accesso, l\'app segna su questi siti gli episodi visti e i capitoli letti. Per collegare un titolo, tocca il pulsante del tracciamento nella sua pagina.</string>
+  <string name="anitenshi_tracking_group_enhanced">Tracker potenziati</string>
+  <string name="anitenshi_tracking_enhanced_sync">Leggi i progressi quando apri un anime</string>
+  <string name="anitenshi_tracking_enhanced_sync_summary">Prende gli episodi visti dal tracker potenziato (Jellyfin)</string>
+  <string name="anitenshi_tracking_smart_seasons">Stagioni: fermati a quella in corso</string>
+  <string name="anitenshi_tracking_smart_seasons_summary">Negli anime a stagioni salta quelle finite e si ferma alla prima non finita</string>
+  <string name="anitenshi_tracking_enhanced_info">Funzionano solo con la loro fonte, per esempio il tuo server Jellyfin. Quando aggiungi alla libreria un titolo di quella fonte, si collegano da soli.</string>
+  <string name="anitenshi_tracking_enhanced_missing">Disponibili, ma manca l\'estensione: %s</string>
+  <string name="anitenshi_tracking_login_failed">Accesso non riuscito</string>
+  <!-- AniTenshi: Impostazioni > Dati e archiviazione (giro 6 dei testi delle impostazioni) -->
+  <string name="anitenshi_data_guide">Guida alla cartella dell\'app</string>
+  <string name="anitenshi_data_folder">Cartella dell\'app</string>
+  <string name="anitenshi_data_folder_none">Nessuna cartella scelta</string>
+  <string name="anitenshi_data_folder_invalid">Cartella non valida: %s</string>
+  <string name="anitenshi_data_folder_info">Qui vanno i backup automatici, i download (episodi e capitoli) e i titoli della fonte locale.</string>
+  <string name="anitenshi_data_folder_permission">Non è stato possibile avere l\'accesso fisso alla cartella. L\'app potrebbe non funzionare bene.</string>
+  <string name="anitenshi_data_backup_interval">Backup automatico</string>
+  <string name="anitenshi_data_backup_info">Tieni una copia dei backup anche in un altro posto. Possono contenere dati personali, come le password salvate: attenzione a chi li dai.</string>
+  <string name="anitenshi_data_no_file_selected">Nessun file scelto</string>
+  <string name="anitenshi_data_group_sync">Sincronizzazione</string>
+  <string name="anitenshi_data_drive_sign_in">Accedi a Google Drive</string>
+  <string name="anitenshi_data_drive_purge">Cancella i dati sincronizzati su Drive</string>
+  <string name="anitenshi_data_drive_purge_summary">Toglie da Drive la copia usata per sincronizzare. La libreria sul telefono resta</string>
+  <string name="anitenshi_data_drive_purge_title">Cancellare i dati su Drive?</string>
+  <string name="anitenshi_data_drive_purge_message">Si cancellano tutti i dati sincronizzati su Google Drive. La libreria su questo telefono resta com\'è.</string>
+  <string name="anitenshi_data_drive_purge_nothing">Su Drive non c\'è niente da cancellare</string>
+  <string name="anitenshi_data_drive_purge_done">Dati sincronizzati cancellati da Google Drive</string>
+  <string name="anitenshi_data_drive_purge_error">Non è stato possibile cancellare i dati su Drive. Prova a disconnetterti e ad accedere di nuovo.</string>
+  <string name="anitenshi_data_syncyomi_host">Indirizzo del server</string>
+  <string name="anitenshi_data_syncyomi_host_summary">L\'indirizzo del tuo server SyncYomi</string>
+  <string name="anitenshi_data_syncyomi_key_summary">La chiave del tuo server SyncYomi</string>
+  <string name="anitenshi_data_sync_now_summary">Scegli cosa sincronizzare e parti subito</string>
+  <string name="anitenshi_data_group_auto_sync">Sincronizzazione automatica</string>
+  <string name="anitenshi_data_sync_interval">Ogni quanto sincronizzare</string>
+  <string name="anitenshi_data_last_sync">Ultima sincronizzazione: %1$s</string>
+  <string name="anitenshi_data_group_space">Spazio</string>
+  <string name="anitenshi_data_storage_summary">Quanto spazio occupa ogni titolo scaricato</string>
+  <string name="anitenshi_data_clear_cache">Svuota la cache delle pagine dei manga</string>
+  <string name="anitenshi_data_cache_used">Spazio usato: %1$s</string>
+  <string name="anitenshi_data_cache_clear_error">Non è stato possibile svuotare la cache</string>
+  <string name="anitenshi_data_export_library">Esporta la lista della libreria</string>
+  <string name="anitenshi_data_export_library_summary">Un file CSV da aprire con un foglio di calcolo</string>
+  <string name="anitenshi_data_library_exported">Libreria esportata</string>
+  <string name="anitenshi_data_episode_file_size">Mostra quanto pesa ogni episodio scaricato</string>
+  <string name="anitenshi_data_episode_file_size_summary">Nella pagina dell\'anime e in Novità</string>
+  <string name="anitenshi_data_clear_cache_on_launch">Svuota la cache dei manga a ogni avvio</string>
+  <!-- AniTenshi: pagine di backup, ripristino e sincronizzazione (giro 6 dei testi delle impostazioni) -->
+  <string name="anitenshi_backup_option_entries">Titoli della libreria</string>
+  <string name="anitenshi_backup_option_read_entries">Anche i titoli visti o letti fuori dalla libreria</string>
+  <string name="anitenshi_backup_option_private">Anche i dati di accesso (per esempio dei tracker)</string>
+  <string name="anitenshi_restore_content">Dopo, installa le estensioni che mancano e accedi ai tracker per usarli.</string>
+  <string name="anitenshi_restore_invalid_file">File di backup non valido:</string>
+  <string name="anitenshi_sync_triggers_card">Sincronizza da solo</string>
 </resources>

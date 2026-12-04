@@ -68,12 +68,12 @@ import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Visibility
 import mihon.icons.materialsymbols.rounded.VisibilityOff
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -93,7 +93,8 @@ data object SettingsTrackingScreen : SearchableSettings {
         IconButton(onClick = { uriHandler.openUri("https://aniyomi.org/help/guides/tracking/") }) {
             Icon(
                 imageVector = MaterialSymbols.AutoMirroredRounded.Help,
-                contentDescription = stringResource(MR.strings.tracking_guide),
+                // AniTenshi: «Guida al tracciamento» in Italian too
+                contentDescription = stringResource(TLMR.strings.anitenshi_tracking_guide),
             )
         }
     }
@@ -105,6 +106,8 @@ data object SettingsTrackingScreen : SearchableSettings {
         val trackPreferences = remember { context.appGraph.trackPreferences }
         // AniTenshi: "For how long" only matters while the sources are checked after an episode airs
         val releaseCheck by trackPreferences.anitenshiReleaseCheck.collectAsState()
+        // AniTenshi: "Seasons: stop at the one in progress" only matters while enhanced sync is on
+        val syncEnhancedTrackers by remember { trackPreferences.syncEnhancedTrackers() }.collectAsState()
         val trackerManager = remember { context.appGraph.trackerManager }
         val anitenshiTrackers = remember {
             listOf(trackerManager.myAnimeList, trackerManager.aniList, trackerManager.kitsu, trackerManager.mangaUpdates)
@@ -156,19 +159,22 @@ data object SettingsTrackingScreen : SearchableSettings {
                 animeSourceManager.getAll().any { it::class.qualifiedName in acceptedAnimeSources }
             }
 
-        var enhancedTrackerInfo = stringResource(MR.strings.enhanced_tracking_info)
+        // AniTenshi: plainer words for the enhanced trackers' note
+        var enhancedTrackerInfo = stringResource(TLMR.strings.anitenshi_tracking_enhanced_info)
         if (enhancedMangaTrackers.second.isNotEmpty() || enhancedAnimeTrackers.second.isNotEmpty()) {
             val missingSourcesInfo = stringResource(
-                MR.strings.enhanced_services_not_installed,
+                TLMR.strings.anitenshi_tracking_enhanced_missing,
                 (enhancedMangaTrackers.second + enhancedAnimeTrackers.second).joinToString { it.name },
             )
             enhancedTrackerInfo += "\n\n$missingSourcesInfo"
         }
 
         return listOf(
+            // AniTenshi: the three automatic tracking settings say what they do (settings texts, round 6)
             Preference.PreferenceItem.SwitchPreference(
                 preference = trackPreferences.autoUpdateTrack,
-                title = stringResource(AYMR.strings.pref_auto_update_manga_sync),
+                title = stringResource(TLMR.strings.anitenshi_tracking_auto_update),
+                subtitle = stringResource(TLMR.strings.anitenshi_tracking_auto_update_summary),
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = trackPreferences.trackOnAddingToLibrary,
@@ -181,19 +187,8 @@ data object SettingsTrackingScreen : SearchableSettings {
                 entries = AutoTrackState.entries
                     .associateWith { stringResource(it.titleRes) }
                     .toMap(),
-                title = stringResource(AYMR.strings.pref_auto_update_manga_on_mark_read),
+                title = stringResource(TLMR.strings.anitenshi_tracking_update_on_mark),
             ),
-            // AM -->
-            Preference.PreferenceItem.SwitchPreference(
-                preference = trackPreferences.syncEnhancedTrackers(),
-                title = stringResource(TLMR.strings.pref_tracking_sync_enhanced),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = trackPreferences.smartTrackerSync(),
-                title = stringResource(TLMR.strings.pref_smart_sync_tracker),
-                subtitle = stringResource(TLMR.strings.pref_smart_sync_tracker_summary),
-            ),
-            // <-- AM
             // AniTenshi: everything about episode dates and the next episode, in one place
             Preference.PreferenceGroup(
                 title = stringResource(TLMR.strings.anitenshi_pref_group_dates),
@@ -210,7 +205,7 @@ data object SettingsTrackingScreen : SearchableSettings {
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.showNextEpisodeAiringTime,
-                        title = stringResource(AYMR.strings.pref_show_next_episode_airing_time),
+                        title = stringResource(TLMR.strings.anitenshi_tracking_next_episode),
                         subtitle = stringResource(TLMR.strings.anitenshi_pref_next_episode_summary),
                     ),
                     // AniTenshi: the check of the sources after an episode airs
@@ -235,7 +230,8 @@ data object SettingsTrackingScreen : SearchableSettings {
                 ),
             ),
             Preference.PreferenceGroup(
-                title = stringResource(MR.strings.services),
+                // AniTenshi: «Tracker», not «Servizi di tracking»
+                title = stringResource(TLMR.strings.anitenshi_tracking_group_trackers),
                 preferenceItems = listOf(
                     Preference.PreferenceItem.TrackerPreference(
                         tracker = trackerManager.mangaBaka,
@@ -305,7 +301,13 @@ data object SettingsTrackingScreen : SearchableSettings {
                                         context.openInBrowser(url, forceDefaultBrowser = true)
                                     } catch (e: Exception) {
                                         withUIContext {
-                                            context.toast(e.message ?: "TMDB auth error")
+                                            // AniTenshi: the fallback was "TMDB auth error", in English only
+                                            context.toast(
+                                                e.message
+                                                    ?: context.stringResource(
+                                                        TLMR.strings.anitenshi_tracking_login_failed,
+                                                    ),
+                                            )
                                             dialog = ApiKeyDialog(trackerManager.tmdb)
                                         }
                                     }
@@ -334,7 +336,7 @@ data object SettingsTrackingScreen : SearchableSettings {
                         login = { context.openInBrowser(ComickApi.authUrl(), forceDefaultBrowser = true) },
                         logout = { dialog = LogoutDialog(trackerManager.comick) },
                     ),
-                    Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.tracking_info)),
+                    Preference.PreferenceItem.InfoPreference(stringResource(TLMR.strings.anitenshi_tracking_info)),
                 )
                     // AniTenshi: only the services set up for AniTenshi, plus any you're already signed in to
                     .filter { item ->
@@ -344,7 +346,7 @@ data object SettingsTrackingScreen : SearchableSettings {
                     },
             ),
             Preference.PreferenceGroup(
-                title = stringResource(MR.strings.enhanced_services),
+                title = stringResource(TLMR.strings.anitenshi_tracking_group_enhanced),
                 preferenceItems = (
                     enhancedMangaTrackers.first
                         .map { service ->
@@ -362,6 +364,24 @@ data object SettingsTrackingScreen : SearchableSettings {
                                     logout = service::logout,
                                 )
                             } +
+                        // AM -->
+                        // AniTenshi: these two only work with enhanced trackers (AnimeViewModel.syncTrackers,
+                        // enhancedOnly), so they sit here instead of at the top of the page
+                        listOf(
+                            Preference.PreferenceItem.SwitchPreference(
+                                preference = trackPreferences.syncEnhancedTrackers(),
+                                title = stringResource(TLMR.strings.anitenshi_tracking_enhanced_sync),
+                                subtitle = stringResource(TLMR.strings.anitenshi_tracking_enhanced_sync_summary),
+                            ),
+                            // AniTenshi: it's only read when the switch above is on, so it's hidden when it's off
+                            Preference.PreferenceItem.SwitchPreference(
+                                preference = trackPreferences.smartTrackerSync(),
+                                title = stringResource(TLMR.strings.anitenshi_tracking_smart_seasons),
+                                subtitle = stringResource(TLMR.strings.anitenshi_tracking_smart_seasons_summary),
+                                enabled = syncEnhancedTrackers,
+                            ),
+                        ) +
+                        // <-- AM
                         listOf(Preference.PreferenceItem.InfoPreference(enhancedTrackerInfo))
                     ).toImmutableList(),
             ),
@@ -481,7 +501,10 @@ data object SettingsTrackingScreen : SearchableSettings {
             true
         } catch (e: Throwable) {
             tracker.logout()
-            withUIContext { context.toast(e.message.toString()) }
+            // AniTenshi: an error without a message showed "null"
+            withUIContext {
+                context.toast(e.message ?: context.stringResource(TLMR.strings.anitenshi_tracking_login_failed))
+            }
             false
         }
     }

@@ -181,6 +181,20 @@ data class GlobalAnimeSearchRoute(
 @Serializable
 data object UpcomingAnimeRoute : NavKey
 
+/** AniTenshi: "Upcoming" scrolled to a day, from a day of "This week" in Home. */
+@Serializable
+data class UpcomingAnimeDayRoute(val epochDay: Long) : NavKey
+
+/**
+ * AniTenshi: the "Search" page of Home: the library first, then the extensions. [manga] null opens on the last
+ * choice.
+ */
+@Serializable
+data class HomeSearchRoute(
+    val query: String = "",
+    val manga: Boolean? = null,
+) : NavKey
+
 @Serializable
 data class BrowseAnimeSourceRoute(
     val sourceId: Long,

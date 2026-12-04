@@ -143,4 +143,9 @@
         <item quantity="one">%d repo</item>
         <item quantity="other">%d repos</item>
     </plurals>
+    <!-- AniTenshi: the new Home, read by TalkBack on each day of "This week" -->
+    <plurals name="anitenshi_home_week_day">
+        <item quantity="one">%1$s: %2$d episode</item>
+        <item quantity="other">%1$s: %2$d episodes</item>
+    </plurals>
 </resources>

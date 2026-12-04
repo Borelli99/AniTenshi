@@ -76,6 +76,7 @@ import eu.kanade.tachiyomi.ui.entries.manga.notes.MangaNotesScreen
 import eu.kanade.tachiyomi.ui.entries.manga.track.MangaTrackInfoDialog
 import eu.kanade.tachiyomi.ui.history.HistoriesTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.home.HomeSearchScreen
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
 import eu.kanade.tachiyomi.ui.more.NetworkStreamScreen
@@ -235,6 +236,13 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<UpcomingAnimeRoute> {
         UpcomingAnimeScreen()
+    }
+    // AniTenshi: the new Home: "Upcoming" on a day, and the "Search" page
+    entry<UpcomingAnimeDayRoute> { route ->
+        UpcomingAnimeScreen(initialDay = route.epochDay)
+    }
+    entry<HomeSearchRoute> { route ->
+        HomeSearchScreen(initialQuery = route.query, initialManga = route.manga)
     }
     entry<BrowseAnimeSourceRoute> { route ->
         LocalAssistContentManager.current.Provide(route) {

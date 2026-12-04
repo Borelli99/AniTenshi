@@ -40,8 +40,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 
+/** AniTenshi: [initialDay] (epoch day): the list starts scrolled to that day, from a day of "This week" in Home. */
 @Composable
-fun UpcomingAnimeScreen() {
+fun UpcomingAnimeScreen(initialDay: Long? = null) {
     val navigator = LocalNavigator.current
 
     val viewModel = metroViewModel<UpcomingAnimeViewModel>()
@@ -84,6 +85,7 @@ fun UpcomingAnimeScreen() {
         },
         hasActiveFilters = state.hasActiveFilters,
         onClickFilter = viewModel::showFilterDialog,
+        initialDay = initialDay,
     )
 }
 

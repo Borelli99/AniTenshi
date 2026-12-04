@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.home.HomeContent
@@ -19,11 +20,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.appGraph
+import mihon.core.navigation.AnimeBrowseRoute
 import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.AnimeUpdatesRoute
 import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.BrowseMangaSourceRoute
+import mihon.core.navigation.HomeSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
+import mihon.core.navigation.UpcomingAnimeDayRoute
 import mihon.core.navigation.UpcomingAnimeRoute
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.anime.interactor.GetRemoteAnime
@@ -127,9 +132,31 @@ fun HomeTab() {
         onClickRefresh = viewModel::refresh,
         onClickMore = { navigator.push(TopLevelRoute.More) },
         onClickCalendar = { navigator.push(UpcomingAnimeRoute) },
+        // AniTenshi: the new Home
+        onClickSearch = { navigator.push(HomeSearchRoute()) },
+        onWatchEpisode = { animeId, episodeId ->
+            scope.launch {
+                val extPlayer = context.appGraph.playerPreferences.alwaysUseExternalPlayer().get()
+                MainActivity.startPlayerActivity(context, animeId, episodeId, extPlayer)
+            }
+        },
+        onClickSeeAllNew = { navigator.push(AnimeUpdatesRoute) },
+        onClickWeekDay = { day -> navigator.push(UpcomingAnimeDayRoute(day.date.toEpochDays())) },
+        onFindAnime = { navigator.push(AnimeBrowseRoute()) },
+        onSelectAnimeSource = viewModel::selectAnimeSource,
+        onSelectMangaSource = viewModel::selectMangaSource,
+        onRetrySeason = { viewModel.refreshSeason(force = true) },
+        loadSeasonDescription = viewModel::seasonDescription,
+        onSearchExtensions = { media -> navigator.push(HomeSearchRoute(query = media.title, manga = media.isManga)) },
     )
 
     LaunchedEffect(Unit) {
         (context as? MainActivity)?.ready = true
+    }
+
+    // AniTenshi: back on Home, "Seasonal anime" is asked again if its lists are old or another day began
+    LifecycleResumeEffect(Unit) {
+        viewModel.onResume()
+        onPauseOrDispose {}
     }
 }

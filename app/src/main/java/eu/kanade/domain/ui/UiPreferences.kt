@@ -60,6 +60,9 @@ class UiPreferences(
     val homeHiddenContinueManga: Preference<Set<String>> =
         preferenceStore.getStringSet("anitenshi_home_hidden_continue_manga", emptySet())
 
+    // AniTenshi: the last choice (Anime or Manga) of the "Search" page that the Home field opens
+    val homeSearchManga: Preference<Boolean> = preferenceStore.getBoolean("anitenshi_home_search_manga", false)
+
     // SY -->
     val bottomBarLabels: Preference<Boolean> = preferenceStore.getBoolean("pref_show_bottom_bar_labels", true)
     val expandFilters: Preference<Boolean> = preferenceStore.getBoolean("eh_expand_filters", false)

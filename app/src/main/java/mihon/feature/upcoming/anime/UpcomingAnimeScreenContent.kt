@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,6 +92,8 @@ fun UpcomingAnimeScreenContent(
     onClickFilter: () -> Unit,
     hasActiveFilters: Boolean,
     modifier: Modifier = Modifier,
+    // AniTenshi: a day to start on (epoch day), from "This week" in Home
+    initialDay: Long? = null,
 ) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -100,6 +103,15 @@ fun UpcomingAnimeScreenContent(
                 listState.animateScrollToItem(it + offset)
             }
         }
+    }
+    val isTablet = isTabletUi()
+    // AniTenshi: once the days are loaded, the list goes to the day tapped in Home (if it has episodes)
+    var initialDayShown by rememberSaveable { mutableStateOf(initialDay == null) }
+    LaunchedEffect(state.headerIndexes) {
+        if (initialDayShown || initialDay == null || state.headerIndexes.isEmpty()) return@LaunchedEffect
+        initialDayShown = true
+        val date = java.time.LocalDate.ofEpochDay(initialDay).toKotlinLocalDate()
+        state.headerIndexes[date]?.let { listState.scrollToItem(it + if (isTablet) 0 else LEADING_ITEMS) }
     }
     Scaffold(
         topBar = {

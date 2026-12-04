@@ -150,4 +150,10 @@
     <item quantity="many">%d repo</item>
     <item quantity="other">%d repo</item>
   </plurals>
+  <!-- AniTenshi: la nuova Home, letto da TalkBack su ogni giorno di «Questa settimana» -->
+  <plurals name="anitenshi_home_week_day">
+    <item quantity="one">%1$s: %2$d episodio</item>
+    <item quantity="many">%1$s: %2$d episodi</item>
+    <item quantity="other">%1$s: %2$d episodi</item>
+  </plurals>
 </resources>

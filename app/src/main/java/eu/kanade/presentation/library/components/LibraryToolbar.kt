@@ -277,7 +277,7 @@ private fun LibraryTitle(
  * (search open, selection, tablet) it stops taking the scroll and comes back whole the next time.
  */
 @Composable
-private fun SlidingSearchField(
+internal fun SlidingSearchField(
     scrollBehavior: TopAppBarScrollBehavior?,
     content: @Composable () -> Unit,
 ) {

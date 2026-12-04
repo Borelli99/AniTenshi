@@ -5,8 +5,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +50,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -58,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,22 +71,27 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.browse.components.FilterPill
 import eu.kanade.presentation.components.AniTenshiSheet
 import eu.kanade.presentation.components.AniTenshiSheetRow
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.CardSearchBar
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.library.components.SlidingSearchField
 import eu.kanade.presentation.theme.AniTenshiPalette
 import eu.kanade.presentation.updates.UpdatesProgress
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.formatEpisodeNumber
-import mihon.presentation.core.util.isTabletUi
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.season.SeasonMedia
 import eu.kanade.tachiyomi.ui.home.ContinueEntry
 import eu.kanade.tachiyomi.ui.home.HomeState
 import eu.kanade.tachiyomi.ui.home.LatestRow
 import eu.kanade.tachiyomi.ui.home.LocalBottomNavPadding
+import eu.kanade.tachiyomi.ui.home.WeekDay
 import kotlinx.collections.immutable.persistentListOf
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.domain.entries.manga.model.Manga
@@ -93,7 +104,12 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
-private val ContinueCoverWidth = 108.dp
+/** AniTenshi: the width of the covers of the rows of Home (continue, new episodes, seasonal anime). */
+internal val HomeCoverWidth = 108.dp
+private val ContinueCoverWidth = HomeCoverWidth
+
+/** AniTenshi: from this width the search field sits in the bar, beside the title (tablets), as in the libraries. */
+private val HomeWideWidth = 840.dp
 
 // The gold pill on those covers: its paddings, icon and gap, and what they leave for the label
 private val ContinuePillMargin = 6.dp
@@ -112,6 +128,12 @@ private val LatestCoverWidth = 96.dp
  * AniTenshi Home ("Aureola" look): continue watching, continue reading, latest anime and latest manga
  * from the pinned sources. On tablets anime and manga stand side by side.
  * The button at the bottom right opens More.
+ *
+ * AniTenshi: the new Home (Angelo, 4 December 2026: proposal A with choices 1–6 A, then choices 8–15 A). Under the
+ * bar, the field "Search anime and manga" (it slides away while Home scrolls down, as in the libraries; from 840 dp
+ * it sits in the bar). Then the card on top, "New episodes", "This week", the two continue rows, "Seasonal anime"
+ * from AniList and the latest of the pinned sources, one source at a time behind pills. On tablets the card and the
+ * week stand side by side on top, then anime on the left and manga on the right, with "Trending manga" of its own.
  */
 @Composable
 fun HomeContent(
@@ -135,41 +157,93 @@ fun HomeContent(
     onClickMore: () -> Unit,
     // AniTenshi: the "Upcoming" calendar, from the top bar
     onClickCalendar: () -> Unit,
+    // AniTenshi: the new Home
+    onClickSearch: () -> Unit,
+    onWatchEpisode: (animeId: Long, episodeId: Long) -> Unit,
+    onClickSeeAllNew: () -> Unit,
+    onClickWeekDay: (WeekDay) -> Unit,
+    onFindAnime: () -> Unit,
+    onSelectAnimeSource: (Long) -> Unit,
+    onSelectMangaSource: (Long) -> Unit,
+    onRetrySeason: () -> Unit,
+    loadSeasonDescription: suspend (Long) -> String?,
+    onSearchExtensions: (SeasonMedia) -> Unit,
 ) {
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
+    val tablet = isTabletUi()
+
+    // AniTenshi: the search field under the bar slides away while Home scrolls down and comes back when it scrolls up
+    val searchFieldScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+        state = rememberTopAppBarState(initialHeightOffsetLimit = 0f),
+    )
 
     Scaffold(
+        modifier = Modifier.nestedScroll(searchFieldScrollBehavior.nestedScrollConnection),
         topBar = { scrollBehavior ->
-            AppBar(
-                titleContent = { HomeTitle() },
-                actions = {
-                    AppBarActions(
-                        persistentListOf(
-                            // AniTenshi: "Upcoming", with how many episodes air today until it's opened today
-                            AppBar.Action(
-                                title = stringResource(MR.strings.label_upcoming),
-                                icon = Icons.Outlined.CalendarMonth,
-                                onClick = onClickCalendar,
-                                badge = state.calendarBadge,
-                            ),
-                            AppBar.Action(
-                                title = stringResource(MR.strings.action_webview_refresh),
-                                icon = Icons.Outlined.Refresh,
-                                onClick = onClickRefresh,
-                            ),
-                        ),
+            val placeholder = stringResource(TLMR.strings.anitenshi_home_search_hint)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val wide = maxWidth >= HomeWideWidth
+                Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+                    AppBar(
+                        titleContent = {
+                            if (wide) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    HomeTitle()
+                                    CardSearchBar(
+                                        text = placeholder,
+                                        onClick = onClickSearch,
+                                        modifier = Modifier
+                                            .weight(1f, fill = false)
+                                            .widthIn(max = 520.dp),
+                                    )
+                                }
+                            } else {
+                                HomeTitle()
+                            }
+                        },
+                        actions = {
+                            AppBarActions(
+                                persistentListOf(
+                                    // AniTenshi: "Upcoming", with how many episodes air today until it's opened today
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.label_upcoming),
+                                        icon = Icons.Outlined.CalendarMonth,
+                                        onClick = onClickCalendar,
+                                        badge = state.calendarBadge,
+                                    ),
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_webview_refresh),
+                                        icon = Icons.Outlined.Refresh,
+                                        onClick = onClickRefresh,
+                                    ),
+                                ),
+                            )
+                            // AniTenshi: on phones "More" is a labelled pill up here, so nothing covers the covers
+                            if (!tablet) {
+                                MorePill(onClick = onClickMore)
+                            }
+                        },
+                        // On phones the bar keeps one color with the field under it while Home scrolls
+                        scrollBehavior = scrollBehavior.takeIf { wide },
                     )
-                    // AniTenshi: on phones "More" is a labelled pill up here, so nothing covers the covers
-                    if (!isTabletUi()) {
-                        MorePill(onClick = onClickMore)
+                    if (!wide) {
+                        SlidingSearchField(scrollBehavior = searchFieldScrollBehavior) {
+                            CardSearchBar(
+                                text = placeholder,
+                                onClick = onClickSearch,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+                            )
+                        }
                     }
-                },
-                scrollBehavior = scrollBehavior,
-            )
+                }
+            }
         },
         floatingActionButton = {
             // On tablets there is room: "More" stays the floating button at the bottom right
-            if (isTabletUi()) {
+            if (tablet) {
                 // Gold in the dark theme, night blue (with gold dots) in the light one
                 val colors = MaterialTheme.colorScheme
                 ExtendedFloatingActionButton(
@@ -191,6 +265,50 @@ fun HomeContent(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
+        // AniTenshi: the card on top, or the welcome of an empty library
+        val featured: @Composable () -> Unit = {
+            val current = state.featured
+            when {
+                state.isLibraryEmpty -> WelcomeCard(onFindAnime = onFindAnime)
+                current != null -> FeaturedCard(
+                    featured = current,
+                    outlinedButton = tablet,
+                    onWatchNew = { onWatchEpisode(it.animeId, it.episodeId) },
+                    onResume = onClickContinueAnime,
+                    onOpenAnime = onOpenAnime,
+                )
+            }
+        }
+        val newEpisodes: @Composable () -> Unit = {
+            NewEpisodesSection(
+                episodes = state.newEpisodes,
+                onClickSeeAll = onClickSeeAllNew,
+                onClickEpisode = { onWatchEpisode(it.animeId, it.episodeId) },
+                onLongClickEpisode = { onOpenAnime(it.animeId) },
+            )
+        }
+        val week: @Composable () -> Unit = {
+            val days = state.week
+            // Not with an empty anime library, where there is nothing to air
+            if (state.hasAnimeLibrary == true && days != null) {
+                WeekSection(week = days, onClickUpcoming = onClickCalendar, onClickDay = onClickWeekDay)
+            }
+        }
+        val season: @Composable () -> Unit = {
+            SeasonSection(
+                season = state.season,
+                showMangaPill = !tablet,
+                onClickMedia = { dialog = HomeDialog.Season(it) },
+                onRetry = onRetrySeason,
+            )
+        }
+        val mangaTrend: @Composable () -> Unit = {
+            MangaTrendSection(
+                season = state.season,
+                onClickMedia = { dialog = HomeDialog.Season(it) },
+                onRetry = onRetrySeason,
+            )
+        }
         val continueAnime: @Composable () -> Unit = {
             ContinueSection(
                 title = stringResource(TLMR.strings.anitenshi_continue_watching),
@@ -220,6 +338,8 @@ fun HomeContent(
                 title = stringResource(TLMR.strings.anitenshi_latest_anime),
                 emptyText = stringResource(TLMR.strings.anitenshi_no_pinned_anime_sources),
                 rows = state.latestAnime,
+                selectedSourceId = state.selectedAnimeSource,
+                onSelectSource = onSelectAnimeSource,
                 onClickSource = onClickAnimeSource,
             ) { titles ->
                 LatestRowCovers(titles) { item ->
@@ -237,6 +357,8 @@ fun HomeContent(
                 title = stringResource(TLMR.strings.anitenshi_latest_manga),
                 emptyText = stringResource(TLMR.strings.anitenshi_no_pinned_manga_sources),
                 rows = state.latestManga,
+                selectedSourceId = state.selectedMangaSource,
+                onSelectSource = onSelectMangaSource,
                 onClickSource = onClickMangaSource,
             ) { titles ->
                 LatestRowCovers(titles) { item ->
@@ -258,21 +380,37 @@ fun HomeContent(
                 // Room for the round buttons floating at the bottom
                 .padding(bottom = LocalBottomNavPadding.current + MaterialTheme.padding.medium),
         ) {
-            if (isTabletUi()) {
-                // Tablet: anime on the left, manga on the right
+            if (tablet) {
+                // Tablet (choice 6 A): the card and the week on top, then anime on the left and manga on the right
                 Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
                     Column(modifier = Modifier.weight(1f)) {
+                        featured()
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        week()
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        newEpisodes()
                         continueAnime()
+                        season()
                         latestAnime()
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         continueManga()
+                        mangaTrend()
                         latestManga()
                     }
                 }
             } else {
+                featured()
+                newEpisodes()
+                week()
                 continueAnime()
                 continueManga()
+                // Choice 10 A: after "Continue reading", before "Latest anime"
+                season()
                 latestAnime()
                 latestManga()
             }
@@ -318,6 +456,17 @@ fun HomeContent(
                 onDismissRequest = { dialog = null },
             )
         }
+
+        // AniTenshi: a title of "Seasonal anime"
+        is HomeDialog.Season -> SeasonSheet(
+            media = current.media,
+            loadDescription = loadSeasonDescription,
+            onSearchExtensions = {
+                dialog = null
+                onSearchExtensions(it)
+            },
+            onDismissRequest = { dialog = null },
+        )
     }
 }
 
@@ -353,10 +502,13 @@ private fun HomeTitle() {
 }
 
 @Composable
-private fun SectionTitle(
+internal fun SectionTitle(
     text: String,
     hiddenCount: Int = 0,
     onClickHidden: (() -> Unit)? = null,
+    // AniTenshi: a link at the end of the title ("See all ›", "Upcoming ›")
+    action: String? = null,
+    onClickAction: (() -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -379,6 +531,23 @@ private fun SectionTitle(
                 Text(
                     text = stringResource(TLMR.strings.anitenshi_continue_hidden_count, hiddenCount),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (action != null && onClickAction != null) {
+            TextButton(
+                onClick = onClickAction,
+                contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
+            ) {
+                Text(
+                    text = action,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -420,7 +589,7 @@ private fun MorePill(onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionHint(text: String, isError: Boolean = false) {
+internal fun SectionHint(text: String, isError: Boolean = false) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
@@ -592,11 +761,17 @@ private fun ContinueCard(
     }
 }
 
+/**
+ * AniTenshi: the latest of the pinned sources, one pill per source (choice 5 A): only the chosen one shows (and
+ * loads), then "Open …" goes to the source. A single source has no pill.
+ */
 @Composable
 private fun <T> LatestSection(
     title: String,
     emptyText: String,
     rows: List<LatestRow<T>>?,
+    selectedSourceId: Long?,
+    onSelectSource: (Long) -> Unit,
     onClickSource: (LatestRow<T>) -> Unit,
     covers: @Composable (List<T>) -> Unit,
 ) {
@@ -606,12 +781,31 @@ private fun <T> LatestSection(
 
         rows.isEmpty() -> SectionHint(emptyText)
 
-        else -> rows.forEach { row ->
-            SourceHeader(
-                name = row.name,
-                language = row.language,
-                onClick = { onClickSource(row) },
-            )
+        else -> {
+            val row = rows.firstOrNull { it.sourceId == selectedSourceId } ?: rows.first()
+            if (rows.size > 1) {
+                // Two sources with the same name: the language tells them apart
+                val sameName = rows.groupingBy { it.name }.eachCount()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rows.forEach { source ->
+                        FilterPill(
+                            text = if ((sameName[source.name] ?: 0) > 1) {
+                                "${source.name} · ${source.language}"
+                            } else {
+                                source.name
+                            },
+                            selected = source.sourceId == row.sourceId,
+                            onClick = { onSelectSource(source.sourceId) },
+                        )
+                    }
+                }
+            }
             val titles = row.items
             when {
                 titles == null -> LoadingRow()
@@ -619,12 +813,18 @@ private fun <T> LatestSection(
                 titles.isEmpty() -> SectionHint(stringResource(MR.strings.no_results_found))
                 else -> covers(titles)
             }
+            OpenSourceLink(
+                name = row.name,
+                language = row.language,
+                onClick = { onClickSource(row) },
+            )
         }
     }
 }
 
+/** AniTenshi: "Open AnimeLuna ›" under the covers of the chosen source. */
 @Composable
-private fun SourceHeader(
+private fun OpenSourceLink(
     name: String,
     language: String,
     onClick: () -> Unit,
@@ -633,20 +833,21 @@ private fun SourceHeader(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 44.dp)
             .clickable(onClick = onClick)
             .padding(start = MaterialTheme.padding.medium, end = MaterialTheme.padding.small),
     ) {
         Text(
-            text = name,
-            style = MaterialTheme.typography.titleMedium,
+            text = stringResource(TLMR.strings.anitenshi_home_open_source, name),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
         Text(
             text = language,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             modifier = Modifier
@@ -701,7 +902,7 @@ private fun LatestCard(
 }
 
 @Composable
-private fun LoadingRow() {
+internal fun LoadingRow() {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -718,6 +919,9 @@ private sealed interface HomeDialog {
 
     /** The titles hidden from a continue row. */
     data class Hidden(val anime: Boolean) : HomeDialog
+
+    /** AniTenshi: a title of "Seasonal anime". */
+    data class Season(val media: SeasonMedia) : HomeDialog
 }
 
 /*
@@ -915,7 +1119,7 @@ private fun HiddenEntriesSheet(
 }
 
 /** Tap and long press on a whole card, with the ripple clipped to the card's corners. */
-private fun Modifier.combinedClickableCard(
+internal fun Modifier.combinedClickableCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ): Modifier = this

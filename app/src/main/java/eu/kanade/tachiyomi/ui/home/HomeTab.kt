@@ -140,6 +140,8 @@ fun HomeTab() {
         onPickMangaSource = { navigator.push(MangaBrowseRoute()) },
         onSelectAnimeSource = viewModel::selectAnimeSource,
         onSelectMangaSource = viewModel::selectMangaSource,
+        onRetryLatestAnime = viewModel::retryLatestAnime,
+        onRetryLatestManga = viewModel::retryLatestManga,
         onRetrySeason = { viewModel.refreshSeason(force = true) },
         loadSeasonDescription = viewModel::seasonDescription,
         onSearchExtensions = { media -> navigator.push(HomeSearchRoute(query = media.title, manga = media.isManga)) },

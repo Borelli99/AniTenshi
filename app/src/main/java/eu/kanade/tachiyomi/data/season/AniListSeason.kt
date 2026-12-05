@@ -23,7 +23,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -47,6 +46,8 @@ import kotlin.time.Duration.Companion.hours
  * @param title the romaji title, the one sources use most (choice 13 A); [englishTitle] is shown small in the panel.
  * @param score AniList's average score, 0–100 (86 is shown as "8.6"); null when it has none yet.
  * @param nextAiringAt when [nextEpisode] airs, in seconds since the epoch.
+ * @param startYear when it starts (or started), as far as AniList knows: [startMonth] and [startDay] may be missing
+ * (Angelo, 5 December 2026: choice 39 A shows only what is known).
  */
 @Immutable
 @Serializable
@@ -64,30 +65,40 @@ data class SeasonMedia(
     val nextEpisode: Int? = null,
     val nextAiringAt: Long? = null,
     val isManga: Boolean = false,
+    val startYear: Int? = null,
+    val startMonth: Int? = null,
+    val startDay: Int? = null,
 )
 
-/** AniTenshi: an episode of "Airing today": [airingAt] in seconds since the epoch. */
-@Immutable
-@Serializable
-data class SeasonAiring(
-    val media: SeasonMedia,
-    val episode: Int,
-    val airingAt: Long,
-)
-
-/** AniTenshi: the four lists of "Seasonal anime", as they came in one answer of AniList. */
+/**
+ * AniTenshi: the lists of "Seasonal anime", as they came in one answer of AniList. "Next season" and "All-time
+ * popular" took the place of "Airing today" (Angelo, 5 December 2026: choices 38–42 A).
+ */
 @Immutable
 @Serializable
 data class SeasonLists(
     /** When they came (ms since the epoch). */
     val fetchedAt: Long,
-    /** The day they came (epoch day, phone's time zone): "Airing today" only holds for that day. */
+    /** The day they came (epoch day, phone's time zone): new lists are asked for each day. */
     val day: Long,
     val season: List<SeasonMedia>,
     val trending: List<SeasonMedia>,
-    val today: List<SeasonAiring>,
+    /** Next season's anime, the most followed first. */
+    val next: List<SeasonMedia> = emptyList(),
+    /** The most followed anime of all time. */
+    val popular: List<SeasonMedia> = emptyList(),
     val manga: List<SeasonMedia>,
-)
+    /** The lists saved before [next] and [popular] (version 1) are asked again at the first chance. */
+    val version: Int = 1,
+) {
+    /** Whether these lists have [next] and [popular]: saved by an older version, they don't. */
+    val hasAllLists: Boolean
+        get() = version >= LISTS_VERSION
+
+    companion object {
+        const val LISTS_VERSION = 2
+    }
+}
 
 /**
  * AniTenshi: an episode of the seasonal anime in "Upcoming" (Angelo, 5 December 2026: choices 22–28 A; then, for
@@ -150,11 +161,12 @@ data class SeasonState(
 
 /**
  * AniTenshi: "Seasonal anime" of Home, from AniList's public data, without an account (choice 15 A): one request
- * asks for the four lists together (this season's most popular, trending, airing today, trending manga). The answer
- * is saved on the phone: a new one is asked at most every [MAX_AGE] and when the day changes; the refresh button
- * asks at once. Offline, the saved lists are shown with the time they came.
+ * asks for the five lists together (this season's most popular, trending, next season's most popular, the most
+ * popular of all time, trending manga). The answer is saved on the phone: a new one is asked at most every [MAX_AGE]
+ * and when the day changes; the refresh button asks at once. Offline, the saved lists are shown with the time they
+ * came.
  *
- * The request only sends the season, the year and today's start and end: nothing about the library. The synopsis is
+ * The request only sends this season and the next one, with their years: nothing about the library. The synopsis is
  * asked for one title at a time, only when its panel opens ([description]).
  *
  * The seasonal anime of "Upcoming" ([week], [refreshWeek]) are kept the same way, in a file of their own: the episodes
@@ -227,7 +239,7 @@ class AniListSeason(
                 readSaved()?.let { saved -> _state.update { it.copy(lists = saved) } }
             }
             val current = _state.value.lists
-            if (!force && current != null && current.isFresh()) return@withLock
+            if (!force && current != null && current.hasAllLists && current.isFresh()) return@withLock
 
             _state.update { it.copy(loading = true) }
             try {
@@ -337,15 +349,20 @@ class AniListSeason(
     )
 
     private fun fetch(): SeasonLists {
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        val start = today.atStartOfDay(zone).toEpochSecond()
-        val end = today.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        val today = LocalDate.now(ZoneId.systemDefault())
+        // The seasons start in January, April, July and October, as the anime on air (and AniList's data) have them
         val season = when (today.monthValue) {
             in 1..3 -> "WINTER"
             in 4..6 -> "SPRING"
             in 7..9 -> "SUMMER"
             else -> "FALL"
+        }
+        // AniTenshi: the season after this one (choice 38 A): in December 2026, winter 2027
+        val (nextSeason, nextYear) = when (season) {
+            "WINTER" -> "SPRING" to today.year
+            "SPRING" -> "SUMMER" to today.year
+            "SUMMER" -> "FALL" to today.year
+            else -> "WINTER" to today.year + 1
         }
         val body = buildJsonObject {
             put("query", LISTS_QUERY)
@@ -354,9 +371,8 @@ class AniListSeason(
                 buildJsonObject {
                     put("season", season)
                     put("year", today.year)
-                    // AniList's greater/lesser are strict: the first second of today is included
-                    put("start", start - 1)
-                    put("end", end)
+                    put("nextSeason", nextSeason)
+                    put("nextYear", nextYear)
                 },
             )
         }
@@ -366,20 +382,10 @@ class AniListSeason(
             day = today.toEpochDay(),
             season = data.mediaOf("seasonal", isManga = false),
             trending = data.mediaOf("trending", isManga = false),
-            today = (data.pageOf("today")?.get("airingSchedules") as? JsonArray).orEmpty()
-                .mapNotNull { element ->
-                    val schedule = element as? JsonObject ?: return@mapNotNull null
-                    val mediaJson = schedule["media"] as? JsonObject ?: return@mapNotNull null
-                    // airingSchedules has no adult filter: those are left out here
-                    if ((mediaJson["isAdult"] as? JsonPrimitive)?.booleanOrNull == true) return@mapNotNull null
-                    SeasonAiring(
-                        media = mediaJson.toMedia(isManga = false) ?: return@mapNotNull null,
-                        episode = (schedule["episode"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null,
-                        airingAt = (schedule["airingAt"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null,
-                    )
-                }
-                .sortedBy { it.airingAt },
+            next = data.mediaOf("next", isManga = false),
+            popular = data.mediaOf("popular", isManga = false),
             manga = data.mediaOf("manga", isManga = true),
+            version = SeasonLists.LISTS_VERSION,
         )
     }
 
@@ -406,6 +412,8 @@ class AniListSeason(
         val english = titles?.string("english")
         val title = romaji ?: english ?: return null
         val next = get("nextAiringEpisode") as? JsonObject
+        // Only asked for next season's anime; AniList may know just the year, or year and month
+        val start = get("startDate") as? JsonObject
         return SeasonMedia(
             id = id,
             title = title,
@@ -420,6 +428,9 @@ class AniListSeason(
             nextEpisode = next?.int("episode"),
             nextAiringAt = (next?.get("airingAt") as? JsonPrimitive)?.longOrNull,
             isManga = isManga,
+            startYear = start?.int("year"),
+            startMonth = start?.int("month"),
+            startDay = start?.int("day"),
         )
     }
 
@@ -508,7 +519,9 @@ class AniListSeason(
         """.trimIndent() + "\n" + MEDIA_FRAGMENT
 
         private val LISTS_QUERY = """
-            query (${'$'}season: MediaSeason, ${'$'}year: Int, ${'$'}start: Int, ${'$'}end: Int) {
+            query (
+              ${'$'}season: MediaSeason, ${'$'}year: Int, ${'$'}nextSeason: MediaSeason, ${'$'}nextYear: Int
+            ) {
               seasonal: Page(perPage: 20) {
                 media(
                   type: ANIME, season: ${'$'}season, seasonYear: ${'$'}year, sort: POPULARITY_DESC, isAdult: false
@@ -517,12 +530,14 @@ class AniListSeason(
               trending: Page(perPage: 20) {
                 media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { ...m }
               }
-              today: Page(perPage: 50) {
-                airingSchedules(airingAt_greater: ${'$'}start, airingAt_lesser: ${'$'}end, sort: TIME) {
-                  episode
-                  airingAt
-                  media { ...m isAdult }
-                }
+              next: Page(perPage: 20) {
+                media(
+                  type: ANIME, season: ${'$'}nextSeason, seasonYear: ${'$'}nextYear, sort: POPULARITY_DESC,
+                  isAdult: false
+                ) { ...m startDate { year month day } }
+              }
+              popular: Page(perPage: 20) {
+                media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { ...m }
               }
               manga: Page(perPage: 20) {
                 media(type: MANGA, sort: TRENDING_DESC, isAdult: false) { ...m }

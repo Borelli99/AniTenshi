@@ -17,11 +17,17 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
+import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.airing.AiringEntry
 import eu.kanade.tachiyomi.data.airing.AnimeAirings
+import eu.kanade.tachiyomi.data.home.HomeLatestStore
+import eu.kanade.tachiyomi.data.home.LatestProblem
+import eu.kanade.tachiyomi.data.home.SavedTitle
 import eu.kanade.tachiyomi.data.season.AniListSeason
+import eu.kanade.tachiyomi.data.season.SeasonProblem
 import eu.kanade.tachiyomi.data.season.SeasonState
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -110,6 +116,8 @@ class HomeViewModel(
     private val getUpcomingAnime: GetUpcomingAnime,
     private val upcomingPreferences: UpcomingPreferences,
     private val aniListSeason: AniListSeason,
+    // AniTenshi: the last rows of "Latest anime" / "Latest manga", for offline (choices 34–37 A)
+    private val latestStore: HomeLatestStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -125,6 +133,10 @@ class HomeViewModel(
     private val selectedMangaSource = MutableStateFlow<Long?>(null)
     private val loadedAnimeRows = HashMap<Long, LatestRow<Anime>>()
     private val loadedMangaRows = HashMap<Long, LatestRow<Manga>>()
+
+    // AniTenshi: bumped by "Retry" under a row that didn't load, and when the phone comes back online (choice 37 A)
+    private val retryAnime = MutableStateFlow(0)
+    private val retryManga = MutableStateFlow(0)
 
     private var seasonRetry: Job? = null
 
@@ -207,6 +219,51 @@ class HomeViewModel(
             aniListSeason.state.collectLatest { season -> _state.update { it.copy(season = season) } }
         }
         refreshSeason(force = false)
+        // AniTenshi: the saved rows of the sources no longer pinned are dropped
+        viewModelScope.launch {
+            sourcePreferences.pinnedAnimeSources.changes().collectLatest { pinned ->
+                latestStore.keepOnly(isAnime = true, sourceIds = pinned.mapNotNullTo(HashSet()) { it.toLongOrNull() })
+            }
+        }
+        viewModelScope.launch {
+            sourcePreferences.pinnedMangaSources.changes().collectLatest { pinned ->
+                latestStore.keepOnly(isAnime = false, sourceIds = pinned.mapNotNullTo(HashSet()) { it.toLongOrNull() })
+            }
+        }
+        observeBackOnline()
+    }
+
+    /**
+     * AniTenshi: when the phone comes back online, what stopped for lack of network loads again by itself, once:
+     * the chosen source of each latest section and "Seasonal anime" (choice 37 A). Nothing happens when nothing
+     * failed, and only a new connection triggers it, so a failure can't start a loop.
+     */
+    private fun observeBackOnline() {
+        viewModelScope.launch {
+            latestStore.backOnline().collect {
+                val state = _state.value
+                if (state.latestAnime.selectedProblem(state.selectedAnimeSource) == LatestProblem.NO_NETWORK) {
+                    retryAnime.update { it + 1 }
+                }
+                if (state.latestManga.selectedProblem(state.selectedMangaSource) == LatestProblem.NO_NETWORK) {
+                    retryManga.update { it + 1 }
+                }
+                if (aniListSeason.state.value.problem == SeasonProblem.NO_NETWORK) refreshSeason(force = true)
+            }
+        }
+    }
+
+    private fun <T> List<LatestRow<T>>?.selectedProblem(selected: Long?): LatestProblem? =
+        this?.firstOrNull { it.sourceId == selected }?.problem
+
+    /** AniTenshi: "Retry" under "Latest anime": loads the chosen source again. */
+    fun retryLatestAnime() {
+        retryAnime.update { it + 1 }
+    }
+
+    /** AniTenshi: "Retry" under "Latest manga". */
+    fun retryLatestManga() {
+        retryManga.update { it + 1 }
     }
 
     fun refresh() {
@@ -337,7 +394,12 @@ class HomeViewModel(
         }
         viewModelScope.launch {
             var lastRefresh = refreshTrigger.value
-            combine(animeSources.filterNotNull(), selectedAnimeSource, refreshTrigger) { sources, selected, refresh ->
+            combine(
+                animeSources.filterNotNull(),
+                selectedAnimeSource,
+                refreshTrigger,
+                retryAnime,
+            ) { sources, selected, refresh, _ ->
                 Triple(sources, sources.firstOrNull { it.id == selected } ?: sources.firstOrNull(), refresh)
             }
                 .collectLatest { (sources, source, refresh) ->
@@ -353,7 +415,7 @@ class HomeViewModel(
                     }
                     if (source == null || loadedAnimeRows.containsKey(source.id)) return@collectLatest
                     val row = loadAnimeRow(source)
-                    if (row.error == null) loadedAnimeRows[source.id] = row
+                    if (row.problem == null) loadedAnimeRows[source.id] = row
                     _state.update { state ->
                         state.copy(
                             latestAnime = state.latestAnime?.map { if (it.sourceId == row.sourceId) row else it },
@@ -387,7 +449,12 @@ class HomeViewModel(
         }
         viewModelScope.launch {
             var lastRefresh = refreshTrigger.value
-            combine(mangaSources.filterNotNull(), selectedMangaSource, refreshTrigger) { sources, selected, refresh ->
+            combine(
+                mangaSources.filterNotNull(),
+                selectedMangaSource,
+                refreshTrigger,
+                retryManga,
+            ) { sources, selected, refresh, _ ->
                 Triple(sources, sources.firstOrNull { it.id == selected } ?: sources.firstOrNull(), refresh)
             }
                 .collectLatest { (sources, source, refresh) ->
@@ -403,7 +470,7 @@ class HomeViewModel(
                     }
                     if (source == null || loadedMangaRows.containsKey(source.id)) return@collectLatest
                     val row = loadMangaRow(source)
-                    if (row.error == null) loadedMangaRows[source.id] = row
+                    if (row.problem == null) loadedMangaRows[source.id] = row
                     _state.update { state ->
                         state.copy(
                             latestManga = state.latestManga?.map { if (it.sourceId == row.sourceId) row else it },
@@ -419,12 +486,23 @@ class HomeViewModel(
             val page = withIOContext {
                 if (source.supportsLatest) source.getLatestUpdates(1) else source.getPopularAnime(1)
             }
+            latestStore.save(
+                isAnime = true,
+                sourceId = source.id,
+                titles = page.animes.map { SavedTitle(url = it.url, title = it.title, cover = it.thumbnail_url) },
+            )
             loading.copy(items = page.animes.map { it.toDomainAnime(source.id) })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.WARN, e) { "Home: could not load the latest anime of ${source.name}" }
-            loading.copy(items = emptyList(), error = e.message ?: e.javaClass.simpleName)
+            val problem = latestStore.problemOf(e)
+            val saved = if (problem == LatestProblem.NO_NETWORK) latestStore.saved(true, source.id) else null
+            loading.copy(
+                items = saved?.titles?.map { it.toSAnime().toDomainAnime(source.id) } ?: emptyList(),
+                problem = problem,
+                savedAt = saved?.fetchedAt,
+            )
         }
     }
 
@@ -434,13 +512,36 @@ class HomeViewModel(
             val page = withIOContext {
                 if (source.supportsLatest) source.getLatestUpdates(1) else source.getPopularManga(1)
             }
+            latestStore.save(
+                isAnime = false,
+                sourceId = source.id,
+                titles = page.mangas.map { SavedTitle(url = it.url, title = it.title, cover = it.thumbnail_url) },
+            )
             loading.copy(items = page.mangas.map { it.toDomainManga(source.id) })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.WARN, e) { "Home: could not load the latest manga of ${source.name}" }
-            loading.copy(items = emptyList(), error = e.message ?: e.javaClass.simpleName)
+            val problem = latestStore.problemOf(e)
+            val saved = if (problem == LatestProblem.NO_NETWORK) latestStore.saved(false, source.id) else null
+            loading.copy(
+                items = saved?.titles?.map { it.toSManga().toDomainManga(source.id) } ?: emptyList(),
+                problem = problem,
+                savedAt = saved?.fetchedAt,
+            )
         }
+    }
+
+    private fun SavedTitle.toSAnime(): SAnime = SAnime.create().also {
+        it.url = url
+        it.title = title
+        it.thumbnail_url = cover
+    }
+
+    private fun SavedTitle.toSManga(): SManga = SManga.create().also {
+        it.url = url
+        it.title = title
+        it.thumbnail_url = cover
     }
 
     private fun <T> AnimeCatalogueSource.toLoadingRow(): LatestRow<T> = LatestRow(
@@ -579,7 +680,12 @@ data class WeekDay(
     val count: Int,
 )
 
-/** The latest releases of one source. [items] is null while loading. */
+/**
+ * The latest releases of one source. [items] is null while loading.
+ *
+ * AniTenshi: [problem] says why it didn't load (choice 35 A); offline, [items] are the titles saved the last time
+ * and [savedAt] when they came (choice 34 A).
+ */
 @Immutable
 data class LatestRow<T>(
     val sourceId: Long,
@@ -587,7 +693,8 @@ data class LatestRow<T>(
     val language: String,
     val supportsLatest: Boolean,
     val items: List<T>? = null,
-    val error: String? = null,
+    val problem: LatestProblem? = null,
+    val savedAt: Long? = null,
 )
 
 /** A library title in "Continue watching" or "Continue reading". */

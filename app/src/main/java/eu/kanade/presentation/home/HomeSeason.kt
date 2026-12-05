@@ -1,5 +1,6 @@
 package eu.kanade.presentation.home
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.WifiOff
@@ -39,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -65,18 +68,21 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
 /*
- * AniTenshi: "Seasonal anime" in Home, from AniList (Angelo, 4 December 2026: choices 10–15 A). On phones it has four
- * pills ("This season", "Trending", "Airing today", "Trending manga"); on tablets the manga have a section of their
- * own in the manga column. A tap on a title opens a panel with what AniList knows and "Search my extensions".
+ * AniTenshi: "Seasonal anime" in Home, from AniList (Angelo, 4 December 2026: choices 10–15 A). On phones it has five
+ * pills ("This season", "Trending", "Next season", "All-time popular", "Trending manga"; "Next season" and "All-time
+ * popular" took the place of "Airing today", Angelo, 5 December 2026: choices 38–42 A); on tablets the manga have a
+ * section of their own in the manga column. A tap on a title opens a panel with what AniList knows and "Search my
+ * extensions".
  */
 
-private enum class SeasonTab { POPULAR, TRENDING, TODAY, MANGA }
+private enum class SeasonTab { POPULAR, TRENDING, NEXT, ALL_TIME, MANGA }
 
 /** "Seasonal anime": the pills, the covers of the chosen one, and where the data comes from. */
 @Composable
@@ -109,7 +115,8 @@ internal fun SeasonSection(
                         when (entry) {
                             SeasonTab.POPULAR -> TLMR.strings.anitenshi_home_season_popular
                             SeasonTab.TRENDING -> TLMR.strings.anitenshi_home_season_trending
-                            SeasonTab.TODAY -> TLMR.strings.anitenshi_home_season_today
+                            SeasonTab.NEXT -> TLMR.strings.anitenshi_home_season_next
+                            SeasonTab.ALL_TIME -> TLMR.strings.anitenshi_home_season_all_time
                             SeasonTab.MANGA -> TLMR.strings.anitenshi_home_season_manga
                         },
                     ),
@@ -120,31 +127,21 @@ internal fun SeasonSection(
     }
     when (tab) {
         SeasonTab.POPULAR -> SeasonCovers(lists.season, onClickMedia)
+
         SeasonTab.TRENDING -> SeasonCovers(lists.trending, onClickMedia)
+
         SeasonTab.MANGA -> SeasonCovers(lists.manga, onClickMedia)
-        SeasonTab.TODAY -> {
-            val todayEpoch = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
-            when {
-                // Saved on another day: that list doesn't hold today
-                lists.day != todayEpoch -> SeasonNoLists(season = season.copy(lists = null), onRetry = onRetry)
-                lists.today.isEmpty() -> SectionHint(stringResource(TLMR.strings.anitenshi_home_season_today_empty))
-                else -> LazyRow(
-                    contentPadding = PaddingValues(horizontal = MaterialTheme.padding.medium, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(lists.today) { airing ->
-                        SeasonCard(
-                            media = airing.media,
-                            subtitle = stringResource(
-                                TLMR.strings.anitenshi_upcoming_episode_at,
-                                airing.episode,
-                                airingTime(airing.airingAt * 1000),
-                            ),
-                            onClick = { onClickMedia(airing.media) },
-                        )
-                    }
-                }
-            }
+
+        // Lists saved by an older version don't have these two: until AniList answers, the line of "no lists"
+        SeasonTab.NEXT -> when {
+            !lists.hasAllLists -> SeasonNoLists(season = season.copy(lists = null), onRetry = onRetry)
+            lists.next.isEmpty() -> SectionHint(stringResource(TLMR.strings.anitenshi_home_season_next_empty))
+            else -> SeasonCovers(lists.next, onClickMedia, withStart = true)
+        }
+
+        SeasonTab.ALL_TIME -> when {
+            !lists.hasAllLists -> SeasonNoLists(season = season.copy(lists = null), onRetry = onRetry)
+            else -> SeasonCovers(lists.popular, onClickMedia)
         }
     }
     SeasonSourceLine(lists = lists, problem = season.problem)
@@ -167,8 +164,9 @@ internal fun MangaTrendSection(
     SeasonSourceLine(lists = lists, problem = season.problem)
 }
 
+/** @param withStart "Next season": the start date in the place of the score (choice 39 A). */
 @Composable
-private fun SeasonCovers(media: List<SeasonMedia>, onClickMedia: (SeasonMedia) -> Unit) {
+private fun SeasonCovers(media: List<SeasonMedia>, onClickMedia: (SeasonMedia) -> Unit, withStart: Boolean = false) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = MaterialTheme.padding.medium, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -177,18 +175,23 @@ private fun SeasonCovers(media: List<SeasonMedia>, onClickMedia: (SeasonMedia) -
             SeasonCard(
                 media = item,
                 subtitle = item.genres.take(2).map { genreName(it) }.joinToString(", "),
+                startLabel = if (withStart) startLabel(item) else null,
                 onClick = { onClickMedia(item) },
             )
         }
     }
 }
 
-/** A cover with its AniList score, the title (romaji) and the genres, or the episode and time for today. */
+/**
+ * A cover with its AniList score, the title (romaji) and the genres. With [startLabel] ("Next season", not aired yet,
+ * without a score) the start date takes the place of the score.
+ */
 @Composable
 private fun SeasonCard(
     media: SeasonMedia,
     subtitle: String,
     onClick: () -> Unit,
+    startLabel: String? = null,
 ) {
     Column(
         modifier = Modifier
@@ -202,13 +205,12 @@ private fun SeasonCard(
                 modifier = Modifier.width(HomeCoverWidth),
                 shape = RoundedCornerShape(12.dp),
             )
-            media.score?.let { score ->
-                ScorePill(
-                    score = score,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(6.dp),
-                )
+            val pillModifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(6.dp)
+            when {
+                startLabel != null -> StartPill(text = startLabel, modifier = pillModifier)
+                media.score != null -> ScorePill(score = media.score, modifier = pillModifier)
             }
         }
         Text(
@@ -262,6 +264,70 @@ private fun ScorePill(score: Int, modifier: Modifier = Modifier) {
 /** 86 → "8.6" (or "8,6"), in the phone's language. */
 private fun scoreText(score: Int): String = String.format(Locale.getDefault(), "%.1f", score / 10.0)
 
+/** "📅 9 gen": when a title of "Next season" starts, dark like the score so it reads on any cover. */
+@Composable
+private fun StartPill(text: String, modifier: Modifier = Modifier) {
+    val description = stringResource(TLMR.strings.anitenshi_anilist_starts, text)
+    Row(
+        modifier = modifier
+            .background(AniTenshiPalette.Night.copy(alpha = 0.86f), CircleShape)
+            .heightIn(min = 24.dp)
+            .padding(horizontal = 8.dp)
+            .clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CalendarToday,
+            contentDescription = null,
+            tint = AniTenshiPalette.Gold,
+            modifier = Modifier.size(12.dp),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = AniTenshiPalette.Ivory,
+        )
+    }
+}
+
+/**
+ * The start of a title on its card, as far as AniList knows it, never a wrong day (choice 39 A): "9 gen", "Gen 2027"
+ * with only the month, "2027" with only the year, null with nothing.
+ */
+private fun startLabel(media: SeasonMedia): String? {
+    val year = media.startYear ?: return null
+    val month = media.startMonth?.takeIf { it in 1..12 } ?: return year.toString()
+    val locale = Locale.getDefault()
+    val yearMonth = YearMonth.of(year, month)
+    val day = media.startDay?.takeIf { yearMonth.isValidDay(it) }
+        ?: return DateTimeFormatter.ofPattern("MMM yyyy", locale).format(yearMonth)
+            .replaceFirstChar { it.titlecase(locale) }
+    val pattern = DateFormat.getBestDateTimePattern(locale, "dMMM")
+    return DateTimeFormatter.ofPattern(pattern, locale).format(yearMonth.atDay(day))
+}
+
+/**
+ * The start of a title not aired yet, in its panel (choice 40 A): "sab 9 gen, 17:30" when AniList knows when the
+ * first episode airs, else "sab 9 gen 2027", "gennaio 2027" or "2027"; null with nothing.
+ */
+private fun startText(media: SeasonMedia): String? {
+    val locale = Locale.getDefault()
+    val firstAiring = media.nextAiringAt
+    if (firstAiring != null) {
+        val at = Instant.ofEpochSecond(firstAiring).atZone(ZoneId.systemDefault())
+        val day = DateTimeFormatter.ofPattern("EEE d MMM", locale).format(at)
+        return "$day, ${airingTime(firstAiring * 1000)}"
+    }
+    val year = media.startYear ?: return null
+    val month = media.startMonth?.takeIf { it in 1..12 } ?: return year.toString()
+    val yearMonth = YearMonth.of(year, month)
+    val day = media.startDay?.takeIf { yearMonth.isValidDay(it) }
+        ?: return DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(yearMonth)
+    return DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale).format(yearMonth.atDay(day))
+}
+
 /**
  * Nothing to show: still loading, or offline / AniList not answering with nothing saved: one line with "Retry".
  * The rest of Home doesn't wait for it.
@@ -273,6 +339,25 @@ private fun SeasonNoLists(season: SeasonState, onRetry: () -> Unit) {
         LoadingRow()
         return
     }
+    HomeProblemRow(
+        icon = if (problem == SeasonProblem.NO_NETWORK) Icons.Outlined.WifiOff else Icons.Outlined.ErrorOutline,
+        text = stringResource(
+            if (problem == SeasonProblem.NO_NETWORK) {
+                TLMR.strings.anitenshi_home_season_no_network
+            } else {
+                TLMR.strings.anitenshi_home_season_error
+            },
+        ),
+        onRetry = onRetry,
+    )
+}
+
+/**
+ * AniTenshi: one line in place of the covers, with "Retry": "Seasonal anime" without lists, and "Latest anime" /
+ * "Latest manga" offline with nothing saved or with the site not working (choices 34–35 A).
+ */
+@Composable
+internal fun HomeProblemRow(icon: ImageVector, text: String, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -284,23 +369,13 @@ private fun SeasonNoLists(season: SeasonState, onRetry: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(
-            imageVector = if (problem == SeasonProblem.NO_NETWORK) {
-                Icons.Outlined.WifiOff
-            } else {
-                Icons.Outlined.ErrorOutline
-            },
+            imageVector = icon,
             contentDescription = null,
             tint = colors.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
         )
         Text(
-            text = stringResource(
-                if (problem == SeasonProblem.NO_NETWORK) {
-                    TLMR.strings.anitenshi_home_season_no_network
-                } else {
-                    TLMR.strings.anitenshi_home_season_error
-                },
-            ),
+            text = text,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurface,
             modifier = Modifier
@@ -323,17 +398,7 @@ private fun SeasonSourceLine(lists: SeasonLists, problem: SeasonProblem?) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (problem == SeasonProblem.NO_NETWORK) {
-            Icon(
-                imageVector = Icons.Outlined.WifiOff,
-                contentDescription = null,
-                tint = colors.secondary,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = stringResource(TLMR.strings.anitenshi_home_season_offline, fetchedText(lists)),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurface,
-            )
+            OfflineLineContent(fetchedAt = lists.fetchedAt)
         } else {
             Text(
                 text = stringResource(TLMR.strings.anitenshi_home_season_source),
@@ -344,10 +409,42 @@ private fun SeasonSourceLine(lists: SeasonLists, problem: SeasonProblem?) {
     }
 }
 
+/**
+ * AniTenshi: "Offline · data from 15:20" under covers saved on the phone: "Seasonal anime" and the latest of a source
+ * (choice 34 A).
+ */
+@Composable
+internal fun OfflineLine(fetchedAt: Long) {
+    Row(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        OfflineLineContent(fetchedAt = fetchedAt)
+    }
+}
+
+/** The wifi icon colored like "More" (gold in the dark theme, night blue in the light one) and the time. */
+@Composable
+private fun OfflineLineContent(fetchedAt: Long) {
+    val colors = MaterialTheme.colorScheme
+    Icon(
+        imageVector = Icons.Outlined.WifiOff,
+        contentDescription = null,
+        tint = colors.primary,
+        modifier = Modifier.size(16.dp),
+    )
+    Text(
+        text = stringResource(TLMR.strings.anitenshi_home_season_offline, fetchedText(fetchedAt)),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurface,
+    )
+}
+
 /** The time the lists came ("14:10"), with the day when it wasn't today. */
-private fun fetchedText(lists: SeasonLists): String {
+private fun fetchedText(fetchedAt: Long): String {
     val zone = ZoneId.systemDefault()
-    val at = Instant.ofEpochMilli(lists.fetchedAt).atZone(zone)
+    val at = Instant.ofEpochMilli(fetchedAt).atZone(zone)
     val formatter = if (at.toLocalDate() == LocalDate.now(zone)) {
         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
     } else {
@@ -432,7 +529,13 @@ internal fun SeasonSheet(
         },
         statusText(media),
     )
-    val next = if (!media.isManga && media.nextEpisode != null && media.nextAiringAt != null) {
+    // AniTenshi: not aired yet ("Next season"): when it starts, in place of the next episode (choice 40 A)
+    val starts = if (media.status == "NOT_YET_RELEASED") {
+        startText(media)?.let { stringResource(TLMR.strings.anitenshi_anilist_starts, it) }
+    } else {
+        null
+    }
+    val next = starts ?: if (!media.isManga && media.nextEpisode != null && media.nextAiringAt != null) {
         val locale = Locale.getDefault()
         val at = Instant.ofEpochSecond(media.nextAiringAt).atZone(ZoneId.systemDefault())
         val day = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }.format(at)

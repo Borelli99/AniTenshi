@@ -33,13 +33,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -87,6 +90,7 @@ import eu.kanade.presentation.updates.UpdatesProgress
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.home.LatestProblem
 import eu.kanade.tachiyomi.data.season.SeasonMedia
 import eu.kanade.tachiyomi.ui.home.ContinueEntry
 import eu.kanade.tachiyomi.ui.home.HomeState
@@ -101,7 +105,6 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
-import tachiyomi.presentation.core.components.AniTenshiMark
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -171,6 +174,9 @@ fun HomeContent(
     onPickMangaSource: () -> Unit,
     onSelectAnimeSource: (Long) -> Unit,
     onSelectMangaSource: (Long) -> Unit,
+    // AniTenshi: "Retry" under a latest section that didn't load (choices 34–35 A)
+    onRetryLatestAnime: () -> Unit,
+    onRetryLatestManga: () -> Unit,
     onRetrySeason: () -> Unit,
     loadSeasonDescription: suspend (Long) -> String?,
     onSearchExtensions: (SeasonMedia) -> Unit,
@@ -345,6 +351,7 @@ fun HomeContent(
                 selectedSourceId = state.selectedAnimeSource,
                 onSelectSource = onSelectAnimeSource,
                 onClickSource = onClickAnimeSource,
+                onRetry = onRetryLatestAnime,
             ) { titles ->
                 LatestRowCovers(titles) { item ->
                     // AniTenshi: another source (or a refresh) puts other titles in the same places of the row;
@@ -376,6 +383,7 @@ fun HomeContent(
                 selectedSourceId = state.selectedMangaSource,
                 onSelectSource = onSelectMangaSource,
                 onClickSource = onClickMangaSource,
+                onRetry = onRetryLatestManga,
             ) { titles ->
                 LatestRowCovers(titles) { item ->
                     // AniTenshi: as for the anime, one place per title
@@ -613,24 +621,16 @@ private fun MorePill(onClick: () -> Unit) {
 }
 
 @Composable
-internal fun SectionHint(text: String, isError: Boolean = false) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+internal fun SectionHint(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(
             horizontal = MaterialTheme.padding.medium,
             vertical = MaterialTheme.padding.small,
         ),
-    ) {
-        if (isError) {
-            AniTenshiMark(isError = true, size = 32.dp)
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    )
 }
 
 @Composable
@@ -791,6 +791,9 @@ private fun ContinueCard(
  * loads), then "Open …" goes to the source. A single source has no pill. Without a pinned source, [noSourceText] and
  * a button to the sources page ([PickSourceButton]).
  *
+ * AniTenshi: offline it shows the titles saved the last time, with the time they came, or a line with "Retry"; with
+ * the site not working, a line that names the source and says what to do (Angelo, 5 December 2026: choices 34–37 A).
+ *
  * @param hasSources whether an extension of this kind is installed.
  */
 @Composable
@@ -803,6 +806,7 @@ private fun <T> LatestSection(
     selectedSourceId: Long?,
     onSelectSource: (Long) -> Unit,
     onClickSource: (LatestRow<T>) -> Unit,
+    onRetry: () -> Unit,
     covers: @Composable (List<T>) -> Unit,
 ) {
     SectionTitle(text = title)
@@ -840,22 +844,62 @@ private fun <T> LatestSection(
                 }
             }
             val titles = row.items
+            val problem = row.problem
             when {
                 titles == null -> LoadingRow()
-                row.error != null -> SectionHint(row.error, isError = true)
+
+                // Offline with titles saved the last time (choice 34 A)
+                problem == LatestProblem.NO_NETWORK && titles.isNotEmpty() -> {
+                    key(row.sourceId) { covers(titles) }
+                    row.savedAt?.let { OfflineLine(fetchedAt = it) }
+                }
+
+                problem != null -> LatestProblemRow(problem = problem, name = row.name, onRetry = onRetry)
+
                 titles.isEmpty() -> SectionHint(stringResource(MR.strings.no_results_found))
+
                 // AniTenshi: a new row for each source, so it starts from its first title. Before, after a
                 // pill the row kept the places, and the titles, of the other source until it was scrolled
                 // (getAnime / getManga keep their first title), and the two sources could look mixed.
                 else -> key(row.sourceId) { covers(titles) }
             }
-            OpenSourceLink(
-                name = row.name,
-                language = row.language,
-                onClick = { onClickSource(row) },
-            )
+            // Offline the source would only open on another error (choice 36 A); with the site not working it stays,
+            // for its WebView
+            if (problem != LatestProblem.NO_NETWORK) {
+                OpenSourceLink(
+                    name = row.name,
+                    language = row.language,
+                    onClick = { onClickSource(row) },
+                )
+            }
         }
     }
+}
+
+/** AniTenshi: why a latest section didn't load, in a short line that names the source, with "Retry" (choice 35 A). */
+@Composable
+private fun LatestProblemRow(problem: LatestProblem, name: String, onRetry: () -> Unit) {
+    HomeProblemRow(
+        icon = when (problem) {
+            LatestProblem.NO_NETWORK -> Icons.Outlined.WifiOff
+            LatestProblem.VERIFY -> Icons.Outlined.VerifiedUser
+            LatestProblem.NOT_ANSWERING, LatestProblem.OTHER -> Icons.Outlined.ErrorOutline
+        },
+        text = when (problem) {
+            LatestProblem.NO_NETWORK -> stringResource(TLMR.strings.anitenshi_home_latest_offline, name)
+
+            LatestProblem.NOT_ANSWERING -> stringResource(TLMR.strings.anitenshi_home_latest_not_answering, name)
+
+            LatestProblem.VERIFY -> stringResource(
+                TLMR.strings.anitenshi_home_latest_verify,
+                name,
+                stringResource(MR.strings.action_open_in_web_view),
+            )
+
+            LatestProblem.OTHER -> stringResource(TLMR.strings.anitenshi_home_latest_error, name)
+        },
+        onRetry = onRetry,
+    )
 }
 
 /**

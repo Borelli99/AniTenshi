@@ -3,7 +3,6 @@ package eu.kanade.presentation.home
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -855,15 +855,9 @@ private fun <T> LatestSection(
  */
 @Composable
 private fun PickSourceButton(hasSources: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    OutlinedButton(
+    LatestSectionButton(
         onClick = onClick,
-        modifier = Modifier
-            .padding(start = MaterialTheme.padding.medium, bottom = MaterialTheme.padding.small)
-            .heightIn(min = 44.dp),
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.5.dp, colors.secondary),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.secondary),
+        modifier = Modifier.padding(start = MaterialTheme.padding.medium, bottom = MaterialTheme.padding.small),
         contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
     ) {
         Icon(
@@ -885,7 +879,11 @@ private fun PickSourceButton(hasSources: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** AniTenshi: "Open AnimeLuna ›" under the covers of the chosen source. */
+/**
+ * AniTenshi: "Open AnimeLuna ›" under the covers of the chosen source (with more sources, the one of the gold pill).
+ * A button like "Choose a source", with the language of the source next to it, small and grey (Angelo, 5 December
+ * 2026: choices 32 A and 33 A; before, a line of plain text that read like a caption).
+ */
 @Composable
 private fun OpenSourceLink(
     name: String,
@@ -896,33 +894,64 @@ private fun OpenSourceLink(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clickable(onClick = onClick)
-            .padding(start = MaterialTheme.padding.medium, end = MaterialTheme.padding.small),
+            .padding(
+                start = MaterialTheme.padding.medium,
+                end = MaterialTheme.padding.medium,
+                bottom = MaterialTheme.padding.small,
+            ),
     ) {
-        Text(
-            text = stringResource(TLMR.strings.anitenshi_home_open_source, name),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        // A long name shrinks the button, the language stays
+        LatestSectionButton(
+            onClick = onClick,
             modifier = Modifier.weight(1f, fill = false),
-        )
+            contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+        ) {
+            Text(
+                text = stringResource(TLMR.strings.anitenshi_home_open_source, name),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        }
         Text(
             text = language,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .weight(1f),
-        )
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 10.dp),
         )
     }
+}
+
+/**
+ * AniTenshi: the outlined pill of "Latest anime" / "Latest manga" ("Choose a source", "Open AnimeLuna ›"), at least
+ * 44 dp high. Colored like "More" in the top bar: gold in the dark theme, night blue in the light one (gold on ivory
+ * could hardly be read).
+ */
+@Composable
+private fun LatestSectionButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    contentPadding: PaddingValues,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val color = MaterialTheme.colorScheme.primary
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.5.dp, color),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+        contentPadding = contentPadding,
+        content = content,
+    )
 }
 
 @Composable

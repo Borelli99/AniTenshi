@@ -841,7 +841,7 @@
     <string name="anitenshi_upcoming_show_week">Show the week</string>
     <string name="anitenshi_upcoming_empty">Nothing coming up for the anime you follow</string>
     <string name="anitenshi_upcoming_season_less">Show less</string>
-    <string name="anitenshi_upcoming_season_filter_summary">Also show airing anime that aren\'t in your library. Data from AniList</string>
+    <string name="anitenshi_upcoming_season_filter_summary">Also show the 30 trending anime on air that aren\'t in your library. Data from AniList</string>
     <string name="anitenshi_upcoming_season_offline">Seasonal anime: you\'re offline, data from %1$s</string>
     <string name="anitenshi_upcoming_season_error">Seasonal anime: AniList isn\'t answering, data from %1$s</string>
     <string name="anitenshi_pref_release_check">Look for new episodes when they air</string>

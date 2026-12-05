@@ -276,7 +276,7 @@ private fun SeasonHeading(count: Int) {
     }
 }
 
-/** AniTenshi: "Show 22 more" under the most followed seasonal anime of a day, or "Show less" once opened. */
+/** AniTenshi: "Show 2 more" under the most followed seasonal anime of a day, or "Show less" once opened. */
 @Composable
 private fun SeasonMoreRow(hidden: Int, expanded: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme

@@ -121,7 +121,8 @@ class UpcomingAnimeViewModel(
     ) { ids, _ -> ids }
         .mapLatest { aniListLinks.of(it) }
 
-    // AniTenshi: the seasonal anime still to show, when they're turned on (choices 22–23 A)
+    // AniTenshi: the seasonal anime still to show (the 30 trending ones airing now), when they're turned on (choices
+    // 22–23 A)
     private val season: Flow<List<WeekAiring>> = showSeason.changes()
         .distinctUntilChanged()
         .flatMapLatest { show ->

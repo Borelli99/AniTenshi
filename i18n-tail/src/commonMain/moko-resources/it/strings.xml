@@ -752,7 +752,7 @@
   <string name="anitenshi_upcoming_show_week">Mostra la settimana</string>
   <string name="anitenshi_upcoming_empty">Niente in arrivo per gli anime che segui</string>
   <string name="anitenshi_upcoming_season_less">Mostra meno</string>
-  <string name="anitenshi_upcoming_season_filter_summary">Nel calendario anche gli anime in onda che non sono nella tua libreria. Dati di AniList</string>
+  <string name="anitenshi_upcoming_season_filter_summary">Nel calendario anche i 30 anime di tendenza in onda che non sono nella tua libreria. Dati di AniList</string>
   <string name="anitenshi_upcoming_season_offline">Anime di stagione: senza rete, dati delle %1$s</string>
   <string name="anitenshi_upcoming_season_error">Anime di stagione: AniList non risponde, dati delle %1$s</string>
   <string name="anitenshi_pref_release_check">Cerca i nuovi episodi all\'uscita</string>

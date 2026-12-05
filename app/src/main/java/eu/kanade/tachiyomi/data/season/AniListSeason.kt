@@ -11,7 +11,6 @@ import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.jsonMime
 import eu.kanade.tachiyomi.util.system.isOnline
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,7 +40,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * AniTenshi: a title of "Seasonal anime" in Home, as AniList gives it (Angelo, 4 December 2026: choices 8–15 A).
@@ -92,7 +90,8 @@ data class SeasonLists(
 )
 
 /**
- * AniTenshi: an episode of the seasonal anime in "Upcoming" (Angelo, 5 December 2026: choices 22–28 A).
+ * AniTenshi: an episode of the seasonal anime in "Upcoming" (Angelo, 5 December 2026: choices 22–28 A; then, for
+ * choice 22, only the 30 trending anime airing now: "otherwise they're too many").
  *
  * @param airingAt seconds since the epoch.
  * @param malId the MyAnimeList id AniList gives, to leave out the library anime tracked there.
@@ -108,7 +107,10 @@ data class WeekAiring(
     val popularity: Int = 0,
 )
 
-/** AniTenshi: the episodes airing in the 7 days of "Upcoming", from today, as they came from AniList. */
+/**
+ * AniTenshi: the episodes of the 30 trending anime airing in the 7 days of "Upcoming", from today, as they came from
+ * AniList.
+ */
 @Immutable
 @Serializable
 data class WeekLists(
@@ -156,7 +158,8 @@ data class SeasonState(
  * asked for one title at a time, only when its panel opens ([description]).
  *
  * The seasonal anime of "Upcoming" ([week], [refreshWeek]) are kept the same way, in a file of their own: the episodes
- * of the next 7 days, a page of 50 at a time. That request only sends the start and end of the 7 days.
+ * of the next 7 days of the [WEEK_TRENDING] trending anime airing now, in one request that only sends the start and
+ * end of today.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -187,8 +190,9 @@ class AniListSeason(
         get() = File(context.filesDir, WEEK_FILE)
 
     /**
-     * Asks AniList for the episodes of the next 7 days (from the start of today) when [force] or when the saved
-     * ones are too old, like [refresh]. Only "Upcoming" asks, when it opens with its seasonal anime turned on.
+     * Asks AniList for the episodes of the next 7 days (from the start of today) of the trending anime when [force]
+     * or when the saved ones are too old, like [refresh]. Only "Upcoming" asks, when it opens with its seasonal anime
+     * turned on.
      */
     suspend fun refreshWeek(force: Boolean) = withIOContext {
         weekMutex.withLock {
@@ -271,53 +275,66 @@ class AniListSeason(
         return age in 0..MAX_AGE.inWholeMilliseconds && day == LocalDate.now(ZoneId.systemDefault()).toEpochDay()
     }
 
-    /** The episodes airing from the start of today to 7 days later, [WEEK_PAGE] at a time, without adult ones. */
-    private suspend fun fetchWeek(): WeekLists {
+    /**
+     * The episodes from the start of today to 7 days later of the [WEEK_TRENDING] anime airing now that are trending
+     * on AniList, without adult ones. One request: each anime's episodes still to air, plus all of today's episodes,
+     * for the ones that aired earlier today.
+     */
+    private fun fetchWeek(): WeekLists {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val start = today.atStartOfDay(zone).toEpochSecond()
         val end = today.plusDays(WEEK_DAYS).atStartOfDay(zone).toEpochSecond()
+        val body = buildJsonObject {
+            put("query", WEEK_QUERY)
+            put(
+                "variables",
+                buildJsonObject {
+                    // AniList's greater/lesser are strict: the first second of today is included
+                    put("start", start - 1)
+                    put("end", today.plusDays(1).atStartOfDay(zone).toEpochSecond())
+                },
+            )
+        }
+        val data = post(body) ?: throw IOException("AniList gave no data")
+        val trending = data.pageOf("trending") ?: throw IOException("AniList gave no page")
         val airings = mutableListOf<WeekAiring>()
-        var page = 1
-        while (true) {
-            if (page > 1) delay(PAGE_GAP)
-            val body = buildJsonObject {
-                put("query", WEEK_QUERY)
-                put(
-                    "variables",
-                    buildJsonObject {
-                        // AniList's greater/lesser are strict: the first second of today is included
-                        put("start", start - 1)
-                        put("end", end)
-                        put("page", page)
-                    },
-                )
-            }
-            val data = post(body) ?: throw IOException("AniList gave no data")
-            val pageJson = data.pageOf("week") ?: throw IOException("AniList gave no page")
-            (pageJson["airingSchedules"] as? JsonArray).orEmpty().forEach { element ->
-                val schedule = element as? JsonObject ?: return@forEach
-                val mediaJson = schedule["media"] as? JsonObject ?: return@forEach
-                // airingSchedules has no adult filter: those are left out here, as in "Airing today"
-                if ((mediaJson["isAdult"] as? JsonPrimitive)?.booleanOrNull == true) return@forEach
-                airings += WeekAiring(
-                    media = mediaJson.toMedia(isManga = false) ?: return@forEach,
-                    episode = (schedule["episode"] as? JsonPrimitive)?.intOrNull ?: return@forEach,
-                    airingAt = (schedule["airingAt"] as? JsonPrimitive)?.longOrNull ?: return@forEach,
-                    malId = (mediaJson["idMal"] as? JsonPrimitive)?.longOrNull,
-                    popularity = mediaJson.int("popularity") ?: 0,
-                )
-            }
-            val hasNext = ((pageJson["pageInfo"] as? JsonObject)?.get("hasNextPage") as? JsonPrimitive)?.booleanOrNull
-            if (hasNext != true || page >= MAX_WEEK_PAGES) break
-            page++
+        val byId = mutableMapOf<Long, WeekAiring>()
+        (trending["media"] as? JsonArray).orEmpty().forEach { element ->
+            val mediaJson = element as? JsonObject ?: return@forEach
+            // The anime, copied for each of its episodes
+            val anime = WeekAiring(
+                media = mediaJson.toMedia(isManga = false) ?: return@forEach,
+                episode = 0,
+                airingAt = 0,
+                malId = (mediaJson["idMal"] as? JsonPrimitive)?.longOrNull,
+                popularity = mediaJson.int("popularity") ?: 0,
+            )
+            byId[anime.media.id] = anime
+            val nodes = (mediaJson["airingSchedule"] as? JsonObject)?.get("nodes") as? JsonArray
+            nodes.orEmpty().forEach { node -> (node as? JsonObject)?.toAiring(anime)?.let { airings += it } }
+        }
+        // The episodes that aired earlier today aren't "still to air": they come from today's list
+        (data.pageOf("today")?.get("airingSchedules") as? JsonArray).orEmpty().forEach { element ->
+            val schedule = element as? JsonObject ?: return@forEach
+            val anime = schedule.int("mediaId")?.let { byId[it.toLong()] } ?: return@forEach
+            schedule.toAiring(anime)?.let { airings += it }
         }
         return WeekLists(
             fetchedAt = System.currentTimeMillis(),
             day = today.toEpochDay(),
-            airings = airings.distinctBy { it.media.id to it.episode }.sortedBy { it.airingAt },
+            airings = airings
+                .filter { it.airingAt in start until end }
+                .distinctBy { it.media.id to it.episode }
+                .sortedBy { it.airingAt },
         )
     }
+
+    /** An episode ("episode", "airingAt") of [anime], or null when AniList left something out. */
+    private fun JsonObject.toAiring(anime: WeekAiring): WeekAiring? = anime.copy(
+        episode = int("episode") ?: return null,
+        airingAt = (get("airingAt") as? JsonPrimitive)?.longOrNull ?: return null,
+    )
 
     private fun fetch(): SeasonLists {
         val zone = ZoneId.systemDefault()
@@ -449,9 +466,11 @@ class AniListSeason(
         private const val WEEK_FILE = "anitenshi_anilist_week.json"
         private val MAX_AGE = 6.hours
         private const val WEEK_DAYS = 7L
-        private const val WEEK_PAGE = 50
-        private const val MAX_WEEK_PAGES = 10
-        private val PAGE_GAP = 1.seconds
+
+        // AniTenshi: the 30 trending anime airing now (Angelo, 5 December 2026), and how many episodes still to air
+        // are asked for each: a daily anime has 7 in a week
+        private const val WEEK_TRENDING = 30
+        private const val WEEK_EPISODES = 14
 
         private val MEDIA_FRAGMENT = """
             fragment m on Media {
@@ -469,13 +488,20 @@ class AniListSeason(
         """.trimIndent()
 
         private val WEEK_QUERY = """
-            query (${'$'}start: Int, ${'$'}end: Int, ${'$'}page: Int) {
-              week: Page(page: ${'$'}page, perPage: $WEEK_PAGE) {
-                pageInfo { hasNextPage }
+            query (${'$'}start: Int, ${'$'}end: Int) {
+              trending: Page(perPage: $WEEK_TRENDING) {
+                media(type: ANIME, status: RELEASING, sort: TRENDING_DESC, isAdult: false) {
+                  ...m
+                  idMal
+                  popularity
+                  airingSchedule(notYetAired: true, perPage: $WEEK_EPISODES) { nodes { episode airingAt } }
+                }
+              }
+              today: Page(perPage: 50) {
                 airingSchedules(airingAt_greater: ${'$'}start, airingAt_lesser: ${'$'}end, sort: TIME) {
                   episode
                   airingAt
-                  media { ...m isAdult idMal popularity }
+                  mediaId
                 }
               }
             }

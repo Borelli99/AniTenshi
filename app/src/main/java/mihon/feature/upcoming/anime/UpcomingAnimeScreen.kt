@@ -1,13 +1,17 @@
 package mihon.feature.upcoming.anime
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,8 +20,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,14 +31,17 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
+import eu.kanade.presentation.home.SeasonSheet
 import eu.kanade.tachiyomi.data.airing.AnimeAiringRefreshJob
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.HomeSearchRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.padding
@@ -59,12 +68,23 @@ fun UpcomingAnimeScreen(initialDay: Long? = null) {
         viewModel.trackPreferences.anitenshiCalendarSeenDay.set(java.time.LocalDate.now().toEpochDay())
     }
 
-    when (state.dialog) {
+    when (val dialog = state.dialog) {
         is UpcomingAnimeViewModel.Dialog.FilterSheet -> {
             UpcomingFilterDialog(
                 viewModel = viewModel,
             )
         }
+
+        // AniTenshi: the panel of a seasonal anime, as in Home (choice 25 A)
+        is UpcomingAnimeViewModel.Dialog.Season -> SeasonSheet(
+            media = dialog.media,
+            loadDescription = viewModel::seasonDescription,
+            onSearchExtensions = {
+                viewModel.resetDialog()
+                navigator.push(HomeSearchRoute(query = it.title, manga = false))
+            },
+            onDismissRequest = viewModel::resetDialog,
+        )
 
         null -> {}
     }
@@ -86,6 +106,9 @@ fun UpcomingAnimeScreen(initialDay: Long? = null) {
         hasActiveFilters = state.hasActiveFilters,
         onClickFilter = viewModel::showFilterDialog,
         initialDay = initialDay,
+        onClickSeason = viewModel::showSeasonDialog,
+        onToggleSeasonDay = viewModel::toggleSeasonDay,
+        onRetrySeason = viewModel::retrySeason,
     )
 }
 
@@ -140,14 +163,48 @@ private fun ColumnScope.CategoryFilterSheet(
     }
 }
 
+/**
+ * AniTenshi: the seasonal anime of the calendar, on or off (choice 26 A). Off, nothing is asked of AniList and the
+ * filter icon turns gold.
+ */
+@Composable
+private fun SeasonSwitch(viewModel: UpcomingAnimeViewModel) {
+    val checked by viewModel.showSeason.collectAsState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = { viewModel.showSeason.set(it) })
+            .padding(
+                horizontal = SettingsItemsPaddings.Horizontal,
+                vertical = SettingsItemsPaddings.Vertical,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(TLMR.strings.anitenshi_home_season),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(TLMR.strings.anitenshi_upcoming_season_filter_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
 @Composable
 fun UpcomingFilterDialog(
     viewModel: UpcomingAnimeViewModel,
 ) {
     TabbedDialog(
         onDismissRequest = viewModel::resetDialog,
+        // AniTenshi: "Filter", now that it holds the seasonal anime too, not only the categories
         tabTitles = listOf(
-            stringResource(MR.strings.categories),
+            stringResource(MR.strings.action_filter),
         ),
     ) {
         Column(
@@ -155,6 +212,8 @@ fun UpcomingFilterDialog(
                 .padding(vertical = TabbedDialogPaddings.Vertical)
                 .verticalScroll(rememberScrollState()),
         ) {
+            SeasonSwitch(viewModel = viewModel)
+            HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.extraSmall))
             CategoryFilterSheet(viewModel = viewModel)
         }
     }

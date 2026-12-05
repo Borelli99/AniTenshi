@@ -98,6 +98,13 @@ class TrackPreferences(
         0L,
     )
 
+    // AniTenshi: the AniList anime found by title for the library anime not linked in Tracking (see
+    // AnimeAiringRefreshJob), so "Upcoming" doesn't show them twice among the seasonal anime. App state.
+    val anitenshiTitleLinks: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("anitenshi_title_links"),
+        "",
+    )
+
     // AM -->
     fun syncEnhancedTrackers() = preferenceStore.getBoolean("sync_enhanced_trackers", true)
 

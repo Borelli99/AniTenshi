@@ -36,6 +36,7 @@ import eu.kanade.presentation.airing.airingTime
 import eu.kanade.presentation.airing.airingTimeUntil
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.data.airing.AiringEntry
+import eu.kanade.tachiyomi.data.season.WeekAiring
 import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -137,6 +138,62 @@ fun UpcomingItem(
                 Pill(text = it, color = colors.secondary)
             }
         }
+    }
+}
+
+/**
+ * AniTenshi: an episode of a seasonal anime (AniList, not in the library) in "Upcoming": cover, title, episode and
+ * time, and how long until it airs today, in gray: gold stays for the library's anime (choice 23 A). A tap opens its
+ * panel.
+ */
+@Composable
+fun SeasonUpcomingItem(
+    airing: WeekAiring,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val airingAt = airing.airingAt * 1000
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ItemCover.Book(
+            data = airing.media.cover,
+            modifier = Modifier.width(44.dp),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = airing.media.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(
+                    if (airingAt > System.currentTimeMillis()) {
+                        TLMR.strings.anitenshi_upcoming_episode_at
+                    } else {
+                        TLMR.strings.anitenshi_upcoming_episode_aired_at
+                    },
+                    airing.episode,
+                    airingTime(airingAt),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        airingTimeUntil(airingAt)?.let { Pill(text = it, color = colors.onSurfaceVariant) }
     }
 }
 

@@ -32,4 +32,10 @@ class UpcomingPreferences(
         "pref_filter_upcoming_anime_excluded_categories",
         emptyList(),
     )
+
+    // AniTenshi: the seasonal anime (AniList, not in the library) in the anime calendar, on at first (choice 26 A)
+    val anitenshiAnimeShowSeason: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_anitenshi_upcoming_anime_season",
+        true,
+    )
 }

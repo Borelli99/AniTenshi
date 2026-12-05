@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.jsonMime
 import eu.kanade.tachiyomi.util.system.isOnline
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +41,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * AniTenshi: a title of "Seasonal anime" in Home, as AniList gives it (Angelo, 4 December 2026: choices 8–15 A).
@@ -89,6 +91,42 @@ data class SeasonLists(
     val manga: List<SeasonMedia>,
 )
 
+/**
+ * AniTenshi: an episode of the seasonal anime in "Upcoming" (Angelo, 5 December 2026: choices 22–28 A).
+ *
+ * @param airingAt seconds since the epoch.
+ * @param malId the MyAnimeList id AniList gives, to leave out the library anime tracked there.
+ * @param popularity how many AniList users have it in a list: the most followed are shown first.
+ */
+@Immutable
+@Serializable
+data class WeekAiring(
+    val media: SeasonMedia,
+    val episode: Int,
+    val airingAt: Long,
+    val malId: Long? = null,
+    val popularity: Int = 0,
+)
+
+/** AniTenshi: the episodes airing in the 7 days of "Upcoming", from today, as they came from AniList. */
+@Immutable
+@Serializable
+data class WeekLists(
+    /** When they came (ms since the epoch). */
+    val fetchedAt: Long,
+    /** The day they came (epoch day, phone's time zone): the 7 days start there. */
+    val day: Long,
+    val airings: List<WeekAiring>,
+)
+
+/** AniTenshi: the seasonal anime of "Upcoming": the last week (from AniList or saved), and why the last try failed. */
+@Immutable
+data class WeekState(
+    val lists: WeekLists? = null,
+    val loading: Boolean = false,
+    val problem: SeasonProblem? = null,
+)
+
 enum class SeasonProblem {
     /** The phone is offline. */
     NO_NETWORK,
@@ -116,6 +154,9 @@ data class SeasonState(
  *
  * The request only sends the season, the year and today's start and end: nothing about the library. The synopsis is
  * asked for one title at a time, only when its panel opens ([description]).
+ *
+ * The seasonal anime of "Upcoming" ([week], [refreshWeek]) are kept the same way, in a file of their own: the episodes
+ * of the next 7 days, a page of 50 at a time. That request only sends the start and end of the 7 days.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -134,6 +175,45 @@ class AniListSeason(
 
     private val savedFile: File
         get() = File(context.filesDir, SAVED_FILE)
+
+    // AniTenshi: the seasonal anime of "Upcoming", kept like the lists of Home (choices 22–28 A)
+    private val _week = MutableStateFlow(WeekState())
+    val week: StateFlow<WeekState> = _week.asStateFlow()
+
+    private val weekMutex = Mutex()
+    private var weekReadFromDisk = false
+
+    private val weekFile: File
+        get() = File(context.filesDir, WEEK_FILE)
+
+    /**
+     * Asks AniList for the episodes of the next 7 days (from the start of today) when [force] or when the saved
+     * ones are too old, like [refresh]. Only "Upcoming" asks, when it opens with its seasonal anime turned on.
+     */
+    suspend fun refreshWeek(force: Boolean) = withIOContext {
+        weekMutex.withLock {
+            if (!weekReadFromDisk) {
+                weekReadFromDisk = true
+                readSavedWeek()?.let { saved -> _week.update { it.copy(lists = saved) } }
+            }
+            val current = _week.value.lists
+            if (!force && current != null && isFresh(current.fetchedAt, current.day)) return@withLock
+
+            _week.update { it.copy(loading = true) }
+            try {
+                val lists = fetchWeek()
+                saveWeek(lists)
+                _week.value = WeekState(lists = lists)
+            } catch (e: CancellationException) {
+                _week.update { it.copy(loading = false) }
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Upcoming: AniList week not loaded" }
+                val problem = if (context.isOnline()) SeasonProblem.ANILIST else SeasonProblem.NO_NETWORK
+                _week.update { it.copy(loading = false, problem = problem) }
+            }
+        }
+    }
 
     /** Asks AniList for new lists when [force] or when the saved ones are too old. */
     suspend fun refresh(force: Boolean) = withIOContext {
@@ -184,9 +264,59 @@ class AniListSeason(
         text
     }
 
-    private fun SeasonLists.isFresh(): Boolean {
+    private fun SeasonLists.isFresh(): Boolean = isFresh(fetchedAt, day)
+
+    private fun isFresh(fetchedAt: Long, day: Long): Boolean {
         val age = System.currentTimeMillis() - fetchedAt
         return age in 0..MAX_AGE.inWholeMilliseconds && day == LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+    }
+
+    /** The episodes airing from the start of today to 7 days later, [WEEK_PAGE] at a time, without adult ones. */
+    private suspend fun fetchWeek(): WeekLists {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val start = today.atStartOfDay(zone).toEpochSecond()
+        val end = today.plusDays(WEEK_DAYS).atStartOfDay(zone).toEpochSecond()
+        val airings = mutableListOf<WeekAiring>()
+        var page = 1
+        while (true) {
+            if (page > 1) delay(PAGE_GAP)
+            val body = buildJsonObject {
+                put("query", WEEK_QUERY)
+                put(
+                    "variables",
+                    buildJsonObject {
+                        // AniList's greater/lesser are strict: the first second of today is included
+                        put("start", start - 1)
+                        put("end", end)
+                        put("page", page)
+                    },
+                )
+            }
+            val data = post(body) ?: throw IOException("AniList gave no data")
+            val pageJson = data.pageOf("week") ?: throw IOException("AniList gave no page")
+            (pageJson["airingSchedules"] as? JsonArray).orEmpty().forEach { element ->
+                val schedule = element as? JsonObject ?: return@forEach
+                val mediaJson = schedule["media"] as? JsonObject ?: return@forEach
+                // airingSchedules has no adult filter: those are left out here, as in "Airing today"
+                if ((mediaJson["isAdult"] as? JsonPrimitive)?.booleanOrNull == true) return@forEach
+                airings += WeekAiring(
+                    media = mediaJson.toMedia(isManga = false) ?: return@forEach,
+                    episode = (schedule["episode"] as? JsonPrimitive)?.intOrNull ?: return@forEach,
+                    airingAt = (schedule["airingAt"] as? JsonPrimitive)?.longOrNull ?: return@forEach,
+                    malId = (mediaJson["idMal"] as? JsonPrimitive)?.longOrNull,
+                    popularity = mediaJson.int("popularity") ?: 0,
+                )
+            }
+            val hasNext = ((pageJson["pageInfo"] as? JsonObject)?.get("hasNextPage") as? JsonPrimitive)?.booleanOrNull
+            if (hasNext != true || page >= MAX_WEEK_PAGES) break
+            page++
+        }
+        return WeekLists(
+            fetchedAt = System.currentTimeMillis(),
+            day = today.toEpochDay(),
+            airings = airings.distinctBy { it.media.id to it.episode }.sortedBy { it.airingAt },
+        )
     }
 
     private fun fetch(): SeasonLists {
@@ -296,12 +426,60 @@ class AniListSeason(
         }
     }
 
+    private fun readSavedWeek(): WeekLists? = try {
+        weekFile.takeIf { it.exists() }?.readText()?.let { json.decodeFromString<WeekLists>(it) }
+    } catch (e: Exception) {
+        logcat(LogPriority.WARN, e) { "Upcoming: saved AniList week unreadable" }
+        null
+    }
+
+    private fun saveWeek(lists: WeekLists) {
+        try {
+            weekFile.writeText(json.encodeToString(WeekLists.serializer(), lists))
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Upcoming: AniList week not saved" }
+        }
+    }
+
     private fun JsonArray?.orEmpty(): List<JsonElement> = this ?: emptyList()
 
     companion object {
         private const val URL = "https://graphql.anilist.co"
         private const val SAVED_FILE = "anitenshi_anilist_season.json"
+        private const val WEEK_FILE = "anitenshi_anilist_week.json"
         private val MAX_AGE = 6.hours
+        private const val WEEK_DAYS = 7L
+        private const val WEEK_PAGE = 50
+        private const val MAX_WEEK_PAGES = 10
+        private val PAGE_GAP = 1.seconds
+
+        private val MEDIA_FRAGMENT = """
+            fragment m on Media {
+              id
+              title { romaji english }
+              coverImage { large }
+              genres
+              averageScore
+              episodes
+              chapters
+              status
+              format
+              nextAiringEpisode { episode airingAt }
+            }
+        """.trimIndent()
+
+        private val WEEK_QUERY = """
+            query (${'$'}start: Int, ${'$'}end: Int, ${'$'}page: Int) {
+              week: Page(page: ${'$'}page, perPage: $WEEK_PAGE) {
+                pageInfo { hasNextPage }
+                airingSchedules(airingAt_greater: ${'$'}start, airingAt_lesser: ${'$'}end, sort: TIME) {
+                  episode
+                  airingAt
+                  media { ...m isAdult idMal popularity }
+                }
+              }
+            }
+        """.trimIndent() + "\n" + MEDIA_FRAGMENT
 
         private val LISTS_QUERY = """
             query (${'$'}season: MediaSeason, ${'$'}year: Int, ${'$'}start: Int, ${'$'}end: Int) {
@@ -324,19 +502,7 @@ class AniListSeason(
                 media(type: MANGA, sort: TRENDING_DESC, isAdult: false) { ...m }
               }
             }
-            fragment m on Media {
-              id
-              title { romaji english }
-              coverImage { large }
-              genres
-              averageScore
-              episodes
-              chapters
-              status
-              format
-              nextAiringEpisode { episode airingAt }
-            }
-        """.trimIndent()
+        """.trimIndent() + "\n" + MEDIA_FRAGMENT
 
         private val DESCRIPTION_QUERY = """
             query (${'$'}id: Int) {

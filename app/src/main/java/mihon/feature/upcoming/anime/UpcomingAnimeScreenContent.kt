@@ -21,9 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -31,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,15 +56,18 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.updates.UpdatesCardRow
 import eu.kanade.presentation.updates.UpdatesColumnItem
-import eu.kanade.presentation.updates.updatesRowPlaces
+import eu.kanade.presentation.updates.UpdatesRowPlace
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.data.airing.AiringEntry
+import eu.kanade.tachiyomi.data.season.SeasonMedia
+import eu.kanade.tachiyomi.data.season.SeasonProblem
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import mihon.core.navigation.LocalNavigator
+import mihon.feature.upcoming.anime.components.SeasonUpcomingItem
 import mihon.feature.upcoming.anime.components.UpcomingItem
 import mihon.feature.upcoming.components.calendar.Calendar
 import mihon.presentation.core.util.isTabletUi
@@ -74,13 +80,17 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
  * AniTenshi: the calendar with the real air dates (AniList) of the library: on phones a strip of the next seven days
  * (the whole month folds out from its title), then one card per day; on tablets the month on the left and the days on
- * the right.
+ * the right. With the seasonal anime turned on, each day also has a card of the anime airing that aren't in the library
+ * (AniList, choices 22–28 A).
  */
 @Composable
 fun UpcomingAnimeScreenContent(
@@ -94,6 +104,10 @@ fun UpcomingAnimeScreenContent(
     modifier: Modifier = Modifier,
     // AniTenshi: a day to start on (epoch day), from "This week" in Home
     initialDay: Long? = null,
+    // AniTenshi: a seasonal anime opens its panel; a day shows all its seasonal anime or a few; retry AniList
+    onClickSeason: (SeasonMedia) -> Unit = {},
+    onToggleSeasonDay: (LocalDate) -> Unit = {},
+    onRetrySeason: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -132,6 +146,9 @@ fun UpcomingAnimeScreenContent(
                 onClickDay = { onClickDay(it, 0) },
                 onClickUpcoming = onClickUpcoming,
                 onWatch = onWatch,
+                onClickSeason = onClickSeason,
+                onToggleSeasonDay = onToggleSeasonDay,
+                onRetrySeason = onRetrySeason,
             )
         } else {
             UpcomingAnimeScreenSmallImpl(
@@ -144,6 +161,9 @@ fun UpcomingAnimeScreenContent(
                 onClickToday = { scope.launch { listState.animateScrollToItem(0) } },
                 onClickUpcoming = onClickUpcoming,
                 onWatch = onWatch,
+                onClickSeason = onClickSeason,
+                onToggleSeasonDay = onToggleSeasonDay,
+                onRetrySeason = onRetrySeason,
             )
         }
     }
@@ -183,7 +203,7 @@ private fun UpcomingToolbar(
     )
 }
 
-/** A day of the list: its name in gold ("Today · Monday 30") and how many episodes. */
+/** A day of the list: its name in gold ("Today · Monday 30") and how many episodes (none said for 0). */
 @Composable
 private fun DateHeading(
     date: LocalDate,
@@ -201,21 +221,161 @@ private fun DateHeading(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.secondary,
             )
-            Text(
-                text = " · " + pluralStringResource(TLMR.plurals.anitenshi_upcoming_episodes, animeCount, animeCount),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (animeCount > 0) {
+                Text(
+                    text = " · " +
+                        pluralStringResource(TLMR.plurals.anitenshi_upcoming_episodes, animeCount, animeCount),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
-/** The days and their episodes, each day in one card, then the line on where the times come from. */
+/**
+ * The days and their episodes, each day in one card (and its seasonal anime in a second one), then the line on where
+ * the times come from.
+ */
+/**
+ * AniTenshi: where each row sits in its card: a day's library episodes are one card, its seasonal anime another
+ * (from their title down). Null for the day headers.
+ */
+private fun upcomingRowPlaces(items: List<UpcomingAnimeUIModel>): List<UpdatesRowPlace?> {
+    return items.mapIndexed { index, item ->
+        if (item is UpcomingAnimeUIModel.Header) return@mapIndexed null
+        val previous = items.getOrNull(index - 1)
+        val next = items.getOrNull(index + 1)
+        UpdatesRowPlace(
+            isFirst = previous == null || previous is UpcomingAnimeUIModel.Header ||
+                item is UpcomingAnimeUIModel.SeasonHeader,
+            isLast = next == null || next is UpcomingAnimeUIModel.Header || next is UpcomingAnimeUIModel.SeasonHeader,
+        )
+    }
+}
+
+/** AniTenshi: the title of a day's seasonal anime: "Seasonal anime · 27". */
+@Composable
+private fun SeasonHeading(count: Int) {
+    Row(
+        modifier = Modifier
+            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 2.dp)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            text = stringResource(TLMR.strings.anitenshi_home_season),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = " · $count",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** AniTenshi: "Show 22 more" under the most followed seasonal anime of a day, or "Show less" once opened. */
+@Composable
+private fun SeasonMoreRow(hidden: Int, expanded: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = if (expanded) {
+                stringResource(TLMR.strings.anitenshi_upcoming_season_less)
+            } else {
+                pluralStringResource(TLMR.plurals.anitenshi_upcoming_season_more, hidden, hidden)
+            },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.secondary,
+        )
+        Icon(
+            imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+            contentDescription = null,
+            tint = colors.secondary,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/**
+ * AniTenshi: the seasonal anime can't be updated (offline, or AniList not answering): the saved ones are shown with
+ * the time they came, or none are saved (choice 28 A). "Retry" asks AniList again.
+ */
+@Composable
+private fun SeasonNoticeLine(notice: SeasonNotice, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val offline = notice.problem == SeasonProblem.NO_NETWORK
+    val text = when {
+        notice.fetchedAt != null -> stringResource(
+            if (offline) {
+                TLMR.strings.anitenshi_upcoming_season_offline
+            } else {
+                TLMR.strings.anitenshi_upcoming_season_error
+            },
+            fetchedText(notice.fetchedAt),
+        )
+        offline -> stringResource(TLMR.strings.anitenshi_home_season_no_network)
+        else -> stringResource(TLMR.strings.anitenshi_home_season_error)
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.surfaceContainer, RoundedCornerShape(14.dp))
+            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = if (offline) Icons.Outlined.WifiOff else Icons.Outlined.ErrorOutline,
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurface,
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 6.dp),
+        )
+        TextButton(onClick = onRetry) {
+            Text(text = stringResource(MR.strings.action_retry), fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** AniTenshi: the time the saved seasonal anime came ("14:10"), with the day when it wasn't today. */
+private fun fetchedText(fetchedAt: Long): String {
+    val zone = ZoneId.systemDefault()
+    val at = Instant.ofEpochMilli(fetchedAt).atZone(zone)
+    val formatter = if (at.toLocalDate() == java.time.LocalDate.now(zone)) {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    } else {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+    }
+    return formatter.withLocale(Locale.getDefault()).format(at)
+}
+
 private fun LazyListScope.upcomingDays(
     items: List<UpcomingAnimeUIModel>,
     releaseCheck: Boolean,
     onClickUpcoming: (anime: Anime) -> Unit,
     onWatch: (entry: AiringEntry) -> Unit,
+    onClickSeason: (SeasonMedia) -> Unit,
+    onToggleSeasonDay: (LocalDate) -> Unit,
 ) {
     if (items.isEmpty()) {
         item(key = "upcoming-empty") {
@@ -230,19 +390,25 @@ private fun LazyListScope.upcomingDays(
         }
         return
     }
-    val places = updatesRowPlaces(items) { it is UpcomingAnimeUIModel.Header }
+    val places = upcomingRowPlaces(items)
     itemsIndexed(
         items = items,
         key = { _, it ->
             when (it) {
                 is UpcomingAnimeUIModel.Header -> "upcoming-day-${it.date}"
                 is UpcomingAnimeUIModel.Item -> "upcoming-${it.entry.anime.id}-${it.entry.airingAt}"
+                is UpcomingAnimeUIModel.SeasonHeader -> "upcoming-season-${it.date}"
+                is UpcomingAnimeUIModel.SeasonItem -> "upcoming-season-${it.airing.media.id}-${it.airing.episode}"
+                is UpcomingAnimeUIModel.SeasonMore -> "upcoming-season-more-${it.date}"
             }
         },
         contentType = { _, it ->
             when (it) {
                 is UpcomingAnimeUIModel.Header -> "header"
                 is UpcomingAnimeUIModel.Item -> "item"
+                is UpcomingAnimeUIModel.SeasonHeader -> "season-header"
+                is UpcomingAnimeUIModel.SeasonItem -> "season-item"
+                is UpcomingAnimeUIModel.SeasonMore -> "season-more"
             }
         },
     ) { index, item ->
@@ -264,6 +430,39 @@ private fun LazyListScope.upcomingDays(
                     date = item.date,
                     animeCount = item.animeCount,
                 )
+            }
+
+            is UpcomingAnimeUIModel.SeasonHeader -> {
+                val place = places[index] ?: return@itemsIndexed
+                // A gap from the library's card above, when the day has one
+                val afterLibrary = items.getOrNull(index - 1) !is UpcomingAnimeUIModel.Header
+                UpdatesCardRow(
+                    place = place,
+                    modifier = if (afterLibrary) Modifier.padding(top = 8.dp) else Modifier,
+                ) {
+                    SeasonHeading(count = item.count)
+                }
+            }
+
+            is UpcomingAnimeUIModel.SeasonItem -> {
+                val place = places[index] ?: return@itemsIndexed
+                UpdatesCardRow(place = place) {
+                    SeasonUpcomingItem(
+                        airing = item.airing,
+                        onClick = { onClickSeason(item.airing.media) },
+                    )
+                }
+            }
+
+            is UpcomingAnimeUIModel.SeasonMore -> {
+                val place = places[index] ?: return@itemsIndexed
+                UpdatesCardRow(place = place) {
+                    SeasonMoreRow(
+                        hidden = item.hidden,
+                        expanded = item.expanded,
+                        onClick = { onToggleSeasonDay(item.date) },
+                    )
+                }
             }
         }
     }
@@ -290,6 +489,9 @@ private fun UpcomingAnimeScreenSmallImpl(
     onClickToday: () -> Unit,
     onClickUpcoming: (anime: Anime) -> Unit,
     onWatch: (entry: AiringEntry) -> Unit,
+    onClickSeason: (SeasonMedia) -> Unit,
+    onToggleSeasonDay: (LocalDate) -> Unit,
+    onRetrySeason: () -> Unit,
 ) {
     var showMonth by rememberSaveable { mutableStateOf(false) }
     val week = remember {
@@ -324,6 +526,14 @@ private fun UpcomingAnimeScreenSmallImpl(
                     WeekStrip(week = week, dots = state.dots, onClickDay = onClickDay)
                 }
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+                // AniTenshi: in the same item as the strip, so the days keep their place in the list
+                state.seasonNotice?.let {
+                    SeasonNoticeLine(
+                        notice = it,
+                        onRetry = onRetrySeason,
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp),
+                    )
+                }
             }
         }
         upcomingDays(
@@ -331,6 +541,8 @@ private fun UpcomingAnimeScreenSmallImpl(
             releaseCheck = releaseCheck,
             onClickUpcoming = onClickUpcoming,
             onWatch = onWatch,
+            onClickSeason = onClickSeason,
+            onToggleSeasonDay = onToggleSeasonDay,
         )
     }
 }
@@ -490,22 +702,35 @@ private fun UpcomingAnimeScreenLargeImpl(
     onClickDay: (LocalDate) -> Unit,
     onClickUpcoming: (anime: Anime) -> Unit,
     onWatch: (entry: AiringEntry) -> Unit,
+    onClickSeason: (SeasonMedia) -> Unit,
+    onToggleSeasonDay: (LocalDate) -> Unit,
+    onRetrySeason: () -> Unit,
 ) {
     TwoPanelBox(
         modifier = Modifier.padding(paddingValues),
         startContent = {
-            Surface(
-                modifier = Modifier.padding(16.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                Calendar(
-                    selectedYearMonth = state.selectedYearMonth,
-                    events = state.events,
-                    setSelectedYearMonth = setSelectedYearMonth,
-                    onClickDay = onClickDay,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
+            Column {
+                Surface(
+                    modifier = Modifier.padding(16.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    Calendar(
+                        selectedYearMonth = state.selectedYearMonth,
+                        events = state.events,
+                        setSelectedYearMonth = setSelectedYearMonth,
+                        onClickDay = onClickDay,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+                // AniTenshi: under the month, so the list on the right keeps its places
+                state.seasonNotice?.let {
+                    SeasonNoticeLine(
+                        notice = it,
+                        onRetry = onRetrySeason,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
             }
         },
         endContent = {
@@ -515,6 +740,8 @@ private fun UpcomingAnimeScreenLargeImpl(
                     releaseCheck = releaseCheck,
                     onClickUpcoming = onClickUpcoming,
                     onWatch = onWatch,
+                    onClickSeason = onClickSeason,
+                    onToggleSeasonDay = onToggleSeasonDay,
                 )
             }
         },

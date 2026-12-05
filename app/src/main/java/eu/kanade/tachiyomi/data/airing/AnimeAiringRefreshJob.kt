@@ -77,13 +77,20 @@ class AnimeAiringRefreshJob(context: Context, params: WorkerParameters) : Corout
                 else -> untracked.add(anime)
             }
         }
+        // AniTenshi: what the search by title finds is also kept, so "Upcoming" doesn't show those anime again
+        // among the seasonal ones
+        val titleLinks = mutableMapOf<Long, Long>()
         if (preferences.anitenshiTitleSearch.get()) {
             val findAnilistAnime = FindAnilistAnime(graph.getEpisodesByAnimeId)
             untracked.forEachIndexed { index, anime ->
                 if (index > 0) delay(TITLE_SEARCH_GAP)
-                findAnilistAnime.await(anime)?.id?.let { byAnilist.getOrPut(it) { mutableListOf() }.add(anime) }
+                findAnilistAnime.await(anime)?.id?.let {
+                    titleLinks[anime.id] = it
+                    byAnilist.getOrPut(it) { mutableListOf() }.add(anime)
+                }
             }
         }
+        AniListLinks.saveTitleLinks(preferences, titleLinks)
 
         val api = AniListAiringApi()
         val next = mutableMapOf<Anime, Pair<Int, Long>>()

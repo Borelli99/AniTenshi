@@ -22,7 +22,6 @@ import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeBrowseRoute
 import mihon.core.navigation.AnimeRoute
-import mihon.core.navigation.AnimeUpdatesRoute
 import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.BrowseMangaSourceRoute
 import mihon.core.navigation.HomeSearchRoute
@@ -134,13 +133,6 @@ fun HomeTab() {
         onClickCalendar = { navigator.push(UpcomingAnimeRoute) },
         // AniTenshi: the new Home
         onClickSearch = { navigator.push(HomeSearchRoute()) },
-        onWatchEpisode = { animeId, episodeId ->
-            scope.launch {
-                val extPlayer = context.appGraph.playerPreferences.alwaysUseExternalPlayer().get()
-                MainActivity.startPlayerActivity(context, animeId, episodeId, extPlayer)
-            }
-        },
-        onClickSeeAllNew = { navigator.push(AnimeUpdatesRoute) },
         onClickWeekDay = { day -> navigator.push(UpcomingAnimeDayRoute(day.date.toEpochDays())) },
         onFindAnime = { navigator.push(AnimeBrowseRoute()) },
         onSelectAnimeSource = viewModel::selectAnimeSource,

@@ -104,7 +104,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
-/** AniTenshi: the width of the covers of the rows of Home (continue, new episodes, seasonal anime). */
+/** AniTenshi: the width of the covers of the rows of Home (continue, seasonal anime). */
 internal val HomeCoverWidth = 108.dp
 private val ContinueCoverWidth = HomeCoverWidth
 
@@ -131,9 +131,11 @@ private val LatestCoverWidth = 96.dp
  *
  * AniTenshi: the new Home (Angelo, 4 December 2026: proposal A with choices 1–6 A, then choices 8–15 A). Under the
  * bar, the field "Search anime and manga" (it slides away while Home scrolls down, as in the libraries; from 840 dp
- * it sits in the bar). Then the card on top, "New episodes", "This week", the two continue rows, "Seasonal anime"
- * from AniList and the latest of the pinned sources, one source at a time behind pills. On tablets the card and the
- * week stand side by side on top, then anime on the left and manga on the right, with "Trending manga" of its own.
+ * it sits in the bar). Then the two continue rows, "This week", "Seasonal anime" from AniList and the latest of the
+ * pinned sources, one source at a time behind pills. On tablets the continue rows stand side by side on top, then
+ * anime on the left (the week first) and manga on the right, with "Trending manga" of its own.
+ *
+ * AniTenshi: the card on top and "New episodes" are gone (Angelo, 5 December 2026: choices 19–21 A).
  */
 @Composable
 fun HomeContent(
@@ -159,8 +161,6 @@ fun HomeContent(
     onClickCalendar: () -> Unit,
     // AniTenshi: the new Home
     onClickSearch: () -> Unit,
-    onWatchEpisode: (animeId: Long, episodeId: Long) -> Unit,
-    onClickSeeAllNew: () -> Unit,
     onClickWeekDay: (WeekDay) -> Unit,
     onFindAnime: () -> Unit,
     onSelectAnimeSource: (Long) -> Unit,
@@ -265,28 +265,14 @@ fun HomeContent(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
-        // AniTenshi: the card on top, or the welcome of an empty library
-        val featured: @Composable () -> Unit = {
-            val current = state.featured
-            when {
-                state.isLibraryEmpty -> WelcomeCard(onFindAnime = onFindAnime)
-                current != null -> FeaturedCard(
-                    featured = current,
-                    outlinedButton = tablet,
-                    onWatchNew = { onWatchEpisode(it.animeId, it.episodeId) },
-                    onResume = onClickContinueAnime,
-                    onOpenAnime = onOpenAnime,
-                )
-            }
+        // AniTenshi: the welcome of an empty library, on top
+        val welcome: @Composable () -> Unit = {
+            if (state.isLibraryEmpty) WelcomeCard(onFindAnime = onFindAnime)
         }
-        val newEpisodes: @Composable () -> Unit = {
-            NewEpisodesSection(
-                episodes = state.newEpisodes,
-                onClickSeeAll = onClickSeeAllNew,
-                onClickEpisode = { onWatchEpisode(it.animeId, it.episodeId) },
-                onLongClickEpisode = { onOpenAnime(it.animeId) },
-            )
-        }
+        // AniTenshi: an empty continue row is hidden, title included, unless titles were hidden by hand: its
+        // "Hidden (N)" brings them back (Angelo, 5 December 2026: choice 21 A)
+        val showContinueAnime = state.continueAnime.isNotEmpty() || state.hiddenAnime.isNotEmpty()
+        val showContinueManga = state.continueManga.isNotEmpty() || state.hiddenManga.isNotEmpty()
         val week: @Composable () -> Unit = {
             val days = state.week
             // Not with an empty anime library, where there is nothing to air
@@ -310,28 +296,32 @@ fun HomeContent(
             )
         }
         val continueAnime: @Composable () -> Unit = {
-            ContinueSection(
-                title = stringResource(TLMR.strings.anitenshi_continue_watching),
-                emptyText = stringResource(TLMR.strings.anitenshi_nothing_to_continue_anime),
-                entries = state.continueAnime,
-                hiddenCount = state.hiddenAnime.size,
-                isAnime = true,
-                onClickHidden = { dialog = HomeDialog.Hidden(anime = true) },
-                onClick = onClickContinueAnime,
-                onLongClick = { dialog = HomeDialog.Actions(entry = it, anime = true) },
-            )
+            if (showContinueAnime) {
+                ContinueSection(
+                    title = stringResource(TLMR.strings.anitenshi_continue_watching),
+                    emptyText = stringResource(TLMR.strings.anitenshi_nothing_to_continue_anime),
+                    entries = state.continueAnime,
+                    hiddenCount = state.hiddenAnime.size,
+                    isAnime = true,
+                    onClickHidden = { dialog = HomeDialog.Hidden(anime = true) },
+                    onClick = onClickContinueAnime,
+                    onLongClick = { dialog = HomeDialog.Actions(entry = it, anime = true) },
+                )
+            }
         }
         val continueManga: @Composable () -> Unit = {
-            ContinueSection(
-                title = stringResource(TLMR.strings.anitenshi_continue_reading),
-                emptyText = stringResource(TLMR.strings.anitenshi_nothing_to_continue_manga),
-                entries = state.continueManga,
-                hiddenCount = state.hiddenManga.size,
-                isAnime = false,
-                onClickHidden = { dialog = HomeDialog.Hidden(anime = false) },
-                onClick = onClickContinueManga,
-                onLongClick = { dialog = HomeDialog.Actions(entry = it, anime = false) },
-            )
+            if (showContinueManga) {
+                ContinueSection(
+                    title = stringResource(TLMR.strings.anitenshi_continue_reading),
+                    emptyText = stringResource(TLMR.strings.anitenshi_nothing_to_continue_manga),
+                    entries = state.continueManga,
+                    hiddenCount = state.hiddenManga.size,
+                    isAnime = false,
+                    onClickHidden = { dialog = HomeDialog.Hidden(anime = false) },
+                    onClick = onClickContinueManga,
+                    onLongClick = { dialog = HomeDialog.Actions(entry = it, anime = false) },
+                )
+            }
         }
         val latestAnime: @Composable () -> Unit = {
             LatestSection(
@@ -381,34 +371,39 @@ fun HomeContent(
                 .padding(bottom = LocalBottomNavPadding.current + MaterialTheme.padding.medium),
         ) {
             if (tablet) {
-                // Tablet (choice 6 A): the card and the week on top, then anime on the left and manga on the right
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        featured()
+                // Tablet (choice 20 A): the two continue rows side by side on top; alone, one takes the whole width
+                if (showContinueAnime && showContinueManga) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            continueAnime()
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            continueManga()
+                        }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        week()
-                    }
+                } else {
+                    continueAnime()
+                    continueManga()
                 }
+                // Then anime on the left, with the week as wide as the column, and manga on the right
                 Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
                     Column(modifier = Modifier.weight(1f)) {
-                        newEpisodes()
-                        continueAnime()
+                        welcome()
+                        week()
                         season()
                         latestAnime()
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        continueManga()
                         mangaTrend()
                         latestManga()
                     }
                 }
             } else {
-                featured()
-                newEpisodes()
-                week()
+                welcome()
+                // Choice 19 A: anime before manga, both above the week
                 continueAnime()
                 continueManga()
+                week()
                 // Choice 10 A: after "Continue reading", before "Latest anime"
                 season()
                 latestAnime()
@@ -506,7 +501,7 @@ internal fun SectionTitle(
     text: String,
     hiddenCount: Int = 0,
     onClickHidden: (() -> Unit)? = null,
-    // AniTenshi: a link at the end of the title ("See all ›", "Upcoming ›")
+    // AniTenshi: a link at the end of the title ("Upcoming ›")
     action: String? = null,
     onClickAction: (() -> Unit)? = null,
 ) {
@@ -621,6 +616,7 @@ private fun ContinueSection(
     onLongClick: (ContinueEntry) -> Unit,
 ) {
     SectionTitle(text = title, hiddenCount = hiddenCount, onClickHidden = onClickHidden)
+    // AniTenshi: only with titles hidden by hand: HomeContent hides an empty row otherwise (choice 21 A)
     if (entries.isEmpty()) {
         SectionHint(emptyText)
         return

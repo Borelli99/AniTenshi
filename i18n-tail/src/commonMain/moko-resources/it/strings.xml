@@ -1418,17 +1418,12 @@
   <string name="anitenshi_tristate_not_chosen">Non scelta</string>
 
   <!-- AniTenshi: la nuova Home (proposta A, campo di ricerca e anime di stagione da AniList) -->
-  <string name="anitenshi_home_featured_new">NUOVO EPISODIO</string>
-  <string name="anitenshi_home_featured_resume">RIPRENDI DA QUI</string>
-  <string name="anitenshi_home_new_episodes">Nuovi episodi</string>
-  <string name="anitenshi_home_new_badge">Nuovo</string>
-  <string name="anitenshi_home_see_all">Tutti</string>
   <string name="anitenshi_home_this_week">Questa settimana</string>
   <string name="anitenshi_home_week_empty">Niente in uscita questa settimana tra gli anime della libreria</string>
   <string name="anitenshi_home_week_more">+%1$d</string>
   <string name="anitenshi_home_open_source">Apri %s</string>
   <string name="anitenshi_home_empty_title">La tua Home è ancora vuota</string>
-  <string name="anitenshi_home_empty_body">Aggiungi anime e manga alla libreria: qui troverai i nuovi episodi, cosa esce questa settimana e da dove riprendere.</string>
+  <string name="anitenshi_home_empty_body">Aggiungi anime e manga alla libreria: qui troverai da dove riprendere e cosa esce questa settimana.</string>
   <string name="anitenshi_home_empty_action">Cerca un anime</string>
   <string name="anitenshi_home_search_hint">Cerca anime e manga</string>
   <string name="anitenshi_home_search_start">Cerca un anime o un manga</string>

@@ -1507,17 +1507,12 @@
     <string name="anitenshi_tristate_not_chosen">Not chosen</string>
 
     <!-- AniTenshi: the new Home (proposal A, search field and seasonal anime from AniList) -->
-    <string name="anitenshi_home_featured_new">NEW EPISODE</string>
-    <string name="anitenshi_home_featured_resume">KEEP WATCHING</string>
-    <string name="anitenshi_home_new_episodes">New episodes</string>
-    <string name="anitenshi_home_new_badge">New</string>
-    <string name="anitenshi_home_see_all">See all</string>
     <string name="anitenshi_home_this_week">This week</string>
     <string name="anitenshi_home_week_empty">Nothing from your library airs this week</string>
     <string name="anitenshi_home_week_more">+%1$d</string>
     <string name="anitenshi_home_open_source">Open %s</string>
     <string name="anitenshi_home_empty_title">Your Home is still empty</string>
-    <string name="anitenshi_home_empty_body">Add anime and manga to your library: this is where you\'ll find new episodes, what airs this week and where to pick up.</string>
+    <string name="anitenshi_home_empty_body">Add anime and manga to your library: this is where you\'ll find where to pick up and what airs this week.</string>
     <string name="anitenshi_home_empty_action">Find an anime</string>
     <string name="anitenshi_home_search_hint">Search anime and manga</string>
     <string name="anitenshi_home_search_start">Search for an anime or manga</string>

@@ -26,6 +26,7 @@ import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.BrowseMangaSourceRoute
 import mihon.core.navigation.HomeSearchRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaBrowseRoute
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.UpcomingAnimeDayRoute
 import mihon.core.navigation.UpcomingAnimeRoute
@@ -135,6 +136,8 @@ fun HomeTab() {
         onClickSearch = { navigator.push(HomeSearchRoute()) },
         onClickWeekDay = { day -> navigator.push(UpcomingAnimeDayRoute(day.date.toEpochDays())) },
         onFindAnime = { navigator.push(AnimeBrowseRoute()) },
+        onPickAnimeSource = { navigator.push(AnimeBrowseRoute()) },
+        onPickMangaSource = { navigator.push(MangaBrowseRoute()) },
         onSelectAnimeSource = viewModel::selectAnimeSource,
         onSelectMangaSource = viewModel::selectMangaSource,
         onRetrySeason = { viewModel.refreshSeason(force = true) },

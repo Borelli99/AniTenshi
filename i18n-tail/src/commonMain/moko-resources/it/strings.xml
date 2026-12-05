@@ -353,8 +353,11 @@
   <string name="anitenshi_latest_manga">Ultimi manga</string>
   <string name="anitenshi_nothing_to_continue_anime">Qui troverai gli anime della libreria con episodi ancora da vedere</string>
   <string name="anitenshi_nothing_to_continue_manga">Qui troverai i manga della libreria con capitoli ancora da leggere</string>
-  <string name="anitenshi_no_pinned_anime_sources">Fissa una fonte anime con la puntina (Anime › + › Fonti) per vedere qui le sue ultime uscite</string>
-  <string name="anitenshi_no_pinned_manga_sources">Fissa una fonte manga con la puntina (Manga › + › Fonti) per vedere qui le sue ultime uscite</string>
+  <string name="anitenshi_home_pin_hint">Fissa una fonte con la puntina per vedere qui le sue ultime uscite</string>
+  <string name="anitenshi_home_pick_source">Scegli una fonte</string>
+  <string name="anitenshi_home_no_anime_extensions">Installa un\'estensione anime e fissa una sua fonte per vedere qui le ultime uscite</string>
+  <string name="anitenshi_home_no_manga_extensions">Installa un\'estensione manga e fissa una sua fonte per vedere qui le ultime uscite</string>
+  <string name="anitenshi_home_install_extension">Installa un\'estensione</string>
   <string name="anitenshi_episode_short">Ep. %1$s</string>
   <string name="anitenshi_chapter_short">Cap. %1$s</string>
   <string name="anitenshi_browse_anime">Sfoglia anime</string>

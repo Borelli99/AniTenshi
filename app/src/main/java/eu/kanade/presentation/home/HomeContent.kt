@@ -33,8 +33,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -163,6 +165,9 @@ fun HomeContent(
     onClickSearch: () -> Unit,
     onClickWeekDay: (WeekDay) -> Unit,
     onFindAnime: () -> Unit,
+    // AniTenshi: "Latest anime" / "Latest manga" without a pinned source open the sources page of that kind
+    onPickAnimeSource: () -> Unit,
+    onPickMangaSource: () -> Unit,
     onSelectAnimeSource: (Long) -> Unit,
     onSelectMangaSource: (Long) -> Unit,
     onRetrySeason: () -> Unit,
@@ -326,7 +331,15 @@ fun HomeContent(
         val latestAnime: @Composable () -> Unit = {
             LatestSection(
                 title = stringResource(TLMR.strings.anitenshi_latest_anime),
-                emptyText = stringResource(TLMR.strings.anitenshi_no_pinned_anime_sources),
+                noSourceText = stringResource(
+                    if (state.hasAnimeSources) {
+                        TLMR.strings.anitenshi_home_pin_hint
+                    } else {
+                        TLMR.strings.anitenshi_home_no_anime_extensions
+                    },
+                ),
+                hasSources = state.hasAnimeSources,
+                onPickSource = onPickAnimeSource,
                 rows = state.latestAnime,
                 selectedSourceId = state.selectedAnimeSource,
                 onSelectSource = onSelectAnimeSource,
@@ -345,7 +358,15 @@ fun HomeContent(
         val latestManga: @Composable () -> Unit = {
             LatestSection(
                 title = stringResource(TLMR.strings.anitenshi_latest_manga),
-                emptyText = stringResource(TLMR.strings.anitenshi_no_pinned_manga_sources),
+                noSourceText = stringResource(
+                    if (state.hasMangaSources) {
+                        TLMR.strings.anitenshi_home_pin_hint
+                    } else {
+                        TLMR.strings.anitenshi_home_no_manga_extensions
+                    },
+                ),
+                hasSources = state.hasMangaSources,
+                onPickSource = onPickMangaSource,
                 rows = state.latestManga,
                 selectedSourceId = state.selectedMangaSource,
                 onSelectSource = onSelectMangaSource,
@@ -759,12 +780,17 @@ private fun ContinueCard(
 
 /**
  * AniTenshi: the latest of the pinned sources, one pill per source (choice 5 A): only the chosen one shows (and
- * loads), then "Open …" goes to the source. A single source has no pill.
+ * loads), then "Open …" goes to the source. A single source has no pill. Without a pinned source, [noSourceText] and
+ * a button to the sources page ([PickSourceButton]).
+ *
+ * @param hasSources whether an extension of this kind is installed.
  */
 @Composable
 private fun <T> LatestSection(
     title: String,
-    emptyText: String,
+    noSourceText: String,
+    hasSources: Boolean,
+    onPickSource: () -> Unit,
     rows: List<LatestRow<T>>?,
     selectedSourceId: Long?,
     onSelectSource: (Long) -> Unit,
@@ -775,7 +801,10 @@ private fun <T> LatestSection(
     when {
         rows == null -> LoadingRow()
 
-        rows.isEmpty() -> SectionHint(emptyText)
+        rows.isEmpty() -> {
+            SectionHint(noSourceText)
+            PickSourceButton(hasSources = hasSources, onClick = onPickSource)
+        }
 
         else -> {
             val row = rows.firstOrNull { it.sourceId == selectedSourceId } ?: rows.first()
@@ -815,6 +844,44 @@ private fun <T> LatestSection(
                 onClick = { onClickSource(row) },
             )
         }
+    }
+}
+
+/**
+ * AniTenshi: the shortcut of "Latest anime" / "Latest manga" without a pinned source (Angelo, 5 December 2026:
+ * choices 29–31 A). "Choose a source" opens the sources page of the + of the library, where every installed source
+ * has its pin; back on Home, the pinned source loads by itself. Without any extension of that kind, "Install an
+ * extension" opens the same page, with the extensions to install (or the button to add a repo).
+ */
+@Composable
+private fun PickSourceButton(hasSources: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .padding(start = MaterialTheme.padding.medium, bottom = MaterialTheme.padding.small)
+            .heightIn(min = 44.dp),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.5.dp, colors.secondary),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.secondary),
+        contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
+    ) {
+        Icon(
+            imageVector = if (hasSources) Icons.Outlined.PushPin else Icons.Outlined.Extension,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(
+                if (hasSources) {
+                    TLMR.strings.anitenshi_home_pick_source
+                } else {
+                    TLMR.strings.anitenshi_home_install_extension
+                },
+            ),
+            modifier = Modifier.padding(start = 8.dp),
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 

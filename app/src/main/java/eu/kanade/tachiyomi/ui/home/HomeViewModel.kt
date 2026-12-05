@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -70,6 +71,8 @@ import tachiyomi.domain.library.manga.LibraryManga
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.upcoming.service.UpcomingPreferences
+import tachiyomi.source.local.entries.anime.LocalAnimeSource
+import tachiyomi.source.local.entries.manga.LocalMangaSource
 import kotlin.math.max
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -307,6 +310,13 @@ class HomeViewModel(
      * the start. A row loaded once stays until the refresh button; a row that failed loads again when chosen again.
      */
     private fun observeLatestAnime() {
+        // AniTenshi: without any anime extension, "Latest anime" offers to install one (choice 30 A)
+        viewModelScope.launch {
+            animeSourceManager.sources
+                .map { sources -> sources.any { it is AnimeCatalogueSource && it.id != LocalAnimeSource.ID } }
+                .distinctUntilChanged()
+                .collectLatest { has -> _state.update { it.copy(hasAnimeSources = has) } }
+        }
         viewModelScope.launch {
             combine(
                 animeSourceManager.isInitialized,
@@ -355,6 +365,13 @@ class HomeViewModel(
 
     /** AniTenshi: the same pills for the pinned manga sources. */
     private fun observeLatestManga() {
+        // AniTenshi: without any manga extension, "Latest manga" offers to install one (choice 30 A)
+        viewModelScope.launch {
+            mangaSourceManager.catalogueSources
+                .map { sources -> sources.any { it.id != LocalMangaSource.ID } }
+                .distinctUntilChanged()
+                .collectLatest { has -> _state.update { it.copy(hasMangaSources = has) } }
+        }
         viewModelScope.launch {
             combine(
                 mangaSourceManager.catalogueSources,
@@ -538,6 +555,9 @@ data class HomeState(
     /** The source chosen with the pills of "Latest anime" (the only one loaded). */
     val selectedAnimeSource: Long? = null,
     val selectedMangaSource: Long? = null,
+    /** Whether an anime / manga extension is installed (the local source doesn't count). */
+    val hasAnimeSources: Boolean = true,
+    val hasMangaSources: Boolean = true,
     /** Whether the library has anime / manga; null until known. */
     val hasAnimeLibrary: Boolean? = null,
     val hasMangaLibrary: Boolean? = null,

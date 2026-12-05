@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -346,12 +347,16 @@ fun HomeContent(
                 onClickSource = onClickAnimeSource,
             ) { titles ->
                 LatestRowCovers(titles) { item ->
-                    val anime by getAnime(item)
-                    LatestCard(
-                        title = anime.title,
-                        cover = anime.asAnimeCover(),
-                        onClick = { onClickAnime(anime) },
-                    )
+                    // AniTenshi: another source (or a refresh) puts other titles in the same places of the row;
+                    // without the key each place kept the title it showed before (see LatestSection)
+                    key(item.source, item.url) {
+                        val anime by getAnime(item)
+                        LatestCard(
+                            title = anime.title,
+                            cover = anime.asAnimeCover(),
+                            onClick = { onClickAnime(anime) },
+                        )
+                    }
                 }
             }
         }
@@ -373,12 +378,15 @@ fun HomeContent(
                 onClickSource = onClickMangaSource,
             ) { titles ->
                 LatestRowCovers(titles) { item ->
-                    val manga by getManga(item)
-                    LatestCard(
-                        title = manga.title,
-                        cover = manga.asMangaCover(),
-                        onClick = { onClickManga(manga) },
-                    )
+                    // AniTenshi: as for the anime, one place per title
+                    key(item.source, item.url) {
+                        val manga by getManga(item)
+                        LatestCard(
+                            title = manga.title,
+                            cover = manga.asMangaCover(),
+                            onClick = { onClickManga(manga) },
+                        )
+                    }
                 }
             }
         }
@@ -836,7 +844,10 @@ private fun <T> LatestSection(
                 titles == null -> LoadingRow()
                 row.error != null -> SectionHint(row.error, isError = true)
                 titles.isEmpty() -> SectionHint(stringResource(MR.strings.no_results_found))
-                else -> covers(titles)
+                // AniTenshi: a new row for each source, so it starts from its first title. Before, after a
+                // pill the row kept the places, and the titles, of the other source until it was scrolled
+                // (getAnime / getManga keep their first title), and the two sources could look mixed.
+                else -> key(row.sourceId) { covers(titles) }
             }
             OpenSourceLink(
                 name = row.name,

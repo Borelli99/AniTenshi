@@ -221,6 +221,8 @@ internal object DownloadTransferJobs {
         @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         fun onStopJob(params: JobParameters): Boolean {
             val run = synchronized(lock) { current?.takeIf { it.params === params } } ?: return false
+            // AniTenshi: in the app log ("Share crash logs"), to tell why a queue stopped
+            logcat(LogPriority.INFO) { "User-initiated $kind download job stopped, reason ${params.stopReason}" }
             return when (params.stopReason) {
                 // Android stops the job as soon as the network goes away. The run waits for it in the app for
                 // the usual 2 minutes, and Android starts the job again once it's back (true = reschedule).

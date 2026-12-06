@@ -24,6 +24,13 @@ class AnimeDownload(
     var video: Video? = null,
 ) : ProgressListener {
 
+    /**
+     * AniTenshi: the video the user chose for this download, kept on every attempt. Without it each attempt
+     * picks a video anew: [video] then only holds the one of the last attempt, whose link expires.
+     */
+    @Transient
+    val chosenVideo: Video? = video
+
     @Transient
     private val _statusFlow = MutableStateFlow(State.NOT_DOWNLOADED)
 

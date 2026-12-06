@@ -77,6 +77,7 @@ import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import java.io.File
 import java.io.IOException
@@ -350,7 +351,31 @@ class AnimeDownloader(
             // its video when the episode starts again; the new job waits for it instead of sharing
             // the episode's files with it.
             episodeLocks.computeIfAbsent(download.episode.id) { Mutex() }.withLock {
-                downloadEpisode(download)
+                // AniTenshi: an episode no longer fails because the network is away when it starts or goes
+                // away while its video loads: it waits for the network (the queue stops after 2 minutes
+                // meanwhile, see DownloadQueueRunner) and tries again. Before, the sources found no video
+                // offline, so this episode and then every other one left in the queue, of any anime, failed
+                // within seconds with "No videos found".
+                var networkRetries = 0
+                while (true) {
+                    awaitNetwork()
+                    try {
+                        downloadEpisode(download)
+                        break
+                    } catch (e: NetworkLostException) {
+                        if (++networkRetries > MAX_NETWORK_RETRIES) {
+                            download.status = AnimeDownload.State.ERROR
+                            notifier.onError(
+                                e.message ?: context.stringResource(MR.strings.download_notifier_no_network),
+                                download.episode.name,
+                                download.anime.title,
+                                download.anime.id,
+                            )
+                            break
+                        }
+                        logcat(LogPriority.INFO) { "Network lost while downloading ${download.episode.name}, waiting" }
+                    }
+                }
             }
 
             // Remove successful download from queue
@@ -364,6 +389,14 @@ class AnimeDownloader(
             download.status = AnimeDownload.State.ERROR
             notifier.onError(e.message, download.episode.name, download.anime.title, download.anime.id)
         }
+    }
+
+    /** AniTenshi: whether the device has a network the app can use now (false also when Android blocks it). */
+    private fun isOnline() = context.activeNetworkState().isOnline
+
+    /** AniTenshi: suspends while there's no network (see launchDownloadJob). */
+    private suspend fun awaitNetwork() {
+        while (!isOnline()) delay(NETWORK_POLL_MILLIS)
     }
 
     /**
@@ -466,30 +499,43 @@ class AnimeDownloader(
             // A video chosen by the user is kept; otherwise every failed video is skipped on the
             // next pick, so the download moves on to the next hoster. Failures are keyed by hoster
             // too because titles like "1080p" repeat across hosters.
-            val canSwitchVideo = download.video == null
+            // AniTenshi: a video picked here only holds for this attempt (its link expires): trying the
+            // episode again picks one anew. Before, the picked video was kept and every retry reused it.
+            val canSwitchVideo = download.chosenVideo == null
             val failedVideos = mutableSetOf<Pair<String, String>>()
             var hosterName = ""
+            // AniTenshi: why the last video couldn't be downloaded, shown instead of "No videos found"
+            // once no other video is left.
+            var lastDownloadError: Exception? = null
             suspend fun pickNextVideo() {
-                val (hoster, video) = pickBestVideo(download, failedVideos)
+                val (hoster, video) = try {
+                    pickBestVideo(download, failedVideos)
+                } catch (e: NoVideoFoundException) {
+                    throw lastDownloadError ?: e
+                }
                 hosterName = hoster.hosterName
                 download.video = video
             }
-            if (canSwitchVideo) pickNextVideo()
+            // AniTenshi: the chosen video as it was (an attempt may have pointed it to its local server)
+            if (canSwitchVideo) pickNextVideo() else download.video = download.chosenVideo
 
-            withIOContext {
+            lastDownloadError = withIOContext {
                 getOrDownloadVideoFile(download, tmpDir)
             }
 
             while (canSwitchVideo && !isDownloadSuccessful(download, tmpDir)) {
+                // AniTenshi: the network went away: wait for it instead of skipping a video that works
+                if (!isOnline()) throw NetworkLostException(lastDownloadError)
                 failedVideos += hosterName to download.video!!.videoTitle
                 pickNextVideo()
-                withIOContext {
+                lastDownloadError = withIOContext {
                     getOrDownloadVideoFile(download, tmpDir)
                 }
             }
 
             if (!isDownloadSuccessful(download, tmpDir)) {
                 EpisodeLoader.invalidateCache(context, download.episode, download.source)
+                if (!isOnline()) throw NetworkLostException(lastDownloadError)
                 download.status = AnimeDownload.State.ERROR
                 return
             }
@@ -510,6 +556,9 @@ class AnimeDownloader(
             // If the video threw, it will resume here
             logcat(LogPriority.ERROR, error)
             EpisodeLoader.invalidateCache(context, download.episode, download.source)
+            // AniTenshi: without a network the episode waits for it and tries again (see launchDownloadJob)
+            if (error is NetworkLostException) throw error
+            if (!isOnline()) throw NetworkLostException(error)
             download.status = AnimeDownload.State.ERROR
             notifier.onError(
                 error.message,
@@ -520,18 +569,53 @@ class AnimeDownloader(
         }
     }
 
+    /**
+     * AniTenshi: the sources turn the errors of their requests into an empty list, so "no video" may only mean
+     * that a request failed (no network, a host that refused for a moment) or that the saved lists are stale.
+     * Without a network the episode waits for it ([NetworkLostException]); otherwise the lists are read again
+     * from the source once, after a short wait, before the episode fails with "No videos found".
+     */
     private suspend fun pickBestVideo(
         download: AnimeDownload,
         failedVideos: Set<Pair<String, String>>,
     ): Pair<Hoster, Video> {
-        val hosters = EpisodeLoader.getHosters(context, download.episode, download.anime, download.source)
-        if (hosters.isEmpty()) {
-            throw Exception(context.stringResource(AYMR.strings.video_list_empty_error))
+        findBestVideo(download, failedVideos, useCache = true)?.let { return it }
+        if (!isOnline()) throw NetworkLostException(null)
+        delay(VIDEO_RETRY_DELAY_MILLIS)
+        EpisodeLoader.invalidateCache(context, download.episode, download.source)
+        findBestVideo(download, failedVideos, useCache = false)?.let { return it }
+        if (!isOnline()) throw NetworkLostException(null)
+        throw NoVideoFoundException(context.stringResource(AYMR.strings.video_list_empty_error))
+    }
+
+    private suspend fun findBestVideo(
+        download: AnimeDownload,
+        failedVideos: Set<Pair<String, String>>,
+        useCache: Boolean,
+    ): Pair<Hoster, Video>? {
+        val hosters = EpisodeLoader.getHosters(
+            context,
+            download.episode,
+            download.anime,
+            download.source,
+            useCache = useCache,
+        )
+        // The video lists too, which are saved for each hoster
+        if (!useCache) hosters.forEach { EpisodeLoader.invalidateCache(context, it, download.source) }
+        val best = if (hosters.isEmpty()) {
+            null
+        } else {
+            HosterLoader.getBestHosterVideo(context, download.source, hosters) { hoster, video ->
+                (hoster.hosterName to video.videoTitle) in failedVideos
+            }
         }
-        return HosterLoader.getBestHosterVideo(context, download.source, hosters) { hoster, video ->
-            (hoster.hosterName to video.videoTitle) in failedVideos
+        if (best == null) {
+            logcat(LogPriority.WARN) {
+                "No video for ${download.anime.title} - ${download.episode.name}: ${hosters.size} hosters, " +
+                    "${failedVideos.size} failed, cache=$useCache, online=${isOnline()}"
+            }
         }
-            ?: throw Exception(context.stringResource(AYMR.strings.video_list_empty_error))
+        return best
     }
 
     /**
@@ -543,7 +627,7 @@ class AnimeDownloader(
     private suspend fun getOrDownloadVideoFile(
         download: AnimeDownload,
         tmpDir: UniFile,
-    ) {
+    ): Exception? {
         val video = download.video!!
 
         video.status = Video.State.LOAD_VIDEO
@@ -557,7 +641,8 @@ class AnimeDownloader(
         // Try to find the video file
         val videoFile = tmpDir.listFiles()?.firstOrNull { it.name!!.startsWith("$filename.mkv") }
 
-        try {
+        // AniTenshi: returns why the video couldn't be downloaded, null when it was
+        return try {
             // If the video is already downloaded, do nothing. Otherwise download from network
             val file = when {
                 videoFile != null -> videoFile
@@ -612,10 +697,15 @@ class AnimeDownloader(
             video.videoUrl = file.uri.path ?: ""
             download.progress = 100
             video.status = Video.State.READY
+            null
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             video.status = Video.State.ERROR
-            notifier.onError(e.message, download.episode.name, download.anime.title, download.anime.id)
+            // AniTenshi: not when the network went away: the episode waits for it and tries again
+            if (isOnline()) {
+                notifier.onError(e.message, download.episode.name, download.anime.title, download.anime.id)
+            }
+            e
         } finally {
             // Also when the download is cancelled, or the progress loop would keep notifying for it
             httpServer?.stop()
@@ -1235,3 +1325,16 @@ internal fun finalizeEpisodeDir(animeDir: UniFile, tmpDir: UniFile, dirname: Str
 
 // An FFmpeg attempt that makes no progress for this long fails and is retried.
 private val STALL_TIMEOUT = 3.minutes
+
+// AniTenshi: an episode that loses the network waits for it and tries again at most this many times.
+private const val MAX_NETWORK_RETRIES = 5
+private const val NETWORK_POLL_MILLIS = 1_000L
+
+// AniTenshi: how long to wait before reading the video lists from the source again (see pickBestVideo).
+private const val VIDEO_RETRY_DELAY_MILLIS = 5_000L
+
+/** AniTenshi: the episode found no video, even with fresh lists from the source. */
+private class NoVideoFoundException(message: String) : Exception(message)
+
+/** AniTenshi: the network went away while the episode was loading: it waits for it and tries again. */
+private class NetworkLostException(cause: Throwable?) : Exception(cause?.message, cause)

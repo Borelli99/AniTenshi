@@ -20,6 +20,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -64,6 +65,7 @@ import eu.kanade.tachiyomi.ui.download.manga.mangaDownloadTab
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.StorageRoute
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -176,6 +178,17 @@ fun DownloadsTab() {
     }
 }
 
+/** AniTenshi: first icon of the bar, which opens the "Downloaded" page: what's done, next to what's coming. */
+@Composable
+private fun downloadedAction(): AppBar.Action {
+    val navigator = LocalNavigator.current
+    return AppBar.Action(
+        title = stringResource(TLMR.strings.anitenshi_downloaded_title),
+        icon = Icons.Outlined.DownloadDone,
+        onClick = { navigator.push(StorageRoute) },
+    )
+}
+
 /** AniTenshi: last item of the ⋮ menu, which opens the downloads' page of the settings. */
 @Composable
 private fun downloadSettingsAction(): AppBar.OverflowAction {
@@ -192,6 +205,7 @@ private fun AnimeActions(
     animeViewModel: AnimeDownloadQueueViewModel,
     animeDownloadList: List<DownloadQueueSection>,
 ) {
+    val downloadedAction = downloadedAction()
     val settingsAction = downloadSettingsAction()
     if (animeDownloadList.isNotEmpty()) {
         var sortExpanded by remember { mutableStateOf(false) }
@@ -268,6 +282,7 @@ private fun AnimeActions(
 
         AppBarActions(
             persistentListOf(
+                downloadedAction,
                 AppBar.Action(
                     title = stringResource(MR.strings.action_sort),
                     icon = Icons.AutoMirrored.Outlined.Sort,
@@ -281,8 +296,8 @@ private fun AnimeActions(
             ),
         )
     } else {
-        // AniTenshi: the settings are there with an empty queue too
-        AppBarActions(persistentListOf(settingsAction))
+        // AniTenshi: the Downloaded page and the settings are there with an empty queue too
+        AppBarActions(persistentListOf(downloadedAction, settingsAction))
     }
 }
 
@@ -291,6 +306,7 @@ private fun MangaActions(
     mangaScreenModel: MangaDownloadQueueViewModel,
     mangaDownloadList: List<DownloadQueueSection>,
 ) {
+    val downloadedAction = downloadedAction()
     val settingsAction = downloadSettingsAction()
     if (mangaDownloadList.isNotEmpty()) {
         var sortExpanded by remember { mutableStateOf(false) }
@@ -367,6 +383,7 @@ private fun MangaActions(
 
         AppBarActions(
             persistentListOf(
+                downloadedAction,
                 AppBar.Action(
                     title = stringResource(MR.strings.action_sort),
                     icon = Icons.AutoMirrored.Outlined.Sort,
@@ -380,8 +397,8 @@ private fun MangaActions(
             ),
         )
     } else {
-        // AniTenshi: the settings are there with an empty queue too
-        AppBarActions(persistentListOf(settingsAction))
+        // AniTenshi: the Downloaded page and the settings are there with an empty queue too
+        AppBarActions(persistentListOf(downloadedAction, settingsAction))
     }
 }
 

@@ -24,15 +24,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.PluralsResource
 import eu.kanade.presentation.updates.UpdatesColumnItem
 import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
+import eu.kanade.tachiyomi.data.download.formatDownloadSpeed
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -46,6 +49,8 @@ import tachiyomi.presentation.core.i18n.stringResource
  *
  * @param itemsPlural the plural for what is left, episodes or chapters.
  * @param networkStatus how the network is holding up the downloads (anime or manga).
+ * @param readSpeed how fast the queue downloads, in bytes per second, null while that can't be told; read again
+ *   every second while the downloads go.
  */
 @Composable
 fun DownloadQueueStatusCard(
@@ -57,9 +62,11 @@ fun DownloadQueueStatusCard(
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
     networkStatus: DownloadNetworkStatus = DownloadNetworkStatus(),
+    readSpeed: () -> Long? = { null },
 ) {
     val colors = MaterialTheme.colorScheme
     val interrupted = networkStatus.interruptedEpisodeIds.isNotEmpty()
+    val speed by rememberEverySecond(isRunning && networkStatus.state == DownloadNetworkStatus.State.NONE, readSpeed)
     val (title, detail) = when (networkStatus.state) {
         DownloadNetworkStatus.State.WAITING -> stringResource(TLMR.strings.anitenshi_downloads_waiting_network) to
             stringResource(TLMR.strings.anitenshi_downloads_waiting_network_detail)
@@ -78,7 +85,9 @@ fun DownloadQueueStatusCard(
                 stringResource(TLMR.strings.anitenshi_downloads_waiting_wifi_detail)
         }
         DownloadNetworkStatus.State.NONE -> if (isRunning) {
-            stringResource(TLMR.strings.anitenshi_downloads_running) to null
+            // AniTenshi: with the speed of the whole queue under it, once it can be trusted
+            stringResource(TLMR.strings.anitenshi_downloads_running) to
+                speed?.let { LocalContext.current.formatDownloadSpeed(it) }
         } else {
             stringResource(TLMR.strings.anitenshi_downloads_paused) to null
         }

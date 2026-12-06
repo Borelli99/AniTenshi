@@ -8,6 +8,7 @@ import androidx.core.app.NotificationCompat
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.data.download.formatDownloadSpeed
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
@@ -135,11 +136,15 @@ class MangaDownloadNotifier(
                     download.downloadedImages * 100 / pageCount.coerceAtLeast(1),
                 )
             } else {
-                context.stringResource(
+                val progress = context.stringResource(
                     MR.strings.chapter_downloading_progress,
                     download.downloadedImages,
                     pageCount,
                 )
+                // AniTenshi: "Downloading (12/34) · 1,1 MB/s" once the speed can be trusted
+                download.transferMeter.snapshot()?.bytesPerSecond
+                    ?.let { "$progress · ${context.formatDownloadSpeed(it)}" }
+                    ?: progress
             }
 
             if (preferences.hideNotificationContent.get()) {

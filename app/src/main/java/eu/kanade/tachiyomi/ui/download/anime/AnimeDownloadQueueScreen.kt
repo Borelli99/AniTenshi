@@ -48,6 +48,8 @@ fun AnimeDownloadQueueScreen(
                 onResume = { viewModel.startDownloads() },
                 modifier = Modifier.padding(top = 14.dp),
                 networkStatus = networkStatus,
+                // AniTenshi: the speed of the whole queue under "Downloading"
+                readSpeed = viewModel::queueSpeed,
             )
             CompositionLocalProvider(LocalDownloadNetwork provides networkStatus) {
                 DownloadQueueList(

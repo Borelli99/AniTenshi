@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
 import eu.kanade.tachiyomi.data.download.DownloadQueueControl
+import eu.kanade.tachiyomi.data.download.DownloadTransferMeter
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
@@ -119,6 +120,9 @@ class AnimeDownloader(
     private val _networkStatus = MutableStateFlow(DownloadNetworkStatus())
     val networkStatus = _networkStatus.asStateFlow()
 
+    // AniTenshi: the speed of all the episodes downloading at once, for the top of the queue
+    private val queueMeter = DownloadTransferMeter()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Held while an episode downloads, see [launchDownloadJob]. */
@@ -165,10 +169,14 @@ class AnimeDownloader(
         pending.forEach { if (it.status != AnimeDownload.State.QUEUE) it.status = AnimeDownload.State.QUEUE }
 
         clearNetworkStatus()
+        queueMeter.reset()
         launchDownloaderJob()
 
         return pending.isNotEmpty()
     }
+
+    /** AniTenshi: how fast the queue downloads, null while that can't be told (see [DownloadTransferMeter]). */
+    fun queueSpeed(): Long? = if (isRunning) queueMeter.snapshot()?.bytesPerSecond else null
 
     /**
      * Stops the downloader.
@@ -652,6 +660,8 @@ class AnimeDownloader(
 
                     download.status = AnimeDownload.State.DOWNLOADING
                     download.progress = 0
+                    // AniTenshi: the speed and time left of an earlier attempt don't count anymore
+                    download.transferMeter.reset()
 
                     // If videoFile is not existing then download it
                     if (preferences.useExternalDownloader.get() == download.changeDownloader) {
@@ -802,6 +812,11 @@ class AnimeDownloader(
             download.source.client,
             video.headers ?: download.source.headers,
             isOnline = { context.activeNetworkState().isOnline },
+            // AniTenshi: the bytes fetched over the network give the speed
+            onBytes = { count ->
+                download.transferMeter.addBytes(count)
+                queueMeter.addBytes(count)
+            },
         ).open()
         try {
             ffmpegDownload(download, tmpDir, videoFile, filename, relay)
@@ -856,6 +871,8 @@ class AnimeDownloader(
         val probeCommand = "${SourceProbe.FFPROBE_ARGS} \"${relay.relayUrl(video.videoUrl)}\""
         val probe = SourceProbe.parse(runFFprobe(FFmpegKitConfig.parseArguments(probeCommand)))
         duration = probe.durationSeconds?.toLong() ?: 0L
+        // AniTenshi: what ffprobe fetched isn't part of the download; the length gives the time left
+        download.transferMeter.reset(length = probe.durationSeconds)
         relay.clearFailure()
         val frameRate = probe.videoFrameRate
         val ffmpegOptions = getFFmpegOptions(video, relay, ffmpegFilename(), probe.variantProgramId)
@@ -874,11 +891,14 @@ class AnimeDownloader(
                 // FFmpeg's time is that of the output stream that got furthest, and a subtitle track
                 // whose first cue is late in the episode gets there right away. The video frames
                 // written tell how far the video is.
-                val outTime = if (frameRate != null && s.videoFrameNumber > 0) {
-                    (s.videoFrameNumber / frameRate).toLong()
+                val outSeconds = if (frameRate != null && s.videoFrameNumber > 0) {
+                    s.videoFrameNumber / frameRate
                 } else {
-                    (s.time / 1000.0).toLong()
+                    s.time / 1000.0
                 }
+                // AniTenshi: how fast the video gets written gives the time left
+                download.transferMeter.updatePosition(outSeconds)
+                val outTime = outSeconds.toLong()
                 if (duration != 0L && outTime > 0) {
                     download.progress = (100 * outTime / duration).toInt().coerceAtMost(100)
                 }

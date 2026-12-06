@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.download.anime.model
 
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.data.download.DownloadTransferMeter
 import eu.kanade.tachiyomi.network.ProgressListener
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +53,13 @@ class AnimeDownload(
         set(value) {
             progressStateFlow.value = value
         }
+
+    /**
+     * AniTenshi: the speed, size and time left of the current attempt, fed by the downloader with the bytes it
+     * fetches and the seconds of video it has written.
+     */
+    @Transient
+    val transferMeter = DownloadTransferMeter()
 
     /**
      * Updates the status of the download

@@ -8,6 +8,9 @@ import androidx.core.app.NotificationCompat
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.data.download.formatDownloadSpeed
+import eu.kanade.tachiyomi.data.download.formatDownloadedSize
+import eu.kanade.tachiyomi.data.download.formatTimeLeft
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
@@ -104,6 +107,28 @@ class AnimeDownloadNotifier(
      *
      * @param download download object containing download information.
      */
+    /**
+     * AniTenshi: "62% · 4,2 MB/s · 3 min left" once the speed or the time left can be trusted, "85 MB · 4,2 MB/s"
+     * before the percentage (the length of the episode isn't known, or it just started), otherwise as before.
+     */
+    private fun progressText(download: AnimeDownload): String {
+        val transfer = download.transferMeter.snapshot()
+        val speed = transfer?.bytesPerSecond?.let { context.formatDownloadSpeed(it) }
+        val timeLeft = transfer?.secondsLeft?.let { context.formatTimeLeft(it) }
+        return when {
+            download.progress <= 0 && transfer != null && speed != null ->
+                context.formatDownloadedSize(transfer.bytes, null) + " · " + speed
+            download.progress <= 0 -> context.stringResource(AYMR.strings.downloading)
+            speed == null && timeLeft == null ->
+                context.stringResource(AYMR.strings.episode_downloading_progress, download.progress)
+            else -> listOfNotNull(
+                context.stringResource(AYMR.strings.episode_download_progress, download.progress),
+                speed,
+                timeLeft,
+            ).joinToString(" · ")
+        }
+    }
+
     fun onProgressChange(download: AnimeDownload) {
         with(progressNotificationBuilder) {
             if (!isDownloading) {
@@ -135,8 +160,7 @@ class AnimeDownloadNotifier(
                     download.progress,
                 )
                 waitingForNetwork -> context.stringResource(TLMR.strings.anitenshi_download_notif_waiting_network)
-                download.progress == 0 -> context.stringResource(AYMR.strings.downloading)
-                else -> context.stringResource(AYMR.strings.episode_downloading_progress, download.progress)
+                else -> progressText(download)
             }
 
             if (preferences.hideNotificationContent().get()) {

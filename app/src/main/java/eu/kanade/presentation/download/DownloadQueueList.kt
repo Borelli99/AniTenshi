@@ -35,11 +35,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -70,11 +73,17 @@ import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.updates.UpdatesColumnItem
 import eu.kanade.presentation.updates.UpdatesProgress
 import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
+import eu.kanade.tachiyomi.data.download.DownloadTransfer
+import eu.kanade.tachiyomi.data.download.DownloadTransferMeter
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import eu.kanade.tachiyomi.data.download.formatDownloadSpeed
+import eu.kanade.tachiyomi.data.download.formatDownloadedSize
+import eu.kanade.tachiyomi.data.download.formatTimeLeft
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -94,6 +103,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun DownloadQueueList(
@@ -488,6 +498,12 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
 @Composable
 private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowState) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    // AniTenshi: the speed, size and time left, read again every second while it downloads
+    val isActive = state is DownloadRowState.Starting ||
+        state is DownloadRowState.Downloading ||
+        state is DownloadRowState.WaitingForNetwork
+    val transfer by rememberEverySecond(isActive) { download.transferMeter.snapshot() }
     when (state) {
         DownloadRowState.Queued -> Text(
             text = stringResource(TLMR.strings.anitenshi_downloads_state_queued),
@@ -514,8 +530,16 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
         }
 
         DownloadRowState.Starting -> {
-            DownloadingLabel(stringResource(TLMR.strings.anitenshi_downloads_state_starting))
-            IndeterminateBar()
+            // AniTenshi: an episode whose length isn't known never gets a percentage, but what it got is told
+            val received = transfer?.takeIf { download is DownloadQueueEntry.Anime && it.bytes > 0 }
+            if (received == null) {
+                DownloadingLabel(stringResource(TLMR.strings.anitenshi_downloads_state_starting))
+                IndeterminateBar()
+            } else {
+                DownloadingLabel(stringResource(TLMR.strings.anitenshi_downloads_state_downloading))
+                IndeterminateBar()
+                TransferLine(received, withSpeed = true)
+            }
         }
 
         // AniTenshi: the network went away; the bar stands still, a little faded, until it's back
@@ -530,11 +554,16 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
             if (progress != null && fraction != null) {
                 UpdatesProgress(
                     fraction = fraction,
-                    text = progressText(download, progress),
+                    text = progressText(download, progress, speed = null),
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .alpha(0.6f),
                 )
+            }
+            // AniTenshi: what it got stays, without a speed that would be made up
+            val received = transfer?.takeIf { download is DownloadQueueEntry.Anime && it.bytes > 0 }
+            if (received != null) {
+                TransferLine(received, withSpeed = false, modifier = Modifier.alpha(0.6f))
             }
         }
 
@@ -545,35 +574,94 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
         )
 
         is DownloadRowState.Downloading -> {
-            DownloadingLabel(stringResource(TLMR.strings.anitenshi_downloads_state_downloading))
+            // AniTenshi: "In download · 3 min left" once the time left can be trusted
+            DownloadingLabel(
+                text = stringResource(TLMR.strings.anitenshi_downloads_state_downloading),
+                timeLeft = transfer?.secondsLeft?.let { context.formatTimeLeft(it) },
+            )
+            val speed = transfer?.bytesPerSecond?.let { context.formatDownloadSpeed(it) }
             if (state.fraction == null) {
                 IndeterminateBar()
             } else {
                 val fraction by animateFloatAsState(state.fraction, label = "progress")
                 UpdatesProgress(
                     fraction = fraction,
-                    text = progressText(download, state),
+                    text = progressText(download, state, speed),
                     modifier = Modifier.padding(top = 4.dp),
                 )
+            }
+            // AniTenshi: an episode tells how much it got of about how much, and how fast, on a line of its own
+            val received = transfer?.takeIf { download is DownloadQueueEntry.Anime && it.bytes > 0 }
+            if (received != null) {
+                TransferLine(received, withSpeed = true)
             }
         }
     }
 }
 
-/** "62%" for an episode, "12/34 pages" for a chapter. */
+/**
+ * "62%" for an episode, "12/34 pages" for a chapter.
+ * AniTenshi: a chapter has its [speed] after it ("12/34 pages · 1,1 MB/s"); an episode has it on the line below.
+ */
 @Composable
-private fun progressText(download: DownloadQueueEntry, state: DownloadRowState.Downloading): String =
+private fun progressText(
+    download: DownloadQueueEntry,
+    state: DownloadRowState.Downloading,
+    speed: String?,
+): String =
     when (download) {
         is DownloadQueueEntry.Anime -> stringResource(
             AYMR.strings.episode_download_progress,
             ((state.fraction ?: 0f) * 100).toInt(),
         )
 
-        is DownloadQueueEntry.Manga -> stringResource(
-            TLMR.strings.anitenshi_downloads_pages,
-            state.downloadedPages,
-            state.pageCount,
-        )
+        is DownloadQueueEntry.Manga -> listOfNotNull(
+            stringResource(
+                TLMR.strings.anitenshi_downloads_pages,
+                state.downloadedPages,
+                state.pageCount,
+            ),
+            speed,
+        ).joinToString(" · ")
+    }
+
+/** AniTenshi: "190 of ~310 MB · 4,2 MB/s" under the bar of an episode. */
+@Composable
+private fun TransferLine(transfer: DownloadTransfer, withSpeed: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Text(
+        text = listOfNotNull(
+            context.formatDownloadedSize(transfer.bytes, transfer.totalBytes),
+            transfer.bytesPerSecond?.takeIf { withSpeed }?.let { context.formatDownloadSpeed(it) },
+        ).joinToString(" · "),
+        modifier = modifier.padding(top = 4.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * AniTenshi: [read] again every second while [active], null otherwise. The speed and the time left change with
+ * the clock too (they go away when nothing arrives), so there is no flow to follow.
+ */
+@Composable
+internal fun <T> rememberEverySecond(active: Boolean, read: () -> T?): State<T?> {
+    val currentRead by rememberUpdatedState(read)
+    return produceState<T?>(initialValue = if (active) read() else null, active) {
+        while (active) {
+            value = currentRead()
+            delay(1.seconds)
+        }
+        value = null
+    }
+}
+
+private val DownloadQueueEntry.transferMeter: DownloadTransferMeter
+    get() = when (this) {
+        is DownloadQueueEntry.Manga -> download.transferMeter
+        is DownloadQueueEntry.Anime -> download.transferMeter
     }
 
 @Composable
@@ -597,13 +685,26 @@ private fun IconLabel(icon: ImageVector, text: String, color: Color) {
     }
 }
 
+/** The gold label of a row that downloads; AniTenshi: with the [timeLeft] after it, when known. */
 @Composable
-private fun DownloadingLabel(text: String) {
+private fun DownloadingLabel(text: String, timeLeft: String? = null) {
+    val colors = MaterialTheme.colorScheme
     Text(
-        text = text,
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(color = colors.secondary, fontWeight = FontWeight.Medium)) {
+                append(text)
+            }
+            if (timeLeft != null) {
+                append(" · ")
+                withStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.Medium)) {
+                    append(timeLeft)
+                }
+            }
+        },
         style = MaterialTheme.typography.bodySmall,
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.secondary,
+        color = colors.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 

@@ -65,6 +65,10 @@
         <item quantity="one">%d chapter</item>
         <item quantity="other">%d chapters</item>
     </plurals>
+    <plurals name="anitenshi_downloads_minutes_left">
+        <item quantity="one">%d min left</item>
+        <item quantity="other">%d min left</item>
+    </plurals>
     <plurals name="anitenshi_categories_titles">
         <item quantity="one">%d title</item>
         <item quantity="other">%d titles</item>

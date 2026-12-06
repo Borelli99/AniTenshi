@@ -48,6 +48,8 @@ fun DownloadQueueScreen(
                 onResume = { screenModel.startDownloads() },
                 modifier = Modifier.padding(top = 14.dp),
                 networkStatus = networkStatus,
+                // AniTenshi: the speed of the whole queue under "Downloading"
+                readSpeed = screenModel::queueSpeed,
             )
             CompositionLocalProvider(LocalDownloadNetwork provides networkStatus) {
                 DownloadQueueList(

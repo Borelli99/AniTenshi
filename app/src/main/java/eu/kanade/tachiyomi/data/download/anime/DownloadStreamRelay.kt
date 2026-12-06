@@ -34,6 +34,8 @@ class DownloadStreamRelay(
     headers: Headers,
     // AniTenshi: whether the device has a network; while it doesn't, requests wait for it (see awaitNetwork)
     private val isOnline: () -> Boolean = { true },
+    // AniTenshi: called with each count of media bytes read from the network, for the download speed
+    private val onBytes: (Long) -> Unit = {},
 ) : NanoHTTPD(LOOPBACK, 0) {
 
     @Volatile
@@ -219,6 +221,7 @@ class DownloadStreamRelay(
                     val n = input.read(b, off, len)
                     if (n > 0) {
                         position += n
+                        onBytes(n.toLong())
                         return n
                     }
                     if (end == null || position >= end) return -1

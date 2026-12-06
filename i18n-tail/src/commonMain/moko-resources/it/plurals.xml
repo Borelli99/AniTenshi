@@ -64,6 +64,10 @@
     <item quantity="one">%d capitolo</item>
     <item quantity="other">%d capitoli</item>
   </plurals>
+  <plurals name="anitenshi_downloads_minutes_left">
+    <item quantity="one">%d min rimasto</item>
+    <item quantity="other">%d min rimasti</item>
+  </plurals>
   <plurals name="anitenshi_categories_titles">
     <item quantity="one">%d titolo</item>
     <item quantity="other">%d titoli</item>

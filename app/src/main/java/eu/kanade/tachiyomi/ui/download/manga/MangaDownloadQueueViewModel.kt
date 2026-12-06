@@ -40,6 +40,9 @@ class MangaDownloadQueueViewModel(
     // AniTenshi: waiting for the network, or stopped by it
     val networkStatus = downloadManager.networkStatus
 
+    // AniTenshi: how fast the queue downloads, read again every second by the queue screen
+    fun queueSpeed() = downloadManager.queueSpeed()
+
     fun startDownloads() = downloadManager.startDownloads()
 
     fun pauseDownloads() = downloadManager.pauseDownloads()

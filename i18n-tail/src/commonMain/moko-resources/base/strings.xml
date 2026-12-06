@@ -700,6 +700,9 @@
     <string name="anitenshi_downloads_state_failed">Failed</string>
     <string name="anitenshi_downloads_pages">%1$d/%2$d pages</string>
     <string name="anitenshi_downloads_cancel_title">Cancel all</string>
+    <string name="anitenshi_downloads_size_of">%1$s of ~%2$s</string>
+    <string name="anitenshi_downloads_time_under_minute">under 1 min</string>
+    <string name="anitenshi_downloads_hours_left">%1$d h %2$d min left</string>
     <!-- Categories -->
     <string name="anitenshi_categories_hint">Tap a category to rename it, drag ≡ to change the order it has in the library.</string>
     <string name="anitenshi_categories_no_titles">No titles</string>

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download.manga.model
 
+import eu.kanade.tachiyomi.data.download.DownloadTransferMeter
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.delay
@@ -39,6 +40,10 @@ data class MangaDownload(
 
     val downloadedImages: Int
         get() = pages?.count { it.status == Page.State.READY } ?: 0
+
+    /** AniTenshi: the speed of this chapter, fed by the downloader with the bytes of its pages. */
+    @Transient
+    val transferMeter = DownloadTransferMeter()
 
     @Transient
     private val _statusFlow = MutableStateFlow(State.NOT_DOWNLOADED)

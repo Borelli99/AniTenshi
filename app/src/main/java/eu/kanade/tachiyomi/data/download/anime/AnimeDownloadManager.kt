@@ -78,6 +78,9 @@ class AnimeDownloadManager(
     fun stopForNetwork(noWifi: Boolean) = downloader.stopForNetwork(noWifi)
     internal val queueControl get() = downloader.queueControl
 
+    // AniTenshi: how fast the queue downloads, null while that can't be told
+    fun queueSpeed() = downloader.queueSpeed()
+
     val isDownloaderRunning
         get() = AnimeDownloadJob.isRunningFlow(context)
 

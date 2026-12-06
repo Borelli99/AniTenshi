@@ -12,6 +12,7 @@ import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.download.DownloadNetworkStatus
 import eu.kanade.tachiyomi.data.download.DownloadQueueControl
+import eu.kanade.tachiyomi.data.download.DownloadTransferMeter
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
@@ -61,6 +62,8 @@ import mihon.core.archive.ZipWriter
 import mihon.data.cache.ChapterCache
 import nl.adaptivity.xmlutil.serialization.XML
 import okhttp3.Response
+import okio.Buffer
+import okio.ForwardingSource
 import okio.Throttler
 import okio.buffer
 import tachiyomi.core.common.i18n.stringResource
@@ -121,6 +124,9 @@ class MangaDownloader(
     private val _networkStatus = MutableStateFlow(DownloadNetworkStatus())
     val networkStatus = _networkStatus.asStateFlow()
 
+    // AniTenshi: the speed of all the chapters downloading at once, for the top of the queue
+    private val queueMeter = DownloadTransferMeter()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
@@ -173,10 +179,14 @@ class MangaDownloader(
         isPaused = false
 
         clearNetworkStatus()
+        queueMeter.reset()
         launchDownloaderJob()
 
         return pending.isNotEmpty()
     }
+
+    /** AniTenshi: how fast the queue downloads, null while that can't be told (see [DownloadTransferMeter]). */
+    fun queueSpeed(): Long? = if (isRunning) queueMeter.snapshot()?.bytesPerSecond else null
 
     /**
      * Stops the downloader.
@@ -573,6 +583,8 @@ class MangaDownloader(
                 ?.forEach { it.delete() }
 
             download.status = MangaDownload.State.DOWNLOADING
+            // AniTenshi: the speed of an earlier attempt doesn't count anymore
+            download.transferMeter.reset()
 
             // Start downloading images, consider we can have downloaded images already
             coroutineScope {
@@ -663,7 +675,10 @@ class MangaDownloader(
                 imageFile != null -> imageFile
 
                 else -> copyImageFromCache(page.imageUrl!!, tmpDir, filename)
-                    ?: downloadImage(page, download.source, tmpDir, filename, dataSaver)
+                    ?: downloadImage(page, download.source, tmpDir, filename, dataSaver) { count ->
+                        download.transferMeter.addBytes(count)
+                        queueMeter.addBytes(count)
+                    }
             }
 
             // When the page is ready, set page path, progress (just in case) and status
@@ -686,6 +701,7 @@ class MangaDownloader(
      * @param source the source of the page.
      * @param tmpDir the temporary directory of the download.
      * @param filename the filename of the image.
+     * @param onBytes AniTenshi: called with each count of bytes read from the network, for the download speed.
      */
     private suspend fun downloadImage(
         page: Page,
@@ -693,6 +709,7 @@ class MangaDownloader(
         tmpDir: UniFile,
         filename: String,
         dataSaver: DataSaver,
+        onBytes: (Long) -> Unit,
     ): UniFile {
         page.status = Page.State.DOWNLOAD_IMAGE
         page.progress = 0
@@ -706,7 +723,15 @@ class MangaDownloader(
                     throttler.apply {
                         bytesPerSecond(downloadPreferences.downloadSpeedLimit.get().toLong() * 1024)
                     }
-                    val throttledSource = throttler.source(it.body.source()).buffer()
+                    // AniTenshi: counts the bytes as they arrive
+                    val countedSource = object : ForwardingSource(it.body.source()) {
+                        override fun read(sink: Buffer, byteCount: Long): Long {
+                            val read = super.read(sink, byteCount)
+                            if (read > 0) onBytes(read)
+                            return read
+                        }
+                    }
+                    val throttledSource = throttler.source(countedSource).buffer()
                     throttledSource.saveTo(
                         // If the server supports partial downloads (HTTP 206),
                         // append to the existing file.

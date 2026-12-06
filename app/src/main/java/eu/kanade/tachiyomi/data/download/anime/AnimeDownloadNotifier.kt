@@ -117,7 +117,7 @@ class AnimeDownloadNotifier(
         val timeLeft = transfer?.secondsLeft?.let { context.formatTimeLeft(it) }
         return when {
             download.progress <= 0 && transfer != null && speed != null ->
-                context.formatDownloadedSize(transfer.bytes, null) + " · " + speed
+                context.formatDownloadedSize(transfer.bytes) + " · " + speed
             download.progress <= 0 -> context.stringResource(AYMR.strings.downloading)
             speed == null && timeLeft == null ->
                 context.stringResource(AYMR.strings.episode_downloading_progress, download.progress)

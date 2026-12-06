@@ -613,7 +613,6 @@
   <string name="anitenshi_downloads_state_failed">Non riuscito</string>
   <string name="anitenshi_downloads_pages">%1$d/%2$d pagine</string>
   <string name="anitenshi_downloads_cancel_title">Annulla tutti</string>
-  <string name="anitenshi_downloads_size_of">%1$s di ~%2$s</string>
   <string name="anitenshi_downloads_time_under_minute">meno di 1 min</string>
   <string name="anitenshi_downloads_hours_left">%1$d h %2$d min rimasti</string>
   <!-- Categorie -->

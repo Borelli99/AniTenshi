@@ -537,8 +537,8 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
                 IndeterminateBar()
             } else {
                 DownloadingLabel(stringResource(TLMR.strings.anitenshi_downloads_state_downloading))
-                IndeterminateBar()
-                TransferLine(received, withSpeed = true)
+                // AniTenshi: "85 MB · 4,2 MB/s" next to the bar, where the percentage would be
+                IndeterminateBar(text = receivedText(received))
             }
         }
 
@@ -560,11 +560,6 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
                         .alpha(0.6f),
                 )
             }
-            // AniTenshi: what it got stays, without a speed that would be made up
-            val received = transfer?.takeIf { download is DownloadQueueEntry.Anime && it.bytes > 0 }
-            if (received != null) {
-                TransferLine(received, withSpeed = false, modifier = Modifier.alpha(0.6f))
-            }
         }
 
         DownloadRowState.WillRestart -> IconLabel(
@@ -581,7 +576,9 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
             )
             val speed = transfer?.bytesPerSecond?.let { context.formatDownloadSpeed(it) }
             if (state.fraction == null) {
-                IndeterminateBar()
+                // AniTenshi: an episode whose size isn't known tells what it got and how fast, next to the bar
+                val received = transfer?.takeIf { download is DownloadQueueEntry.Anime && it.bytes > 0 }
+                IndeterminateBar(text = received?.let { receivedText(it) })
             } else {
                 val fraction by animateFloatAsState(state.fraction, label = "progress")
                 UpdatesProgress(
@@ -590,18 +587,13 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            // AniTenshi: an episode tells how much it got of about how much, and how fast, on a line of its own
-            val received = transfer?.takeIf { download is DownloadQueueEntry.Anime && it.bytes > 0 }
-            if (received != null) {
-                TransferLine(received, withSpeed = true)
-            }
         }
     }
 }
 
 /**
  * "62%" for an episode, "12/34 pages" for a chapter.
- * AniTenshi: a chapter has its [speed] after it ("12/34 pages · 1,1 MB/s"); an episode has it on the line below.
+ * AniTenshi: with the [speed] after it, when known: "62% · 4,2 MB/s", "12/34 pages · 1,1 MB/s".
  */
 @Composable
 private fun progressText(
@@ -609,37 +601,30 @@ private fun progressText(
     state: DownloadRowState.Downloading,
     speed: String?,
 ): String =
-    when (download) {
-        is DownloadQueueEntry.Anime -> stringResource(
-            AYMR.strings.episode_download_progress,
-            ((state.fraction ?: 0f) * 100).toInt(),
-        )
+    listOfNotNull(
+        when (download) {
+            is DownloadQueueEntry.Anime -> stringResource(
+                AYMR.strings.episode_download_progress,
+                ((state.fraction ?: 0f) * 100).toInt(),
+            )
 
-        is DownloadQueueEntry.Manga -> listOfNotNull(
-            stringResource(
+            is DownloadQueueEntry.Manga -> stringResource(
                 TLMR.strings.anitenshi_downloads_pages,
                 state.downloadedPages,
                 state.pageCount,
-            ),
-            speed,
-        ).joinToString(" · ")
-    }
+            )
+        },
+        speed,
+    ).joinToString(" · ")
 
-/** AniTenshi: "190 of ~310 MB · 4,2 MB/s" under the bar of an episode. */
+/** AniTenshi: "85 MB · 4,2 MB/s", next to the bar of an episode whose size isn't known. */
 @Composable
-private fun TransferLine(transfer: DownloadTransfer, withSpeed: Boolean, modifier: Modifier = Modifier) {
+private fun receivedText(transfer: DownloadTransfer): String {
     val context = LocalContext.current
-    Text(
-        text = listOfNotNull(
-            context.formatDownloadedSize(transfer.bytes, transfer.totalBytes),
-            transfer.bytesPerSecond?.takeIf { withSpeed }?.let { context.formatDownloadSpeed(it) },
-        ).joinToString(" · "),
-        modifier = modifier.padding(top = 4.dp),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+    return listOfNotNull(
+        context.formatDownloadedSize(transfer.bytes),
+        transfer.bytesPerSecond?.let { context.formatDownloadSpeed(it) },
+    ).joinToString(" · ")
 }
 
 /**
@@ -708,17 +693,33 @@ private fun DownloadingLabel(text: String, timeLeft: String? = null) {
     )
 }
 
+/** AniTenshi: with [text] next to it, like the percentage of [UpdatesProgress], when given. */
 @Composable
-private fun IndeterminateBar() {
-    LinearProgressIndicator(
+private fun IndeterminateBar(text: String? = null) {
+    Row(
         modifier = Modifier
             .padding(top = 4.dp)
-            .fillMaxWidth()
-            .height(4.dp)
-            .clip(RoundedCornerShape(2.dp)),
-        color = MaterialTheme.colorScheme.secondary,
-        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    )
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LinearProgressIndicator(
+            modifier = Modifier
+                .weight(1f)
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp)),
+            color = MaterialTheme.colorScheme.secondary,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        )
+        if (text != null) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 @Composable

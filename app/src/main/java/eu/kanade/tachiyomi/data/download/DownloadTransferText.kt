@@ -10,7 +10,7 @@ import kotlin.math.ceil
 
 /*
  * AniTenshi: the speed, size and time left of a download as the queue and the notification show them:
- * "4,2 MB/s", "190 of ~310 MB", "3 min left". Sizes use decimal units, as Android's own file sizes do.
+ * "4,2 MB/s", "85 MB", "3 min left". Sizes use decimal units, as Android's own file sizes do.
  */
 
 /** "4,2 MB/s", "850 KB/s". */
@@ -19,19 +19,10 @@ fun Context.formatDownloadSpeed(bytesPerSecond: Long): String {
     return "${formatSizeNumber(bytesPerSecond, unit)} ${unit.symbol}/s"
 }
 
-/** "190 of ~310 MB" when about how much it will be is known, otherwise "85 MB". */
-fun Context.formatDownloadedSize(bytes: Long, totalBytes: Long?): String {
-    if (totalBytes == null) {
-        val unit = SizeUnit.of(bytes)
-        return "${formatSizeNumber(bytes, unit)} ${unit.symbol}"
-    }
-    // Both in the unit of the total, which is written once: "0,2 of ~1,4 GB"
-    val unit = SizeUnit.of(totalBytes)
-    return stringResource(
-        TLMR.strings.anitenshi_downloads_size_of,
-        formatSizeNumber(bytes, unit),
-        "${formatSizeNumber(totalBytes, unit)} ${unit.symbol}",
-    )
+/** "85 MB", "1,2 GB". */
+fun Context.formatDownloadedSize(bytes: Long): String {
+    val unit = SizeUnit.of(bytes)
+    return "${formatSizeNumber(bytes, unit)} ${unit.symbol}"
 }
 
 /** "3 min left", "1 h 20 min left", "under 1 min". Whole minutes, rounded up. */

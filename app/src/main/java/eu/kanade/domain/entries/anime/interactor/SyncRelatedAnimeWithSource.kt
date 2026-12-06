@@ -1,8 +1,10 @@
 package eu.kanade.domain.entries.anime.interactor
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.entries.RelatedEntryMatcher
 import eu.kanade.domain.entries.anime.model.toDomainAnime
 import eu.kanade.domain.entries.anime.model.toSAnime
+import eu.kanade.domain.entries.normalizeRelatedUrl
 import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.repository.AnimeRelationRepository
@@ -26,13 +28,17 @@ class SyncRelatedAnimeWithSource(
             if (lastFetchedAt != null && now - lastFetchedAt < TTL) return
         }
 
+        // AniTenshi: the source can give the open anime back with a newer link (RelatedEntryMatcher),
+        // which would save it again as a separate anime without the watched episodes.
+        val openAnime = RelatedEntryMatcher(anime.url, listOf(anime.title, anime.ogTitle))
         val groups = source.getRelatedAnimeList(anime.toSAnime())
             .map { relation ->
                 relation.name to relation.animes
-                    .distinctBy { it.url }
-                    .filterNot { it.url == anime.url }
+                    .distinctBy { normalizeRelatedUrl(it.url) }
+                    .filterNot { openAnime.matches(it.url, it.title) }
                     .take(MAX_PER_GROUP)
                     .map { networkToLocalAnime.await(it.toDomainAnime(anime.source)).id }
+                    .filterNot { it == anime.id }
             }
             .filter { (_, ids) -> ids.isNotEmpty() }
 

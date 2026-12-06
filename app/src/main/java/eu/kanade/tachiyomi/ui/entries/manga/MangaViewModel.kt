@@ -27,6 +27,7 @@ import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.entries.RelatedEntryMatcher
 import eu.kanade.domain.entries.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.entries.manga.interactor.SetExcludedScanlators
 import eu.kanade.domain.entries.manga.interactor.UpdateManga
@@ -34,6 +35,7 @@ import eu.kanade.domain.entries.manga.model.chaptersFiltered
 import eu.kanade.domain.entries.manga.model.downloadedFilter
 import eu.kanade.domain.entries.manga.model.toDomainManga
 import eu.kanade.domain.entries.manga.model.toSManga
+import eu.kanade.domain.entries.normalizeRelatedUrl
 import eu.kanade.domain.items.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.items.chapter.interactor.SetReadStatus
 import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
@@ -1664,13 +1666,16 @@ sealed interface RelatedManga {
         }
 
         internal fun List<RelatedManga>.removeDuplicates(manga: Manga): List<RelatedManga> {
-            val mangaHashes = HashSet<Int>().apply { add(manga.url.hashCode()) }
+            // AniTenshi: compare normalized links and drop the open manga also when the source
+            // gives it back with a newer link (RelatedEntryMatcher), not only with the same one.
+            val openManga = RelatedEntryMatcher(manga.url, listOf(manga.title, manga.ogTitle))
+            val mangaUrls = HashSet<String>().apply { add(normalizeRelatedUrl(manga.url)) }
 
             return map { relatedManga ->
                 if (relatedManga is Success) {
                     val stripedList = relatedManga.mangaList.mapNotNull {
-                        if (!mangaHashes.contains(it.url.hashCode())) {
-                            mangaHashes.add(it.url.hashCode())
+                        val url = normalizeRelatedUrl(it.url)
+                        if (!openManga.matches(it.url, it.ogTitle) && mangaUrls.add(url)) {
                             it
                         } else {
                             null

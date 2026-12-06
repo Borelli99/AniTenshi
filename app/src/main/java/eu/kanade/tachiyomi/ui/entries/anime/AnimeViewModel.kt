@@ -33,6 +33,7 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.entries.RelatedEntryMatcher
 import eu.kanade.domain.entries.anime.interactor.GetAnimeAudioLanguage
 import eu.kanade.domain.entries.anime.interactor.SetAnimeAudioLanguage
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
@@ -42,6 +43,7 @@ import eu.kanade.domain.entries.anime.model.downloadedFilter
 import eu.kanade.domain.entries.anime.model.seasonDownloadedFilter
 import eu.kanade.domain.entries.anime.model.toDomainAnime
 import eu.kanade.domain.entries.anime.model.toSAnime
+import eu.kanade.domain.entries.normalizeRelatedUrl
 import eu.kanade.domain.items.episode.interactor.FillEpisodeAirDates
 import eu.kanade.domain.items.episode.interactor.FindAnilistAnime
 import eu.kanade.domain.items.episode.interactor.SetSeenStatus
@@ -1922,8 +1924,18 @@ class AnimeViewModel(
             getRelatedAnime.subscribe(animeId)
                 .distinctUntilChanged()
                 .collectLatest { relations ->
-                    updateSuccessState { it.copy(relatedAnime = relations) }
+                    // AniTenshi: relations saved before the fix can still hold the open anime.
+                    updateSuccessState { it.copy(relatedAnime = relations.withoutAnime(it.anime)) }
                 }
+        }
+    }
+
+    /** AniTenshi: drops the open anime from saved relation groups, see [RelatedEntryMatcher]. */
+    private fun List<AnimeRelationGroup>.withoutAnime(anime: Anime): List<AnimeRelationGroup> {
+        val openAnime = RelatedEntryMatcher(anime.url, listOf(anime.title, anime.ogTitle))
+        return mapNotNull { group ->
+            val others = group.anime.filterNot { it.id == anime.id || openAnime.matches(it.url, it.ogTitle) }
+            if (others.isEmpty()) null else group.copy(anime = others)
         }
     }
 
@@ -2343,13 +2355,16 @@ sealed interface RelatedAnime {
         }
 
         internal fun List<RelatedAnime>.removeDuplicates(manga: Anime): List<RelatedAnime> {
-            val mangaHashes = HashSet<Int>().apply { add(manga.url.hashCode()) }
+            // AniTenshi: compare normalized links and drop the open anime also when the source
+            // gives it back with a newer link (RelatedEntryMatcher), not only with the same one.
+            val openAnime = RelatedEntryMatcher(manga.url, listOf(manga.title, manga.ogTitle))
+            val mangaUrls = HashSet<String>().apply { add(normalizeRelatedUrl(manga.url)) }
 
             return map { relatedManga ->
                 if (relatedManga is Success) {
                     val stripedList = relatedManga.mangaList.mapNotNull {
-                        if (!mangaHashes.contains(it.url.hashCode())) {
-                            mangaHashes.add(it.url.hashCode())
+                        val url = normalizeRelatedUrl(it.url)
+                        if (!openAnime.matches(it.url, it.ogTitle) && mangaUrls.add(url)) {
                             it
                         } else {
                             null

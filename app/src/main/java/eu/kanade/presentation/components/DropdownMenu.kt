@@ -1,10 +1,12 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,15 +28,20 @@ import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
 
 /**
- * DropdownMenu but overlaps anchor and has width constraints to better
- * match non-Compose implementation.
+ * The app's drop-down menus (the ⋮ menus and the other menus that open from a button).
+ *
+ * AniTenshi: in the AniTenshi look, approved with the preview "AniTenshi – Menu ⋮ e azioni della pagina"
+ * (6 December 2026, choices 1A and 2A): rounded corners and a thin border; it opens under its button instead of
+ * over it, so it no longer covers the screen's title, and stays inside the screen (Mihon's 8 dp to the right pushed
+ * it past the edge and cut its longest item); it is as wide as its longest item between 196 and 280 dp, and an item
+ * longer than that goes on two lines instead of being cut.
  */
 @Composable
 fun DropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    offset: DpOffset = DpOffset(8.dp, (-56).dp),
+    offset: DpOffset = DpOffset((-4).dp, 0.dp),
     scrollState: ScrollState = rememberScrollState(),
     properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable ColumnScope.() -> Unit,
@@ -42,10 +49,15 @@ fun DropdownMenu(
     ComposeDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier.sizeIn(minWidth = 196.dp, maxWidth = 196.dp),
+        modifier = modifier.widthIn(min = 196.dp, max = 280.dp),
         offset = offset,
         scrollState = scrollState,
         properties = properties,
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 0.dp,
+        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         content = content,
     )
 }

@@ -1,5 +1,15 @@
 package eu.kanade.presentation.entries.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.automirrored.outlined.StickyNote2
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
@@ -10,12 +20,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.EntryDownloadDropdownMenu
+import eu.kanade.presentation.components.settingsOverflowAction
 import eu.kanade.presentation.entries.DownloadAction
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
@@ -150,86 +162,109 @@ fun EntryToolbar(
                             onClick = onClickFilter,
                         ),
                     )
-                    // SY -->
-                    if (onClickEditInfo != null) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(TLMR.strings.action_edit_info),
-                                onClick = onClickEditInfo,
-                            ),
-                        )
-                    }
-                    // SY <--
-                    if (changeAnimeSkipIntro != null) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(AYMR.strings.action_change_intro_length),
-                                onClick = changeAnimeSkipIntro,
-                            ),
-                        )
-                    }
-                    if (changeAnimeAudioLanguage != null) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(TLMR.strings.action_audio_language),
-                                onClick = changeAnimeAudioLanguage,
-                            ),
-                        )
-                    }
-                    add(
-                        AppBar.OverflowAction(
-                            title = stringResource(MR.strings.action_webview_refresh),
-                            onClick = onClickRefresh,
-                        ),
+                    // AniTenshi: the ⋮ menu with a gold icon per item and in groups split by a line (preview
+                    // "AniTenshi – Menu ⋮ e azioni della pagina", 6 December 2026, choices 1A, 3A and 4A): what you
+                    // change about the title, the player (anime only), what comes from the source, then the
+                    // source's settings with the gear of every other menu
+                    val iconTint = MaterialTheme.colorScheme.primary
+                    fun item(title: String, icon: ImageVector, onClick: () -> Unit) = AppBar.OverflowAction(
+                        title = title,
+                        onClick = onClick,
+                        icon = icon,
+                        iconTint = iconTint,
+                        emphasized = false,
                     )
-
-                    if (onClickEditCategory != null) {
+                    val titleGroup = buildList {
+                        // SY -->
+                        if (onClickEditInfo != null) {
+                            add(
+                                item(
+                                    stringResource(TLMR.strings.action_edit_info),
+                                    Icons.Outlined.Edit,
+                                    onClickEditInfo,
+                                ),
+                            )
+                        }
+                        // SY <--
+                        if (onClickEditCategory != null) {
+                            add(
+                                item(
+                                    stringResource(MR.strings.action_edit_categories),
+                                    Icons.AutoMirrored.Outlined.Label,
+                                    onClickEditCategory,
+                                ),
+                            )
+                        }
                         add(
-                            AppBar.OverflowAction(
-                                title = stringResource(MR.strings.action_edit_categories),
-                                onClick = onClickEditCategory,
+                            item(
+                                stringResource(MR.strings.action_notes),
+                                Icons.AutoMirrored.Outlined.StickyNote2,
+                                onClickEditNotes,
                             ),
                         )
                     }
-                    if (onClickMigrate != null) {
+                    val playerGroup = buildList {
+                        if (changeAnimeSkipIntro != null) {
+                            // Same words as the player's settings ("Durata della sigla"), on one line
+                            add(
+                                item(
+                                    stringResource(TLMR.strings.anitenshi_player_opening_length),
+                                    Icons.Outlined.Timer,
+                                    changeAnimeSkipIntro,
+                                ),
+                            )
+                        }
+                        if (changeAnimeAudioLanguage != null) {
+                            add(
+                                item(
+                                    stringResource(TLMR.strings.action_audio_language),
+                                    Icons.AutoMirrored.Outlined.VolumeUp,
+                                    changeAnimeAudioLanguage,
+                                ),
+                            )
+                        }
+                    }
+                    val sourceGroup = buildList {
                         add(
-                            AppBar.OverflowAction(
-                                title = stringResource(MR.strings.action_migrate),
-                                onClick = onClickMigrate,
+                            item(
+                                stringResource(MR.strings.action_webview_refresh),
+                                Icons.Outlined.Refresh,
+                                onClickRefresh,
                             ),
                         )
+                        if (onClickMigrate != null) {
+                            add(
+                                item(
+                                    stringResource(MR.strings.action_migrate),
+                                    Icons.Outlined.SwapHoriz,
+                                    onClickMigrate,
+                                ),
+                            )
+                        }
+                        if (onClickShare != null) {
+                            add(item(stringResource(MR.strings.action_share), Icons.Outlined.Share, onClickShare))
+                        }
+                        // KMK -->
+                        if (onClickRelatedAnimes != null) {
+                            add(
+                                item(
+                                    stringResource(TLMR.strings.pref_source_related_mangas),
+                                    Icons.Outlined.AutoAwesome,
+                                    onClickRelatedAnimes,
+                                ),
+                            )
+                        }
+                        // KMK <--
                     }
-                    if (onClickShare != null) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(MR.strings.action_share),
-                                onClick = onClickShare,
-                            ),
-                        )
-                    }
-                    add(
-                        AppBar.OverflowAction(
-                            title = stringResource(MR.strings.action_notes),
-                            onClick = onClickEditNotes,
-                        ),
-                    )
-                    // KMK -->
-                    if (onClickRelatedAnimes != null) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(TLMR.strings.pref_source_related_mangas),
-                                onClick = onClickRelatedAnimes,
-                            ),
-                        )
-                    }
-                    // KMK <--
+                    listOf(titleGroup, playerGroup, sourceGroup)
+                        .filter { it.isNotEmpty() }
+                        .forEachIndexed { groupIndex, group ->
+                            group.forEachIndexed { index, action ->
+                                add(if (groupIndex > 0 && index == 0) action.copy(dividerBefore = true) else action)
+                            }
+                        }
                     if (onClickSettings != null) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(AYMR.strings.settings),
-                                onClick = onClickSettings,
-                            ),
-                        )
+                        add(settingsOverflowAction(stringResource(AYMR.strings.settings), onClickSettings))
                     }
                 },
             )

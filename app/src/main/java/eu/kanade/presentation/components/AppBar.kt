@@ -3,6 +3,7 @@ package eu.kanade.presentation.components
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -270,74 +271,94 @@ fun AppBarActions(
 
     val overflowActions = actions.filterIsInstance<AppBar.OverflowAction>()
     if (overflowActions.isNotEmpty()) {
-        TooltipBox(
-            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = {
-                PlainTooltip {
-                    Text(stringResource(MR.strings.action_menu_overflow_description))
-                }
-            },
-            state = rememberTooltipState(),
-            focusable = false,
-        ) {
-            IconButton(
-                onClick = { showMenu = !showMenu },
+        // AniTenshi: the menu hangs from the ⋮ button itself, not from the whole row of actions, so it opens right
+        // under the ⋮ even when the row is wider than the menu
+        Box {
+            TooltipBox(
+                positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = {
+                    PlainTooltip {
+                        Text(stringResource(MR.strings.action_menu_overflow_description))
+                    }
+                },
+                state = rememberTooltipState(),
+                focusable = false,
             ) {
-                Icon(
-                    MaterialSymbols.Rounded.MoreVert,
-                    contentDescription = stringResource(
-                        MR.strings.action_menu_overflow_description,
-                    ),
-                )
-            }
-        }
-
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-        ) {
-            overflowActions.forEachIndexed { index, action ->
-                if (action.dividerBefore && index > 0) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                IconButton(
+                    onClick = { showMenu = !showMenu },
+                ) {
+                    Icon(
+                        MaterialSymbols.Rounded.MoreVert,
+                        contentDescription = stringResource(
+                            MR.strings.action_menu_overflow_description,
+                        ),
+                    )
                 }
-                val icon = action.icon
-                DropdownMenuItem(
-                    onClick = {
-                        action.onClick()
-                        showMenu = false
-                    },
-                    // AniTenshi: an item with an icon leads somewhere else, and reads a little stronger
-                    text = {
-                        Text(
-                            text = action.title,
-                            fontWeight = if (icon != null) FontWeight.Medium else FontWeight.Normal,
-                        )
-                    },
-                    leadingIcon = if (icon != null) {
-                        {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = action.iconTint ?: LocalContentColor.current,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    trailingIcon = if (action.badge > 0) {
-                        {
-                            Badge(
-                                containerColor = AniTenshiPalette.Gold,
-                                contentColor = AniTenshiPalette.Navy,
-                            ) {
-                                Text(text = action.badge.toString())
-                            }
-                        }
-                    } else {
-                        null
-                    },
+            }
+
+            OverflowMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                overflowActions = overflowActions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OverflowMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    overflowActions: List<AppBar.OverflowAction>,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+    ) {
+        overflowActions.forEachIndexed { index, action ->
+            if (action.dividerBefore && index > 0) {
+                // AniTenshi: a thin line between groups, inset like the items' text
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
+            val icon = action.icon
+            DropdownMenuItem(
+                onClick = {
+                    action.onClick()
+                    onDismissRequest()
+                },
+                text = {
+                    Text(
+                        text = action.title,
+                        fontWeight = if (action.emphasized) FontWeight.Medium else FontWeight.Normal,
+                    )
+                },
+                leadingIcon = if (icon != null) {
+                    {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = action.iconTint ?: LocalContentColor.current,
+                        )
+                    }
+                } else {
+                    null
+                },
+                trailingIcon = if (action.badge > 0) {
+                    {
+                        Badge(
+                            containerColor = AniTenshiPalette.Gold,
+                            contentColor = AniTenshiPalette.Navy,
+                        ) {
+                            Text(text = action.badge.toString())
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
         }
     }
 }
@@ -542,6 +563,9 @@ sealed interface AppBar {
         val dividerBefore: Boolean = false,
         // AniTenshi: a number at the end of the item, in a gold pill like the one on the bell; none when 0
         val badge: Int = 0,
+        // AniTenshi: a little stronger text, by default for an item with an icon (it leads somewhere else); off in
+        // menus where every item has its icon, like the one of a title's page
+        val emphasized: Boolean = icon != null,
     ) : AppBarAction
 }
 

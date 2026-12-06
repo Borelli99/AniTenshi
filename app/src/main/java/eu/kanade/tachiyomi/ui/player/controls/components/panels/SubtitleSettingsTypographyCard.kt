@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yubyf.truetypeparser.TTFFile
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.player.components.PlayerSheetTheme
 import eu.kanade.presentation.reader.settings.ReaderChoiceGroup
 import eu.kanade.presentation.reader.settings.ReaderChoicePill
@@ -367,6 +367,7 @@ private fun SubtitleFontField(
         }
         // The list is solid night blue, not see-through like the panel
         PlayerSheetTheme {
+            // AniTenshi: the app's menu, in the AniTenshi look like every other
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 fonts.forEach { option ->
                     DropdownMenuItem(

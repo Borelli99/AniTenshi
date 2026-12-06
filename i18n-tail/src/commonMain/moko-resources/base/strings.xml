@@ -1571,4 +1571,8 @@
     <string name="anitenshi_genre_sports">Sports</string>
     <string name="anitenshi_genre_supernatural">Supernatural</string>
     <string name="anitenshi_genre_thriller">Thriller</string>
+    <!-- AniTenshi: the pills that choose the page in the reader page actions, with two pages side by side -->
+    <string name="anitenshi_reader_page_actions_first">Page 1</string>
+    <string name="anitenshi_reader_page_actions_second">Page 2</string>
+    <string name="anitenshi_reader_page_actions_combined">Combined</string>
 </resources>

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -17,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.more.settings.screen.player.editor.EditorListType
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.presentation.core.i18n.stringResource
@@ -45,6 +45,7 @@ fun EditorTypeDropDown(
                 Icon(if (isDropDownExpanded.value) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown, null)
             }
 
+            // AniTenshi: the app's menu, in the AniTenshi look like every other
             DropdownMenu(
                 expanded = isDropDownExpanded.value,
                 onDismissRequest = {

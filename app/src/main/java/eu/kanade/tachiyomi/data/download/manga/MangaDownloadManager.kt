@@ -224,9 +224,18 @@ class MangaDownloadManager(
         removeFromDownloadQueue(downloads.map { it.chapter })
     }
 
-    fun deleteChapters(chapters: List<Chapter>, manga: Manga, source: MangaSource) {
+    /**
+     * @param applyDeleteSettings AniTenshi: false to delete exactly [chapters], as the "Downloaded" page does after
+     * asking; otherwise the bookmarked ones and those of the categories not to delete are kept, as set in the settings.
+     */
+    fun deleteChapters(
+        chapters: List<Chapter>,
+        manga: Manga,
+        source: MangaSource,
+        applyDeleteSettings: Boolean = true,
+    ) {
         scope.launchIO {
-            val filteredChapters = getChaptersToDelete(chapters, manga)
+            val filteredChapters = if (applyDeleteSettings) getChaptersToDelete(chapters, manga) else chapters
             if (filteredChapters.isEmpty()) {
                 return@launchIO
             }

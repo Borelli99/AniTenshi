@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Link
@@ -24,9 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
@@ -99,6 +100,8 @@ fun MoreScreen(
     categoryCounts: Pair<Int, Int>? = null,
     /** AniTenshi: when the last automatic backup was made, 0 if never. */
     lastAutoBackup: Long = 0L,
+    /** AniTenshi: how many episodes and chapters are downloaded; null while they are being counted. */
+    downloadedCounts: Pair<Int, Int>? = null,
 ) {
     val uriHandler = LocalUriHandler.current
 
@@ -206,6 +209,16 @@ fun MoreScreen(
                         },
                         icon = MaterialSymbols.Rounded.Download,
                         onClick = onClickDownloadQueue,
+                    )
+                    // AniTenshi: every downloaded episode and chapter, with the space it takes (it took the
+                    // place of Storage)
+                    CardEntry(
+                        title = stringResource(TLMR.strings.anitenshi_downloaded_title),
+                        subtitle = downloadedCounts?.let { (episodes, chapters) ->
+                            downloadedSummary(episodes, chapters)
+                        },
+                        icon = Icons.Outlined.DownloadDone,
+                        onClick = onClickStorage,
                     )
                     CardEntry(
                         title = stringResource(AYMR.strings.general_categories),
@@ -358,4 +371,14 @@ private fun SettingsCard(
             )
         }
     }
+}
+
+/** AniTenshi: "43 episodes · 47 chapters", only what there is, under «Downloaded». */
+@Composable
+private fun downloadedSummary(episodes: Int, chapters: Int): String {
+    val parts = buildList {
+        if (episodes > 0) add(pluralStringResource(AYMR.plurals.anime_num_episodes, episodes, episodes))
+        if (chapters > 0) add(pluralStringResource(MR.plurals.manga_num_chapters, chapters, chapters))
+    }
+    return parts.joinToString(" · ").ifEmpty { stringResource(TLMR.strings.anitenshi_downloaded_none) }
 }

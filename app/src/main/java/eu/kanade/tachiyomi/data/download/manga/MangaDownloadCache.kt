@@ -8,6 +8,7 @@ import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import eu.kanade.tachiyomi.data.download.DownloadedFolder
 import eu.kanade.tachiyomi.data.download.associateSourceDirectories
 import eu.kanade.tachiyomi.data.download.restoreSharedDirectories
 import eu.kanade.tachiyomi.source.MangaSource
@@ -200,6 +201,25 @@ class MangaDownloadCache(
             }
         }
         return 0
+    }
+
+    /**
+     * AniTenshi: for the "Downloaded" page: by source, the folder of each manga that holds downloaded chapters,
+     * keyed by the folder's name (see [MangaDownloadProvider.getMangaDirName]).
+     * Sources that share a folder share the same [DownloadedFolder].
+     */
+    suspend fun getDownloadedFolders(): Map<Long, Map<String, DownloadedFolder>> {
+        renewCache()
+
+        return rootDownloadsDirMutex.withLock {
+            val folders = HashMap<MangaDirectory, DownloadedFolder>()
+            rootDownloadsDir.sourceDirs.mapValues { (_, sourceDir) ->
+                sourceDir.mangaDirs.mapNotNull { (name, dir) ->
+                    if (dir.chapterDirs.isEmpty()) return@mapNotNull null
+                    name to folders.getOrPut(dir) { DownloadedFolder(dir.dir, dir.chapterDirs.toSet()) }
+                }.toMap()
+            }.filterValues { it.isNotEmpty() }
+        }
     }
 
     /**

@@ -11,13 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
-import eu.kanade.presentation.more.settings.screen.openSettings
-import eu.kanade.tachiyomi.ui.home.TopLevelRoute
-import mihon.core.navigation.AboutRoute
-import mihon.core.navigation.CategoryRoute
-import mihon.core.navigation.DownloadQueueRoute
-import mihon.core.navigation.LocalNavigator
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -30,6 +23,8 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.more.MoreScreen
 import eu.kanade.presentation.more.rememberSyncStatus
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
+import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
+import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -37,13 +32,23 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
+import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onStart
 import mihon.app.di.appGraph
+import mihon.core.navigation.AboutRoute
+import mihon.core.navigation.CategoryRoute
+import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.NetworkStreamRoute
 import mihon.core.navigation.StatsRoute
 import mihon.core.navigation.StorageRoute
@@ -89,6 +94,15 @@ fun MoreTab() {
     }.collectAsState(initial = null)
     val lastAutoBackup by remember { context.appGraph.backupPreferences.lastAutoBackupTimestamp }
         .collectPreferenceAsState()
+    // AniTenshi: how many episodes and chapters are downloaded, under «Downloaded»; the caches know it at once
+    val downloadedCounts by remember {
+        val animeCache = context.appGraph.animeDownloadCache
+        val mangaCache = context.appGraph.mangaDownloadCache
+        merge(animeCache.changes, mangaCache.changes)
+            .onStart { emit(Unit) }
+            .map { animeCache.getTotalDownloadCount() to mangaCache.getTotalDownloadCount() }
+            .flowOn(Dispatchers.IO)
+    }.collectAsState(initial = null)
     MoreScreen(
         downloadQueueStateProvider = { downloadQueueState },
         downloadedOnly = viewModel.downloadedOnly,
@@ -114,6 +128,7 @@ fun MoreTab() {
         onClickSyncNow = { SyncDataJob.startNow(context) },
         categoryCounts = categoryCounts,
         lastAutoBackup = lastAutoBackup,
+        downloadedCounts = downloadedCounts,
     )
 
     LaunchedEffect(Unit) {
@@ -123,7 +138,6 @@ fun MoreTab() {
         // <-- AM (DISCORD)
     }
 }
-
 
 @Inject
 @ViewModelKey
@@ -139,7 +153,6 @@ class MoreViewModel(
 
     var downloadedOnly by preferences.downloadedOnly.asState(viewModelScope)
     var incognitoMode by preferences.incognitoMode.asState(viewModelScope)
-
 
     private var _downloadQueueState: MutableStateFlow<DownloadQueueState> = MutableStateFlow(
         DownloadQueueState.Stopped,

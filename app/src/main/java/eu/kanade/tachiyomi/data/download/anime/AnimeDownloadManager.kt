@@ -290,10 +290,17 @@ class AnimeDownloadManager(
      * @param episodes the list of episodes to delete.
      * @param anime the anime of the episodes.
      * @param source the source of the episodes.
+     * @param applyDeleteSettings AniTenshi: false to delete exactly [episodes], as the "Downloaded" page does after
+     * asking; otherwise the bookmarked ones and those of the categories not to delete are kept, as set in the settings.
      */
-    fun deleteEpisodes(episodes: List<Episode>, anime: Anime, source: AnimeSource) {
+    fun deleteEpisodes(
+        episodes: List<Episode>,
+        anime: Anime,
+        source: AnimeSource,
+        applyDeleteSettings: Boolean = true,
+    ) {
         scope.launchIO {
-            val filteredEpisodes = getEpisodesToDelete(episodes, anime)
+            val filteredEpisodes = if (applyDeleteSettings) getEpisodesToDelete(episodes, anime) else episodes
             if (filteredEpisodes.isEmpty()) {
                 return@launchIO
             }

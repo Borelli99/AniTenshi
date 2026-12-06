@@ -360,8 +360,8 @@ data object SettingsDataScreen : SearchableSettings {
                 },
 
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(AYMR.strings.label_storage),
-                    // AniTenshi: says what the "Storage" page shows
+                    // AniTenshi: the "Downloaded" page took the place of Storage; the subtitle says what it shows
+                    title = stringResource(TLMR.strings.anitenshi_downloaded_title),
                     subtitle = stringResource(TLMR.strings.anitenshi_data_storage_summary),
                     icon = MaterialSymbols.Rounded.Storage,
                     onClick = {

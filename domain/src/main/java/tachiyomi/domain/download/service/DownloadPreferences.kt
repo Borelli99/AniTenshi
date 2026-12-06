@@ -90,6 +90,27 @@ class DownloadPreferences(
         false,
     )
 
+    /** AniTenshi: how the "Downloaded" page orders its titles: 0 size, 1 name, 2 date. */
+    val anitenshiDownloadedSort: Preference<Int> = preferenceStore.getInt("anitenshi_downloaded_sort", 0)
+
+    /** AniTenshi: the other way round from the usual order of [anitenshiDownloadedSort]. */
+    val anitenshiDownloadedSortReversed: Preference<Boolean> = preferenceStore.getBoolean(
+        "anitenshi_downloaded_sort_reversed",
+        false,
+    )
+
+    /** AniTenshi: the category the "Downloaded" page shows in its anime tab, -1 for all. */
+    val anitenshiDownloadedAnimeCategory: Preference<Long> = preferenceStore.getLong(
+        "anitenshi_downloaded_anime_category",
+        -1L,
+    )
+
+    /** AniTenshi: the category the "Downloaded" page shows in its manga tab, -1 for all. */
+    val anitenshiDownloadedMangaCategory: Preference<Long> = preferenceStore.getLong(
+        "anitenshi_downloaded_manga_category",
+        -1L,
+    )
+
     companion object {
         private const val REMOVE_EXCLUDE_MANGA_CATEGORIES_PREF_KEY = "remove_exclude_categories"
         private const val REMOVE_EXCLUDE_ANIME_CATEGORIES_PREF_KEY = "remove_exclude_anime_categories"

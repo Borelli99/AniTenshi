@@ -160,4 +160,40 @@
     <item quantity="many">%1$s: %2$d episodi</item>
     <item quantity="other">%1$s: %2$d episodi</item>
   </plurals>
+  <!-- AniTenshi: la pagina «Scaricati» (Altro › Libreria › Scaricati), al posto di «Memoria» -->
+  <plurals name="anitenshi_downloaded_titles">
+    <item quantity="one">%d titolo</item>
+    <item quantity="many">%d titoli</item>
+    <item quantity="other">%d titoli</item>
+  </plurals>
+  <plurals name="anitenshi_downloaded_more_episodes">
+    <item quantity="one">Mostra un altro episodio</item>
+    <item quantity="many">Mostra altri %d episodi</item>
+    <item quantity="other">Mostra altri %d episodi</item>
+  </plurals>
+  <plurals name="anitenshi_downloaded_more_chapters">
+    <item quantity="one">Mostra un altro capitolo</item>
+    <item quantity="many">Mostra altri %d capitoli</item>
+    <item quantity="other">Mostra altri %d capitoli</item>
+  </plurals>
+  <plurals name="anitenshi_downloaded_selected">
+    <item quantity="one">%d selezionato</item>
+    <item quantity="many">%d selezionati</item>
+    <item quantity="other">%d selezionati</item>
+  </plurals>
+  <plurals name="anitenshi_downloaded_delete_episodes">
+    <item quantity="one">Eliminare un episodio?</item>
+    <item quantity="many">Eliminare %d episodi?</item>
+    <item quantity="other">Eliminare %d episodi?</item>
+  </plurals>
+  <plurals name="anitenshi_downloaded_delete_chapters">
+    <item quantity="one">Eliminare un capitolo?</item>
+    <item quantity="many">Eliminare %d capitoli?</item>
+    <item quantity="other">Eliminare %d capitoli?</item>
+  </plurals>
+  <plurals name="anitenshi_downloaded_others">
+    <item quantity="one">un altro</item>
+    <item quantity="many">altri %d</item>
+    <item quantity="other">altri %d</item>
+  </plurals>
 </resources>

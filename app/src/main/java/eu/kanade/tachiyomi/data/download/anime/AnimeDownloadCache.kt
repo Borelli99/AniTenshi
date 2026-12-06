@@ -7,6 +7,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.animesource.AnimeSource
+import eu.kanade.tachiyomi.data.download.DownloadedFolder
 import eu.kanade.tachiyomi.data.download.associateSourceDirectories
 import eu.kanade.tachiyomi.data.download.restoreSharedDirectories
 import eu.kanade.tachiyomi.util.size
@@ -207,6 +208,25 @@ class AnimeDownloadCache(
             }
         }
         return 0
+    }
+
+    /**
+     * AniTenshi: for the "Downloaded" page: by source, the folder of each anime that holds downloaded episodes,
+     * keyed by the folder's name (see [AnimeDownloadProvider.getAnimeDirName]).
+     * Sources that share a folder share the same [DownloadedFolder].
+     */
+    suspend fun getDownloadedFolders(): Map<Long, Map<String, DownloadedFolder>> {
+        renewCache()
+
+        return rootDownloadsDirMutex.withLock {
+            val folders = HashMap<AnimeDirectory, DownloadedFolder>()
+            rootDownloadsDir.sourceDirs.mapValues { (_, sourceDir) ->
+                sourceDir.animeDirs.mapNotNull { (name, dir) ->
+                    if (dir.episodeDirs.isEmpty()) return@mapNotNull null
+                    name to folders.getOrPut(dir) { DownloadedFolder(dir.dir, dir.episodeDirs.toSet()) }
+                }.toMap()
+            }.filterValues { it.isNotEmpty() }
+        }
     }
 
     /**

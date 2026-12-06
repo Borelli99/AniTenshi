@@ -63,6 +63,7 @@ jobs:
           --tests "eu.kanade.tachiyomi.util.EpisodeAirDatesApiTest"
           --tests "eu.kanade.domain.items.SourceDateTest"
           --tests "eu.kanade.domain.entries.RelatedEntryMatcherTest"
+          --tests "eu.kanade.tachiyomi.data.download.DownloadTransferMeterTest"
 
       - name: Build app
         # The in-app updater checks this repository's latest release.

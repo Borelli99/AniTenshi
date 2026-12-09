@@ -67,6 +67,7 @@ class PlayerObserver(val activity: PlayerActivity, private val viewModel: Player
         if (playbackId != openedPlaybackId && isLongReconnect(text)) {
             activity.runOnUiThread { activity.onServerFailingToOpen(playbackId) }
         }
+        if (prefix == "ffmpeg/demuxer" && text.startsWith("hls: ")) viewModel.onLoadingProgress()
         logcat.logcat("mpv/$prefix", logPriority) { text }
     }
 

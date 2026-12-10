@@ -1648,4 +1648,10 @@
     <string name="anitenshi_repo_belongs_anime">This is an anime repo: it belongs with the anime repos.</string>
     <string name="anitenshi_repo_added_to_manga">Added to the manga repos</string>
     <string name="anitenshi_repo_added_to_anime">Added to the anime repos</string>
+    <!-- AniTenshi: the episode list on the right in the player (preview "Episodi nel player", all choices A) -->
+    <string name="anitenshi_player_episodes_show">Show episodes</string>
+    <string name="anitenshi_player_episode_playing">Now playing</string>
+    <string name="anitenshi_player_episode_watched">Watched</string>
+    <string name="anitenshi_player_episode_downloaded">Downloaded</string>
+    <string name="anitenshi_player_episode_filler">Filler</string>
 </resources>

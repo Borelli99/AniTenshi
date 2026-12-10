@@ -3,9 +3,8 @@ package eu.kanade.tachiyomi.ui.player.controls
 import androidx.compose.runtime.Composable
 import eu.kanade.tachiyomi.data.database.models.anime.Episode
 import eu.kanade.tachiyomi.ui.player.Dialogs
-import eu.kanade.tachiyomi.ui.player.controls.components.dialogs.EpisodeListDialog
 import eu.kanade.tachiyomi.ui.player.controls.components.dialogs.IntegerPickerDialog
-import java.time.format.DateTimeFormatter
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.EpisodeListSheet
 
 @Composable
 fun PlayerDialogs(
@@ -13,10 +12,10 @@ fun PlayerDialogs(
 
     // Episode list
     episodeDisplayMode: Long?,
-    currentEpisodeIndex: Int,
+    currentEpisodeId: Long?,
+    currentEpisodeProgress: () -> Float,
     episodeList: List<Episode>,
-    dateRelativeTime: Boolean,
-    dateFormat: DateTimeFormatter,
+    isEpisodeDownloaded: (Episode) -> Boolean,
     onBookmarkClicked: (Long?, Boolean) -> Unit,
     onFillermarkClicked: (Long?, Boolean) -> Unit,
     onEpisodeClicked: (Long?) -> Unit,
@@ -26,13 +25,14 @@ fun PlayerDialogs(
     when (dialogShown) {
         Dialogs.None -> {}
 
+        // AniTenshi: the episode list is a panel on the right now, no longer a window (preview "Episodi nel player")
         Dialogs.EpisodeList -> {
-            EpisodeListDialog(
+            EpisodeListSheet(
                 displayMode = episodeDisplayMode,
-                currentEpisodeIndex = currentEpisodeIndex,
+                currentEpisodeId = currentEpisodeId,
+                currentEpisodeProgress = currentEpisodeProgress,
                 episodeList = episodeList,
-                dateRelativeTime = dateRelativeTime,
-                dateFormat = dateFormat,
+                isEpisodeDownloaded = isEpisodeDownloaded,
                 onBookmarkClicked = onBookmarkClicked,
                 onFillermarkClicked = onFillermarkClicked,
                 onEpisodeClicked = onEpisodeClicked,

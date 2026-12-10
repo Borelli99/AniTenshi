@@ -1497,6 +1497,18 @@ class PlayerViewModel(
         }
     }
 
+    /** AniTenshi: whether an episode of the list is downloaded, for its mark in the player's episode panel. */
+    fun isEpisodeDownloaded(episode: Episode): Boolean {
+        val anime = currentAnime.value ?: return false
+        return downloadManager.isEpisodeDownloaded(
+            episode.name,
+            episode.scanlator,
+            episode.url,
+            anime.title,
+            anime.source,
+        )
+    }
+
     /**
      * Called when the activity is saved and not changing configurations. It updates the database
      * to persist the current progress of the active episode.

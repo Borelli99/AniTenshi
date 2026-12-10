@@ -200,4 +200,14 @@
     <item quantity="many">altri %d</item>
     <item quantity="other">altri %d</item>
   </plurals>
+  <plurals name="anitenshi_player_episodes_count">
+    <item quantity="one">%d episodio</item>
+    <item quantity="many">%d episodi</item>
+    <item quantity="other">%d episodi</item>
+  </plurals>
+  <plurals name="anitenshi_player_episodes_watched">
+    <item quantity="one">%d visto</item>
+    <item quantity="many">%d visti</item>
+    <item quantity="other">%d visti</item>
+  </plurals>
 </resources>

@@ -1559,4 +1559,9 @@
   <string name="anitenshi_repo_belongs_anime">È una repo di anime: va tra le repo anime.</string>
   <string name="anitenshi_repo_added_to_manga">Aggiunta tra le repo manga</string>
   <string name="anitenshi_repo_added_to_anime">Aggiunta tra le repo anime</string>
+  <string name="anitenshi_player_episodes_show">Mostra gli episodi</string>
+  <string name="anitenshi_player_episode_playing">In riproduzione</string>
+  <string name="anitenshi_player_episode_watched">Visto</string>
+  <string name="anitenshi_player_episode_downloaded">Scaricato</string>
+  <string name="anitenshi_player_episode_filler">Filler</string>
 </resources>

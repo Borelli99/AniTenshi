@@ -108,21 +108,26 @@ fun PlayerSheetTheme(content: @Composable () -> Unit) {
  * sight on the left; it slides in from the right and a swipe to the right closes it. With the screen upright it
  * comes up from the bottom, with a handle, at most 60% high. Approved with the preview "AniTenshi – Pannelli del
  * player" (2 December 2026). The video is dimmed as before; a tap on it closes the panel.
+ *
+ * AniTenshi: with [portraitSideWidthFraction] the panel stays on the right with the screen upright too, as high
+ * as the screen and that fraction of its width (the episode list, choice 3A of the preview "Episodi nel player").
  */
 @Composable
 fun PlayerSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     dismissEvent: Boolean = false,
+    portraitSideWidthFraction: Float? = null,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
     val configuration = LocalConfiguration.current
-    val onSide = configuration.orientation == ORIENTATION_LANDSCAPE
+    val landscape = configuration.orientation == ORIENTATION_LANDSCAPE
+    val onSide = landscape || portraitSideWidthFraction != null
     val sidePanelWidth = min(
         if (isTabletUi()) SIDE_PANEL_WIDTH_TABLET else SIDE_PANEL_WIDTH,
-        configuration.screenWidthDp.dp * 0.7f,
+        configuration.screenWidthDp.dp * (if (landscape) 0.7f else portraitSideWidthFraction ?: 0.7f),
     )
     val maxHeight = configuration.screenHeightDp.dp * BOTTOM_SHEET_MAX_HEIGHT_FRACTION
 

@@ -31,9 +31,17 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.LocalContentColor
@@ -48,13 +56,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import eu.kanade.presentation.more.settings.screen.player.custombutton.getButtons
@@ -71,6 +82,7 @@ import eu.kanade.tachiyomi.ui.player.cast.components.CastSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessOverlay
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import eu.kanade.tachiyomi.ui.player.controls.components.EpisodeListTab
 import eu.kanade.tachiyomi.ui.player.controls.components.SeekbarWithTimers
 import eu.kanade.tachiyomi.ui.player.controls.components.TextPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.ThumbnailPreview
@@ -639,6 +651,30 @@ fun PlayerControls(
                     },
                 )
             }
+
+            // AniTenshi: the arrow on the right edge that opens the episode list (preview "Episodi nel player"),
+            // only with the controls (1A) and not while the brightness or volume bar is on that side. With the
+            // camera hole on the right (phone turned the other way) it sits a bit lower, clear of the hole.
+            val hasEpisodeList = viewModel.currentAnime.collectAsState().value != null
+            val brightnessBarShown by viewModel.isBrightnessSliderShown.collectAsState()
+            val volumeBarShown by viewModel.isVolumeSliderShown.collectAsState()
+            val cutoutOnRight = WindowInsets.displayCutout.getRight(LocalDensity.current, LayoutDirection.Ltr) > 0
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.End)),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                AnimatedVisibility(
+                    visible = controlsShown && !areControlsLocked && !brightnessBarShown && !volumeBarShown &&
+                        hasEpisodeList,
+                    enter = fadeIn(playerControlsEnterAnimationSpec()),
+                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    modifier = Modifier.offset(y = if (cutoutOnRight) 64.dp else 0.dp),
+                ) {
+                    EpisodeListTab(onOpen = { viewModel.showEpisodeListDialog() })
+                }
+            }
         }
 
         val sheetShown by viewModel.sheetShown.collectAsState()
@@ -735,20 +771,19 @@ fun PlayerControls(
         val dialog by viewModel.dialogShown.collectAsState()
         val anime by viewModel.currentAnime.collectAsState()
         val playlist by viewModel.currentPlaylist.collectAsState()
+        val currentEpisode by viewModel.currentEpisode.collectAsState()
 
         PlayerDialogs(
             dialogShown = dialog,
             episodeDisplayMode = anime?.displayMode,
+            currentEpisodeId = currentEpisode?.id,
+            currentEpisodeProgress = { if (duration > 0f) position / duration else 0f },
             episodeList = playlist,
-            currentEpisodeIndex = viewModel.getCurrentEpisodeIndex(),
-            dateRelativeTime = viewModel.relativeTime,
-            dateFormat = viewModel.dateFormat,
+            isEpisodeDownloaded = viewModel::isEpisodeDownloaded,
             onBookmarkClicked = viewModel::bookmarkEpisode,
             onFillermarkClicked = viewModel::fillermarkEpisode,
-            onEpisodeClicked = {
-                viewModel.showDialog(Dialogs.None)
-                activity.changeEpisode(it)
-            },
+            // AniTenshi: the episode panel slides away by itself, then closes with onDismissRequest
+            onEpisodeClicked = { activity.changeEpisode(it) },
             onDismissRequest = { viewModel.showDialog(Dialogs.None) },
         )
 

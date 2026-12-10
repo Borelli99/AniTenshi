@@ -1117,6 +1117,7 @@ class AnimeDownloader(
 
         val videoSource = variantProgramId?.let { "0:p:$it" } ?: "0"
         val command = listOf(
+            TIMESTAMP_JUMP_OPTIONS,
             videoInput, subtitleInputs, audioInputs,
             "-map $videoSource:v", audioMaps, "-map $videoSource:a?", subtitleMaps, "-map 0:s? -map 0:t?",
             "-f matroska -c:a copy -c:v copy -c:s copy",
@@ -1516,3 +1517,8 @@ private class NoVideoFoundException(message: String) : Exception(message)
 
 /** AniTenshi: the network went away while the episode was loading: it waits for it and tries again. */
 private class NetworkLostException(cause: Throwable?) : Exception(cause?.message, cause)
+
+// FFmpeg treats a timestamp jump over 10 s on an HLS input as a discontinuity and shifts the stream.
+// fMP4 segments carry a whole segment of video before its audio, so segments longer than that
+// (zilla-networks has 19 s ones) looked like jumps and left the audio seconds out of sync.
+private const val TIMESTAMP_JUMP_OPTIONS = "-dts_delta_threshold 60"

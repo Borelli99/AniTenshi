@@ -11,19 +11,24 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreWrongList
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import mihon.data.extension.service.ExtensionStoreKindChecker
 import mihon.domain.extension.anime.interactor.AddAnimeExtensionStore
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
 import mihon.domain.extension.anime.interactor.RemoveAnimeExtensionStore
@@ -51,6 +56,7 @@ class ExtensionStoresViewModel(
     private val updateAnimeExtensionStores: UpdateAnimeExtensionStores,
     private val mangaExtensionManager: MangaExtensionManager,
     private val animeExtensionManager: AnimeExtensionManager,
+    private val kindChecker: ExtensionStoreKindChecker,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -61,6 +67,10 @@ class ExtensionStoresViewModel(
     }
 
     private val dialog = MutableStateFlow<ExtensionStoreDialog?>(null)
+
+    // AniTenshi: true when a repo went to the manga list from the anime page, false for the opposite
+    private val _addedToOtherList = Channel<Boolean>(Channel.UNLIMITED)
+    val addedToOtherList: Flow<Boolean> = _addedToOtherList.receiveAsFlow()
 
     val state: StateFlow<ExtensionStoreScreenState> = combine(
         if (isManga) getMangaExtensionStores.subscribe() else getAnimeExtensionStores.subscribe(),
@@ -86,40 +96,81 @@ class ExtensionStoresViewModel(
             dialog.update {
                 when (it) {
                     // AniTenshi: a new try clears the error line.
+                    is ExtensionStoreDialog.Create -> it.copy(processing = true, failed = false, wrongList = null)
+
+                    is ExtensionStoreDialog.Confirm -> it.copy(processing = true, failed = false, wrongList = null)
+
+                    else -> it
+                }
+            }
+            // AniTenshi: a repo of the other kind would show no extension in this list: the dialog offers the other
+            // list instead (or says that the other list has it already).
+            val otherList = kindChecker.otherListFor(baseUrl, isManga)
+            if (otherList != null) {
+                val otherStores = if (isManga) getAnimeExtensionStores.await() else getMangaExtensionStores.await()
+                val wrongList = ExtensionStoreWrongList(
+                    url = baseUrl,
+                    isMangaRepo = !isManga,
+                    alreadyAdded = otherStores.any { it.indexUrl == otherList.indexUrl || it.indexUrl == baseUrl },
+                )
+                dialog.update {
+                    when (it) {
+                        is ExtensionStoreDialog.Create -> it.copy(processing = false, wrongList = wrongList)
+                        is ExtensionStoreDialog.Confirm -> it.copy(processing = false, wrongList = wrongList)
+                        else -> it
+                    }
+                }
+                return@launch
+            }
+            insert(baseUrl, toManga = isManga)
+        }
+    }
+
+    /** AniTenshi: "Add to manga" / "Add to anime" in the add dialog, for a repo of the other kind. */
+    fun addToOtherList(url: String) {
+        viewModelScope.launch {
+            dialog.update {
+                when (it) {
                     is ExtensionStoreDialog.Create -> it.copy(processing = true, failed = false)
                     is ExtensionStoreDialog.Confirm -> it.copy(processing = true, failed = false)
                     else -> it
                 }
             }
-            val result = if (isManga) addMangaExtensionStore(baseUrl) else addAnimeExtensionStore(baseUrl)
-            result.onSuccess {
-                if (isManga) {
-                    mangaExtensionManager.findAvailableExtensions()
-                } else {
-                    animeExtensionManager.findAvailableExtensions()
-                }
-                dismissDialog()
+            insert(url, toManga = !isManga)
+        }
+    }
+
+    private suspend fun insert(baseUrl: String, toManga: Boolean) {
+        val result = if (toManga) addMangaExtensionStore(baseUrl) else addAnimeExtensionStore(baseUrl)
+        result.onSuccess {
+            if (toManga) {
+                mangaExtensionManager.findAvailableExtensions()
+            } else {
+                animeExtensionManager.findAvailableExtensions()
             }
-                .onFailure { throwable ->
-                    // AniTenshi: the technical message goes to the log; the dialog shows a plain sentence.
-                    logcat(LogPriority.WARN, throwable) { "Unable to add the extension repo" }
-                    dialog.update {
-                        when (it) {
-                            is ExtensionStoreDialog.Create -> it.copy(
-                                processing = false,
-                                failed = true,
-                            )
+            dismissDialog()
+            // AniTenshi: it does not show up in this page, so the page says where it went
+            if (toManga != isManga) _addedToOtherList.trySend(toManga)
+        }
+            .onFailure { throwable ->
+                // AniTenshi: the technical message goes to the log; the dialog shows a plain sentence.
+                logcat(LogPriority.WARN, throwable) { "Unable to add the extension repo" }
+                dialog.update {
+                    when (it) {
+                        is ExtensionStoreDialog.Create -> it.copy(
+                            processing = false,
+                            failed = true,
+                        )
 
-                            is ExtensionStoreDialog.Confirm -> it.copy(
-                                processing = false,
-                                failed = true,
-                            )
+                        is ExtensionStoreDialog.Confirm -> it.copy(
+                            processing = false,
+                            failed = true,
+                        )
 
-                            else -> it
-                        }
+                        else -> it
                     }
                 }
-        }
+            }
     }
 
     /**
@@ -191,13 +242,19 @@ class ExtensionStoresViewModel(
 
 sealed class ExtensionStoreDialog {
     // AniTenshi: failed instead of the error message, which was shown as it came (in English).
-    data class Create(val processing: Boolean = false, val failed: Boolean = false) : ExtensionStoreDialog()
+    // AniTenshi: wrongList is set when the repo tried is of the other kind.
+    data class Create(
+        val processing: Boolean = false,
+        val failed: Boolean = false,
+        val wrongList: ExtensionStoreWrongList? = null,
+    ) : ExtensionStoreDialog()
     data class Delete(val store: ExtensionStore) : ExtensionStoreDialog()
     data class Confirm(
         val url: String,
         val alreadyExists: Boolean = false,
         val processing: Boolean = false,
         val failed: Boolean = false,
+        val wrongList: ExtensionStoreWrongList? = null,
     ) : ExtensionStoreDialog()
 }
 

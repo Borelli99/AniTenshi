@@ -60,6 +60,7 @@ jobs:
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests "mihon.data.extension.model.AnimeExtensionStoreDecoderTest"
+          --tests "mihon.data.extension.service.ExtensionStorePackagesTest"
           --tests "eu.kanade.tachiyomi.util.EpisodeAirDatesApiTest"
           --tests "eu.kanade.domain.items.SourceDateTest"
           --tests "eu.kanade.domain.entries.RelatedEntryMatcherTest"

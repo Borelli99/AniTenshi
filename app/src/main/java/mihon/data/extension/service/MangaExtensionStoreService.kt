@@ -216,8 +216,9 @@ class MangaExtensionStoreService(
         )
     }
 
+    // AniTenshi: one rule, shared with the check that finds repos pasted in the wrong list
     private fun isMangaPackage(pkgName: String): Boolean {
-        return !pkgName.contains("animeextension") && !pkgName.contains(".anime.")
+        return !ExtensionStorePackages.isAnimePackage(pkgName)
     }
 }
 

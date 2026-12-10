@@ -43,6 +43,15 @@ fun ExtensionStoresScreen(
         viewModel.addFromDeeplink(it.url)
     }
 
+    // AniTenshi: a repo of the other kind was added to the other list, so it does not show up here
+    LaunchedEffect(viewModel) {
+        viewModel.addedToOtherList.collect { toManga ->
+            context.toast(
+                if (toManga) TLMR.strings.anitenshi_repo_added_to_manga else TLMR.strings.anitenshi_repo_added_to_anime,
+            )
+        }
+    }
+
     // Opened from the "Add a repo" button: go straight to the add dialog, only once.
     var createShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openCreate) {
@@ -91,6 +100,8 @@ fun ExtensionStoresScreen(
                 storeIndexUrls = successState.stores.map { it.indexUrl }.toSet(),
                 processing = dialog.processing,
                 failed = dialog.failed,
+                wrongList = dialog.wrongList,
+                onAddToOtherList = viewModel::addToOtherList,
             )
         }
 
@@ -111,6 +122,8 @@ fun ExtensionStoresScreen(
                 storeAlreadyExists = dialog.alreadyExists,
                 processing = dialog.processing,
                 failed = dialog.failed,
+                wrongList = dialog.wrongList,
+                onAddToOtherList = viewModel::addToOtherList,
             )
         }
     }

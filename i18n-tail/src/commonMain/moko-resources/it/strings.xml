@@ -1545,4 +1545,18 @@
   <string name="anitenshi_downloaded_nothing_here">Niente qui: prova un\'altra categoria o un\'altra ricerca.</string>
   <string name="anitenshi_downloaded_hint_anime">Tocca un episodio per guardarlo. Tienilo premuto per sceglierne più di uno.</string>
   <string name="anitenshi_downloaded_hint_manga">Tocca un capitolo per leggerlo. Tienilo premuto per sceglierne più di uno.</string>
+  <!-- AniTenshi: first launch and extension repos, a repo pasted in the wrong list -->
+  <string name="anitenshi_onboarding_repo_remove">Rimuovi la repo</string>
+  <string name="anitenshi_repo_is_manga">Questa è una repo di manga</string>
+  <string name="anitenshi_repo_is_anime">Questa è una repo di anime</string>
+  <string name="anitenshi_repo_only_manga">Ha solo estensioni manga: tra gli anime non ne mostrerebbe nessuna.</string>
+  <string name="anitenshi_repo_only_anime">Ha solo estensioni anime: tra i manga non ne mostrerebbe nessuna.</string>
+  <string name="anitenshi_repo_add_to_manga">Aggiungi ai manga</string>
+  <string name="anitenshi_repo_add_to_anime">Aggiungi agli anime</string>
+  <string name="anitenshi_repo_already_in_manga">Questa è una repo di manga ed è già tra i manga.</string>
+  <string name="anitenshi_repo_already_in_anime">Questa è una repo di anime ed è già tra gli anime.</string>
+  <string name="anitenshi_repo_belongs_manga">È una repo di manga: va tra le repo manga.</string>
+  <string name="anitenshi_repo_belongs_anime">È una repo di anime: va tra le repo anime.</string>
+  <string name="anitenshi_repo_added_to_manga">Aggiunta tra le repo manga</string>
+  <string name="anitenshi_repo_added_to_anime">Aggiunta tra le repo anime</string>
 </resources>

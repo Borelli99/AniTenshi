@@ -1634,4 +1634,18 @@
     <string name="anitenshi_downloaded_nothing_here">Nothing here: try another category or search.</string>
     <string name="anitenshi_downloaded_hint_anime">Tap an episode to watch it. Long-press it to choose more than one.</string>
     <string name="anitenshi_downloaded_hint_manga">Tap a chapter to read it. Long-press it to choose more than one.</string>
+    <!-- AniTenshi: first launch and extension repos, a repo pasted in the wrong list -->
+    <string name="anitenshi_onboarding_repo_remove">Remove the repo</string>
+    <string name="anitenshi_repo_is_manga">This is a manga repo</string>
+    <string name="anitenshi_repo_is_anime">This is an anime repo</string>
+    <string name="anitenshi_repo_only_manga">It only has manga extensions: none would show up among the anime.</string>
+    <string name="anitenshi_repo_only_anime">It only has anime extensions: none would show up among the manga.</string>
+    <string name="anitenshi_repo_add_to_manga">Add to manga</string>
+    <string name="anitenshi_repo_add_to_anime">Add to anime</string>
+    <string name="anitenshi_repo_already_in_manga">This is a manga repo and it\'s already with the manga.</string>
+    <string name="anitenshi_repo_already_in_anime">This is an anime repo and it\'s already with the anime.</string>
+    <string name="anitenshi_repo_belongs_manga">This is a manga repo: it belongs with the manga repos.</string>
+    <string name="anitenshi_repo_belongs_anime">This is an anime repo: it belongs with the anime repos.</string>
+    <string name="anitenshi_repo_added_to_manga">Added to the manga repos</string>
+    <string name="anitenshi_repo_added_to_anime">Added to the anime repos</string>
 </resources>

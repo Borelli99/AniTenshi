@@ -97,6 +97,7 @@ import eu.kanade.tachiyomi.ui.player.ExternalIntents
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.components.CastBubble
+import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -163,6 +164,7 @@ import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.interactor.GetAnime
@@ -666,6 +668,21 @@ class MainActivity : BaseActivity() {
                 TabEvent.AnimeLibrary(idToOpen)
             }
 
+            // AniTenshi: a title of the «Continue watching/reading» widgets: as a tap in the Home (choice 2A)
+            Constants.SHORTCUT_CONTINUE_ANIME -> {
+                val animeId = intent.getLongExtra(Constants.ANIME_EXTRA, -1L).takeIf { it != -1L } ?: return false
+                navigator.popToRoot()
+                lifecycleScope.launch { continueAnime(animeId, navigator) }
+                null
+            }
+
+            Constants.SHORTCUT_CONTINUE_MANGA -> {
+                val mangaId = intent.getLongExtra(Constants.MANGA_EXTRA, -1L).takeIf { it != -1L } ?: return false
+                navigator.popToRoot()
+                lifecycleScope.launch { continueManga(mangaId, navigator) }
+                null
+            }
+
             Constants.SHORTCUT_UPDATES -> {
                 navigator.popToRoot()
                 // Library update notifications say whether they are about anime or manga
@@ -799,6 +816,27 @@ class MainActivity : BaseActivity() {
 
         ready = true
         return true
+    }
+
+    /** AniTenshi: plays the first episode left (in the external player if chosen); without one, the anime page. */
+    private suspend fun continueAnime(animeId: Long, navigator: Navigator) {
+        val episode = withIOContext { appGraph.getNextEpisodes.await(animeId, onlyUnseen = true).firstOrNull() }
+        if (episode != null) {
+            val extPlayer = appGraph.playerPreferences.alwaysUseExternalPlayer().get()
+            startPlayerActivity(this, episode.animeId, episode.id, extPlayer)
+        } else {
+            navigator.push(AnimeRoute(animeId))
+        }
+    }
+
+    /** AniTenshi: opens the first chapter left in the reader; without one, the manga page. */
+    private suspend fun continueManga(mangaId: Long, navigator: Navigator) {
+        val chapter = withIOContext { appGraph.getNextChapters.await(mangaId, onlyUnread = true).firstOrNull() }
+        if (chapter != null) {
+            startActivity(ReaderActivity.newIntent(this, chapter.mangaId, chapter.id))
+        } else {
+            navigator.push(MangaRoute(mangaId))
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

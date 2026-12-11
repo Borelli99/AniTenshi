@@ -66,6 +66,9 @@ jobs:
           --tests "eu.kanade.domain.entries.RelatedEntryMatcherTest"
           --tests "eu.kanade.tachiyomi.data.download.DownloadTransferMeterTest"
           --tests "eu.kanade.tachiyomi.ui.player.utils.NextEpisodeTimingTest"
+          --tests "eu.kanade.tachiyomi.ui.home.ContinueSelectionTest"
+          :presentation-widget:testDebugUnitTest
+          --tests "tachiyomi.presentation.widget.entries.continuing.ContinueWidgetLayoutTest"
 
       - name: Build app
         # The in-app updater checks this repository's latest release.

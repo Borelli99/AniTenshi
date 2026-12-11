@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AniTenshi: «Continue reading» widget: 4×2 at first, from 3×1 up; no timer, it updates when something changes -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/anitenshi_widget_continue_reading_description"
+    android:previewImage="@drawable/continue_widget_preview"
+    android:initialLayout="@layout/continue_widget_loading"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:maxResizeWidth="900dp"
+    android:maxResizeHeight="900dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

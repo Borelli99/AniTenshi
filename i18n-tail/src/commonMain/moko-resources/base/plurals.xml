@@ -193,4 +193,9 @@
         <item quantity="one">%d watched</item>
         <item quantity="other">%d watched</item>
     </plurals>
+    <!-- AniTenshi: the «Continue watching» widget, what is left of the episode started ("Episode 5 · 12 min left") -->
+    <plurals name="anitenshi_widget_minutes_left">
+        <item quantity="one">%d min left</item>
+        <item quantity="other">%d min left</item>
+    </plurals>
 </resources>

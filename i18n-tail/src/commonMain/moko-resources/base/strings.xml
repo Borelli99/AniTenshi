@@ -1656,4 +1656,18 @@
     <string name="anitenshi_player_episode_filler">Filler</string>
     <!-- AniTenshi: the «Next episode» button near the end in the player (preview "Prossimo episodio nel player", all choices A); its text is AYMR action_next_episode -->
     <string name="anitenshi_player_next_episode_named">Next episode: %1$s</string>
+    <!-- AniTenshi: the «Continue watching» and «Continue reading» home screen widgets (preview "Widget Continua a guardare", all choices A); their names are anitenshi_continue_watching/_reading -->
+    <string name="anitenshi_widget_continue_watching_description">Pick up the anime you\'re watching</string>
+    <string name="anitenshi_widget_continue_reading_description">Pick up the manga you\'re reading</string>
+    <string name="anitenshi_widget_episode">Episode %1$s</string>
+    <string name="anitenshi_widget_chapter">Chapter %1$s</string>
+    <string name="anitenshi_widget_nothing_to_continue">Nothing to continue</string>
+    <string name="anitenshi_widget_empty_anime">The anime you\'re watching will show up here.</string>
+    <string name="anitenshi_widget_empty_manga">The manga you\'re reading will show up here.</string>
+    <string name="anitenshi_widget_open_app">Open AniTenshi</string>
+    <string name="anitenshi_widget_tap_to_open">Tap to open AniTenshi</string>
+    <string name="anitenshi_widget_locked">AniTenshi is locked</string>
+    <string name="anitenshi_widget_tap_to_unlock">Tap to unlock</string>
+    <string name="anitenshi_widget_resume_episode">Resume %1$s, episode %2$s</string>
+    <string name="anitenshi_widget_continue_chapter">Continue %1$s, chapter %2$s</string>
 </resources>

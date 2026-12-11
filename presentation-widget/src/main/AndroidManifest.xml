@@ -69,5 +69,32 @@
                 android:value="true" />
         </receiver>
 
+        <!-- AniTenshi: «Continue watching» and «Continue reading» (preview "Widget Continua a guardare", all A) -->
+        <receiver
+            android:name="tachiyomi.presentation.widget.entries.continuing.ContinueWatchingGlanceReceiver"
+            android:enabled="@bool/glance_appwidget_available"
+            android:exported="false"
+            android:label="@string/anitenshi_continue_watching">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/continue_watching_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="tachiyomi.presentation.widget.entries.continuing.ContinueReadingGlanceReceiver"
+            android:enabled="@bool/glance_appwidget_available"
+            android:exported="false"
+            android:label="@string/anitenshi_continue_reading">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/continue_reading_widget_info" />
+        </receiver>
+
     </application>
 </manifest>

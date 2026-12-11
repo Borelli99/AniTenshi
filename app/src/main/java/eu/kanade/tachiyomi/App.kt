@@ -265,6 +265,7 @@ import tachiyomi.domain.updates.anime.interactor.GetAnimeUpdates
 import tachiyomi.domain.updates.manga.interactor.GetMangaUpdates
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.widget.entries.anime.AnimeWidgetManager
+import tachiyomi.presentation.widget.entries.continuing.ContinueWidgetManager
 import tachiyomi.presentation.widget.entries.manga.MangaWidgetManager
 import tachiyomi.source.local.image.anime.LocalAnimeBackgroundManager
 import tachiyomi.source.local.image.anime.LocalAnimeCoverManager
@@ -312,6 +313,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     @Inject lateinit var mangaWidgetManager: MangaWidgetManager
 
     @Inject lateinit var animeWidgetManager: AnimeWidgetManager
+
+    // AniTenshi: the «Continue watching/reading» widgets
+    @Inject lateinit var continueWidgetManager: ContinueWidgetManager
 
     @Inject lateinit var migrations: Set<Migration>
 
@@ -386,6 +390,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             init(scope)
         }
         with(animeWidgetManager) {
+            init(scope)
+        }
+        with(continueWidgetManager) {
             init(scope)
         }
 

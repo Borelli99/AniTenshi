@@ -26,4 +26,8 @@ dependencies {
     implementation(libs.coil.core)
 
     implementation(libs.metro.runtime)
+
+    // AniTenshi: tests of the «Continue» widgets (sizes, pill, minutes left)
+    testImplementation(libs.bundles.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }

@@ -37,4 +37,8 @@ object Constants {
     const val SHORTCUT_EXTENSIONS = "eu.kanade.tachiyomi.EXTENSIONS"
     const val SHORTCUT_ANIME_DOWNLOADS = "eu.kanade.tachiyomi.SHOW_ANIME_DOWNLOADS"
     const val SHORTCUT_DOWNLOADS = "eu.kanade.tachiyomi.SHOW_DOWNLOADS"
+
+    // AniTenshi: from the «Continue watching/reading» widgets: play the next episode or read the next chapter
+    const val SHORTCUT_CONTINUE_ANIME = "eu.kanade.tachiyomi.CONTINUE_ANIME"
+    const val SHORTCUT_CONTINUE_MANGA = "eu.kanade.tachiyomi.CONTINUE_MANGA"
 }

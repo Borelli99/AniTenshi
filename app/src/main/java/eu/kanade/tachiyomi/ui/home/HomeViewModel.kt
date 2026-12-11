@@ -79,7 +79,6 @@ import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.upcoming.service.UpcomingPreferences
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
 import tachiyomi.source.local.entries.manga.LocalMangaSource
-import kotlin.math.max
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -154,10 +153,9 @@ class HomeViewModel(
             ) { library, hidden ->
                 // The library has one row per category: keep one per anime
                 val entries = library.distinctBy { it.id }
+                // AniTenshi: the same choice as the «Continue watching» widget (ContinueSelection.kt)
                 val visible = entries
-                    .filter { it.unseenCount > 0 && it.id.toString() !in hidden }
-                    .sortedByDescending { max(it.lastSeen, it.episodeFetchedAt) }
-                    .take(MAX_CONTINUE_ITEMS)
+                    .continueWatching(hidden, MAX_CONTINUE_ITEMS)
                     .map { it.toContinueEntry(withNext = true) }
                 val hiddenEntries = entries
                     .filter { it.id.toString() in hidden }
@@ -179,9 +177,7 @@ class HomeViewModel(
             ) { library, hidden ->
                 val entries = library.distinctBy { it.id }
                 val visible = entries
-                    .filter { it.unreadCount > 0 && it.id.toString() !in hidden }
-                    .sortedByDescending { max(it.lastRead, it.chapterFetchedAt) }
-                    .take(MAX_CONTINUE_ITEMS)
+                    .continueReading(hidden, MAX_CONTINUE_ITEMS)
                     .map { it.toContinueEntry(withNext = true) }
                 val hiddenEntries = entries
                     .filter { it.id.toString() in hidden }

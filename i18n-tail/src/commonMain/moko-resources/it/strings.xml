@@ -1565,4 +1565,17 @@
   <string name="anitenshi_player_episode_downloaded">Scaricato</string>
   <string name="anitenshi_player_episode_filler">Filler</string>
   <string name="anitenshi_player_next_episode_named">Prossimo episodio: %1$s</string>
+  <string name="anitenshi_widget_continue_watching_description">Riprendi gli anime che stai guardando</string>
+  <string name="anitenshi_widget_continue_reading_description">Riprendi i manga che stai leggendo</string>
+  <string name="anitenshi_widget_episode">Episodio %1$s</string>
+  <string name="anitenshi_widget_chapter">Capitolo %1$s</string>
+  <string name="anitenshi_widget_nothing_to_continue">Niente da continuare</string>
+  <string name="anitenshi_widget_empty_anime">Gli anime che stai guardando compariranno qui.</string>
+  <string name="anitenshi_widget_empty_manga">I manga che stai leggendo compariranno qui.</string>
+  <string name="anitenshi_widget_open_app">Apri AniTenshi</string>
+  <string name="anitenshi_widget_tap_to_open">Tocca per aprire AniTenshi</string>
+  <string name="anitenshi_widget_locked">AniTenshi è bloccata</string>
+  <string name="anitenshi_widget_tap_to_unlock">Tocca per sbloccare</string>
+  <string name="anitenshi_widget_resume_episode">Riprendi %1$s, episodio %2$s</string>
+  <string name="anitenshi_widget_continue_chapter">Continua %1$s, capitolo %2$s</string>
 </resources>

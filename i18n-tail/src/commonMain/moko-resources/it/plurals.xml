@@ -210,4 +210,9 @@
     <item quantity="many">%d visti</item>
     <item quantity="other">%d visti</item>
   </plurals>
+  <plurals name="anitenshi_widget_minutes_left">
+    <item quantity="one">%d min rimasto</item>
+    <item quantity="many">%d min rimasti</item>
+    <item quantity="other">%d min rimasti</item>
+  </plurals>
 </resources>

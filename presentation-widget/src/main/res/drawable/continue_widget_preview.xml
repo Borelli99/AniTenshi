@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AniTenshi: picture of the «Continue watching/reading» widgets in the phone's list of widgets -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="250dp"
+    android:height="130dp"
+    android:viewportWidth="250"
+    android:viewportHeight="130">
+    <!-- Background -->
+    <path
+        android:fillColor="@color/continue_widget_background"
+        android:pathData="M16,0.5 L234,0.5 A15.5,15.5 0 0,1 249.5,16 L249.5,114 A15.5,15.5 0 0,1 234,129.5 L16,129.5 A15.5,15.5 0 0,1 0.5,114 L0.5,16 A15.5,15.5 0 0,1 16,0.5 Z"
+        android:strokeColor="@color/continue_widget_border"
+        android:strokeWidth="1" />
+    <!-- Header: icon and title -->
+    <path
+        android:fillColor="@color/continue_widget_accent"
+        android:pathData="M12,16 A6,6 0 1,0 24,16 A6,6 0 1,0 12,16 Z" />
+    <path
+        android:fillColor="@color/continue_widget_title"
+        android:pathData="M30,13 L110,13 A3,3 0 0,1 110,19 L30,19 A3,3 0 0,1 30,13 Z" />
+    <!-- Four covers with the gold pill -->
+    <path
+        android:fillColor="#FF3E6A8A"
+        android:pathData="M12,30 L62,30 L62,105 L12,105 Z" />
+    <path
+        android:fillColor="#FF8A3E5C"
+        android:pathData="M70,30 L120,30 L120,105 L70,105 Z" />
+    <path
+        android:fillColor="#FF2F6E5E"
+        android:pathData="M128,30 L178,30 L178,105 L128,105 Z" />
+    <path
+        android:fillColor="#FF8A6A2E"
+        android:pathData="M186,30 L236,30 L236,105 L186,105 Z" />
+    <path
+        android:fillColor="@color/continue_widget_gold"
+        android:pathData="M38,92 L56,92 A5,5 0 0,1 56,102 L38,102 A5,5 0 0,1 38,92 Z M96,92 L114,92 A5,5 0 0,1 114,102 L96,102 A5,5 0 0,1 96,92 Z M154,92 L172,92 A5,5 0 0,1 172,102 L154,102 A5,5 0 0,1 154,92 Z M212,92 L230,92 A5,5 0 0,1 230,102 L212,102 A5,5 0 0,1 212,92 Z" />
+    <!-- Titles under the covers -->
+    <path
+        android:fillColor="@color/continue_widget_secondary"
+        android:pathData="M12,112 L50,112 L50,117 L12,117 Z M70,112 L108,112 L108,117 L70,117 Z M128,112 L166,112 L166,117 L128,117 Z M186,112 L224,112 L224,117 L186,117 Z" />
+</vector>

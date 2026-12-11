@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AniTenshi: «Continue watching/reading» widgets, light phone theme (preview "Widget Continua a guardare", 7A) -->
+<resources>
+    <color name="continue_widget_background">#FFFBF8F1</color>
+    <color name="continue_widget_border">#FFDED6C6</color>
+    <color name="continue_widget_title">#FF1B1446</color>
+    <color name="continue_widget_secondary">#FF5A5480</color>
+    <color name="continue_widget_accent">#FF1B1446</color>
+    <color name="continue_widget_on_accent">#FFF6F2EA</color>
+    <color name="continue_widget_track">#FFE4DDF0</color>
+    <!-- The same in both themes: the gold pill and the line on the covers -->
+    <color name="continue_widget_gold">#FFF2C14E</color>
+    <color name="continue_widget_on_gold">#FF1B1446</color>
+    <color name="continue_widget_cover_line_track">#99100B2C</color>
+</resources>

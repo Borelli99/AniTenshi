@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AniTenshi: «Continue watching/reading» widgets, dark phone theme -->
+<resources>
+    <color name="continue_widget_background">#FF1B1446</color>
+    <color name="continue_widget_border">#FF2E2566</color>
+    <color name="continue_widget_title">#FFF6F2EA</color>
+    <color name="continue_widget_secondary">#FFB9B2D9</color>
+    <color name="continue_widget_accent">#FFF2C14E</color>
+    <color name="continue_widget_on_accent">#FF1B1446</color>
+    <color name="continue_widget_track">#FF352C72</color>
+</resources>

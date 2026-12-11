@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AniTenshi: «Continue watching/reading» widgets, header of «Continue watching» (play in a circle) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M2.5,12 A9.5,9.5 0 1,0 21.5,12 A9.5,9.5 0 1,0 2.5,12 Z"
+        android:strokeColor="@color/continue_widget_accent"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="@color/continue_widget_accent"
+        android:pathData="M10,8.5 L10,15.5 L15.5,12 Z" />
+</vector>

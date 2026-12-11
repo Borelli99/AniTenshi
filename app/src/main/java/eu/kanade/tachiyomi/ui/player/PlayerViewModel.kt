@@ -597,7 +597,8 @@ class PlayerViewModel(
             subtitle = false,
             audioLanguages = audioTarget?.languages,
         )
-        val audio = preferredAudio ?: audioTracks.value.getOrNull(1)
+        // AniTenshi: never "Off" when picking automatically
+        val audio = preferredAudio ?: audioTracks.value.firstOrNull { it.id != -1 }
 
         // AniTenshi: the subtitles picked by hand for this show come first (see SubtitleChoice),
         // then the preferred language with the forced-track rule of TrackSelect

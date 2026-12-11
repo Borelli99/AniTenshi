@@ -101,6 +101,26 @@ class TrackSelectTest {
     }
 
     @Test
+    fun `never picks Off for the audio`() {
+        val store = storeWith("pref_audio_lang", "")
+        val trackSelect = TrackSelect(SubtitlePreferences(store), AudioPreferences(store))
+        val tracks = listOf(OFF, VideoTrack(1, "English", null), VideoTrack(2, "Italian", null))
+
+        // A tag without a name ("und") used to match every track, so "Off", listed first, won
+        assertNull(trackSelect.getPreferredTrackIndex(tracks, subtitle = false, audioLanguages = listOf("und")))
+        assertEquals(
+            2,
+            trackSelect.getPreferredTrackIndex(tracks, subtitle = false, audioLanguages = listOf("und", "it"))?.id,
+        )
+        // "Off" in the preferred language's words is still not a pick
+        val offLikeALanguage = listOf(VideoTrack(-1, "Italian off", null), VideoTrack(1, "Italian", null))
+        assertEquals(
+            1,
+            trackSelect.getPreferredTrackIndex(offLikeALanguage, subtitle = false, audioLanguages = listOf("it"))?.id,
+        )
+    }
+
+    @Test
     fun `the forced rule doesn't touch audio tracks`() {
         val store = storeWith("pref_audio_lang", "it")
         val trackSelect = TrackSelect(SubtitlePreferences(store), AudioPreferences(store))

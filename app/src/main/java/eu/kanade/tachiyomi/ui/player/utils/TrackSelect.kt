@@ -48,11 +48,14 @@ class TrackSelect(
             listOf(LocaleListCompat.getDefault()[0]!!)
         }
 
+        // AniTenshi: "Off" (id -1, first in the audio list) is only ever picked by the user
+        val candidates = tracks.filter { it.id != -1 }
+
         val chosenLocale = locales.firstOrNull { locale ->
-            tracks.any { t -> containsLang(t, locale) }
+            candidates.any { t -> containsLang(t, locale) }
         } ?: return null
 
-        val filtered = tracks.withIndex()
+        val filtered = candidates.withIndex()
             .filterNot { (_, track) ->
                 blacklist.any { track.name.contains(it, true) }
             }
@@ -91,8 +94,9 @@ class TrackSelect(
         val englishName = locale.getDisplayName(Locale.ENGLISH).substringBefore(" (")
         val language = LanguageTags.normalize(locale.language)
 
-        return track.name.contains(localName, true) ||
-            track.name.contains(englishName, true) ||
+        // AniTenshi: a tag without a name ("und", "") has empty names, which every track contains
+        return (localName.isNotEmpty() && track.name.contains(localName, true)) ||
+            (englishName.isNotEmpty() && track.name.contains(englishName, true)) ||
             (language != null && LanguageTags.normalize(track.language) == language)
     }
 }

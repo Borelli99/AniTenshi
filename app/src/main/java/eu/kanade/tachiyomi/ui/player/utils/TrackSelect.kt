@@ -16,11 +16,15 @@ class TrackSelect(
     /**
      * @param audioLanguages the show's audio languages in order of preference (see
      *   [AudioLanguageTarget.languages]); when null, audio uses the preferred languages setting.
+     * @param audioLanguage for subtitles, the language of the audio that will play, null when
+     *   unknown. Over audio in the subtitles' own language (a dub) forced tracks come first, as in
+     *   mpv; otherwise full tracks come first.
      */
     fun getPreferredTrackIndex(
         tracks: List<VideoTrack>,
         subtitle: Boolean = true,
         audioLanguages: List<String>? = null,
+        audioLanguage: String? = null,
     ): VideoTrack? {
         val prefLangs = if (subtitle) {
             subtitlePreferences.preferredSubLanguages().get().split(",")
@@ -56,9 +60,30 @@ class TrackSelect(
                 containsLang(track, chosenLocale)
             }
 
-        return filtered.firstOrNull { (_, track) ->
+        // AniTenshi: a forced track ("Italian [Forced]") only translates signs and lines in other
+        // languages, so over Japanese audio it looks like it doesn't work. Unless the audio is in
+        // the subtitles' language, full tracks go first; the order is otherwise kept, and the
+        // whitelist still wins over this.
+        val ordered = if (subtitle) {
+            val dubbed = audioLanguage != null && audioLanguage == LanguageTags.normalize(chosenLocale.language)
+            filtered.sortedBy { (_, track) -> SubtitleTracks.isForced(track) != dubbed }
+        } else {
+            filtered
+        }
+
+        return ordered.firstOrNull { (_, track) ->
             whitelist.any { track.name.contains(it, true) }
-        }?.value ?: filtered.getOrNull(0)?.value
+        }?.value ?: ordered.getOrNull(0)?.value
+    }
+
+    /** AniTenshi: the main subtitles picked by hand for anime [animeId], or null when there's none. */
+    fun savedSubtitleChoice(animeId: Long): SubtitleChoice? {
+        return SubtitleChoice.decode(subtitlePreferences.anitenshiSubtitleChoice(animeId).get())
+    }
+
+    /** AniTenshi: remembers [choice] for anime [animeId]; only for picks made by the user. */
+    fun saveSubtitleChoice(animeId: Long, choice: SubtitleChoice) {
+        subtitlePreferences.anitenshiSubtitleChoice(animeId).set(choice.encode())
     }
 
     private fun containsLang(track: VideoTrack, locale: Locale): Boolean {

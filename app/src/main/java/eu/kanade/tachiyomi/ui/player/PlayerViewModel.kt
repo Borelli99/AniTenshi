@@ -108,6 +108,7 @@ import eu.kanade.tachiyomi.ui.player.utils.AniSkipApi
 import eu.kanade.tachiyomi.ui.player.utils.AudioLanguageTarget
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.SubtitleChoice
 import eu.kanade.tachiyomi.ui.player.utils.SubtitlesForAudio
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
 import eu.kanade.tachiyomi.ui.player.utils.applyVideoAspect
@@ -562,7 +563,14 @@ class PlayerViewModel(
                 val type = getTrackType(i)
                 if (!possibleTrackTypes.contains(type) || type == null) continue
                 when (type) {
-                    "sub" -> subTracks.add(VideoTrack(getTrackMPVId(i), getTrackTitle(i), getTrackLanguage(i)))
+                    "sub" -> subTracks.add(
+                        VideoTrack(
+                            getTrackMPVId(i),
+                            getTrackTitle(i),
+                            getTrackLanguage(i),
+                            forced = mpv.getPropertyBoolean("track-list/$i/forced") == true,
+                        ),
+                    )
                     "audio" -> audioTracks.add(VideoTrack(getTrackMPVId(i), getTrackTitle(i), getTrackLanguage(i)))
                     else -> error("Unrecognized track type")
                 }
@@ -583,22 +591,40 @@ class PlayerViewModel(
     fun onFinishLoadingTracks() {
         if (!populateTracks()) return
 
-        val preferredSubtitle = trackSelect.getPreferredTrackIndex(subtitleTracks.value)
-        (preferredSubtitle ?: subtitleTracks.value.firstOrNull())?.let {
-            if (mpv.getPropertyInt("sid") != it.id) {
-                mpv.setPropertyInt("sid", it.id)
-            } else {
-                updateSubtitle(it.id, selectedSubtitles.value.second)
-            }
-            mpv.setPropertyBoolean("secondary-sid", false)
-        }
-
+        // AniTenshi: the audio is worked out first, since the subtitles to pick depend on its language
         val preferredAudio = trackSelect.getPreferredTrackIndex(
             audioTracks.value,
             subtitle = false,
             audioLanguages = audioTarget?.languages,
         )
-        (preferredAudio ?: audioTracks.value.getOrNull(1))?.let {
+        val audio = preferredAudio ?: audioTracks.value.getOrNull(1)
+
+        // AniTenshi: the subtitles picked by hand for this show come first (see SubtitleChoice),
+        // then the preferred language with the forced-track rule of TrackSelect
+        val savedSubtitles = currentAnime.value?.id?.takeIf { it >= 0 }?.let(trackSelect::savedSubtitleChoice)
+        if (savedSubtitles?.off == true) {
+            mpv.setPropertyBoolean("sid", false)
+            updateSubtitle(-1, selectedSubtitles.value.second)
+            mpv.setPropertyBoolean("secondary-sid", false)
+        } else {
+            val preferredSubtitle = savedSubtitles?.match(subtitleTracks.value)
+                ?: trackSelect.getPreferredTrackIndex(
+                    subtitleTracks.value,
+                    audioLanguage = audio?.takeIf { it.id != -1 }?.let {
+                        AudioLanguageTarget.audioLanguageOf(it.language, it.name, audioTarget)
+                    },
+                )
+            (preferredSubtitle ?: subtitleTracks.value.firstOrNull())?.let {
+                if (mpv.getPropertyInt("sid") != it.id) {
+                    mpv.setPropertyInt("sid", it.id)
+                } else {
+                    updateSubtitle(it.id, selectedSubtitles.value.second)
+                }
+                mpv.setPropertyBoolean("secondary-sid", false)
+            }
+        }
+
+        audio?.let {
             if (mpv.getPropertyInt("aid") != it.id) {
                 mpv.setPropertyInt("aid", it.id)
             } else {
@@ -617,6 +643,11 @@ class PlayerViewModel(
         val id: Int,
         val name: String,
         val language: String?,
+        /**
+         * AniTenshi: mpv's `forced` flag, set by the container; see
+         * [eu.kanade.tachiyomi.ui.player.utils.SubtitleTracks.isForced].
+         */
+        val forced: Boolean = false,
     )
 
     fun loadChapters() {
@@ -729,6 +760,9 @@ class PlayerViewModel(
             }
         }
         val (primary, secondary) = _selectedSubtitles.value
+        // AniTenshi: a main track picked by hand (or turned off) is remembered for this show;
+        // a second track isn't
+        if (primary != selectedSubs.first) rememberSubtitleChoice(primary)
         if (secondary == -1) {
             mpv.setPropertyBoolean("secondary-sid", false)
         } else {
@@ -739,6 +773,17 @@ class PlayerViewModel(
         } else {
             mpv.setPropertyInt("sid", primary)
         }
+    }
+
+    /** AniTenshi: saves main subtitles [sid] (-1 = off) as this show's choice, see [SubtitleChoice]. */
+    private fun rememberSubtitleChoice(sid: Int) {
+        val anime = currentAnime.value?.takeIf { it.id >= 0 } ?: return
+        val choice = if (sid == -1) {
+            SubtitleChoice.OFF
+        } else {
+            SubtitleChoice.of(subtitleTracks.value.firstOrNull { it.id == sid } ?: return)
+        }
+        trackSelect.saveSubtitleChoice(anime.id, choice)
     }
 
     fun updateSubtitle(sid: Int, secondarySid: Int) {

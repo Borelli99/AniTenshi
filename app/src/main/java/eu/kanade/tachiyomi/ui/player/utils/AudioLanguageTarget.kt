@@ -80,6 +80,20 @@ data class AudioLanguageTarget(
             )
         }
 
+        /**
+         * AniTenshi: the language an audio track plays, from its language [tag] or its [label];
+         * [target] says what "Sub" and "Dub" labels stand for. Null when unknown.
+         */
+        fun audioLanguageOf(tag: String?, label: String, target: AudioLanguageTarget?): String? {
+            LanguageTags.normalize(tag)?.let { return it }
+            return when (val audio = classify(label)) {
+                LabelAudio.Original -> target?.originalLanguage
+                is LabelAudio.Dub -> audio.language ?: target?.dubLanguage
+                is LabelAudio.Language -> audio.language
+                LabelAudio.Multi, LabelAudio.Unknown -> null
+            }
+        }
+
         private val WORD = Regex("""[\p{L}]+""")
 
         /** Words meaning the original audio track, usually with subtitles. */

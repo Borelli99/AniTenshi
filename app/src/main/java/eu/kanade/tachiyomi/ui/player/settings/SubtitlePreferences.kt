@@ -13,6 +13,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.SubtitlesBorderStyle
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.i18n.tail.TLMR
@@ -25,6 +26,16 @@ class SubtitlePreferences(
     fun preferredSubLanguages() = preferenceStore.getString("pref_subtitle_lang", "")
     fun subtitleWhitelist() = preferenceStore.getString("pref_subtitle_whitelist", "")
     fun subtitleBlacklist() = preferenceStore.getString("pref_subtitle_blacklist", "")
+
+    /**
+     * AniTenshi: the main subtitles picked by hand in the player for one anime, as an encoded
+     * [eu.kanade.tachiyomi.ui.player.utils.SubtitleChoice]; empty when there's none. App state,
+     * kept out of backups and sync: anime ids only mean something on this device.
+     */
+    fun anitenshiSubtitleChoice(animeId: Long) = preferenceStore.getString(
+        Preference.appStateKey("anitenshi_subtitle_choice_$animeId"),
+        "",
+    )
 
     // Non-preferences
 

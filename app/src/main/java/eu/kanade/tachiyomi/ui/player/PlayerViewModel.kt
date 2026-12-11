@@ -430,6 +430,9 @@ class PlayerViewModel(
     val panelShown = MutableStateFlow(Panels.None)
     val dialogShown = MutableStateFlow<Dialogs>(Dialogs.None)
 
+    // AniTenshi: true in picture in picture, where the «Next episode» button doesn't show
+    val isInPictureInPicture = MutableStateFlow(false)
+
     private val _dismissSheet = MutableStateFlow(false)
     val dismissSheet = _dismissSheet.asStateFlow()
 

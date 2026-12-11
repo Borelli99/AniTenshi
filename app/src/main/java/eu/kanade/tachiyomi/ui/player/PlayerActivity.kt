@@ -940,6 +940,8 @@ class PlayerActivity : BaseActivity() {
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        // AniTenshi: hides the «Next episode» button in the small window
+        viewModel.isInPictureInPicture.update { isInPictureInPictureMode }
         if (!isInPictureInPictureMode) {
             pipReceiver?.let {
                 unregisterReceiver(pipReceiver)

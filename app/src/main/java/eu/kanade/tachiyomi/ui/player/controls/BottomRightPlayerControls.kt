@@ -18,7 +18,9 @@
 package eu.kanade.tachiyomi.ui.player.controls
 
 import `is`.xyz.mpv.MPV
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.PictureInPictureAlt
@@ -46,15 +48,21 @@ fun BottomRightPlayerControls(
     onAspectClick: () -> Unit,
     onPipClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // AniTenshi: the «Next episode» button, when it shows, in place of the skip or custom button (choice 4A)
+    nextEpisodeButton: (@Composable () -> Unit)? = null,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        PlayerSkipOrCustomButton(
-            mpv = mpv,
-            customButton = customButton,
-            customButtonTitle = customButtonTitle,
-            skipIntroButton = skipIntroButton,
-            onPressSkipIntroButton = onPressSkipIntroButton,
-        )
+        if (nextEpisodeButton != null) {
+            Box(modifier = Modifier.padding(end = MaterialTheme.padding.small)) { nextEpisodeButton() }
+        } else {
+            PlayerSkipOrCustomButton(
+                mpv = mpv,
+                customButton = customButton,
+                customButtonTitle = customButtonTitle,
+                skipIntroButton = skipIntroButton,
+                onPressSkipIntroButton = onPressSkipIntroButton,
+            )
+        }
         PlayerPipAspectPill(
             isPipAvailable = isPipAvailable,
             onAspectClick = onAspectClick,

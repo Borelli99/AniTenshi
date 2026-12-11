@@ -1654,4 +1654,6 @@
     <string name="anitenshi_player_episode_watched">Watched</string>
     <string name="anitenshi_player_episode_downloaded">Downloaded</string>
     <string name="anitenshi_player_episode_filler">Filler</string>
+    <!-- AniTenshi: the «Next episode» button near the end in the player (preview "Prossimo episodio nel player", all choices A); its text is AYMR action_next_episode -->
+    <string name="anitenshi_player_next_episode_named">Next episode: %1$s</string>
 </resources>

@@ -1564,4 +1564,5 @@
   <string name="anitenshi_player_episode_watched">Visto</string>
   <string name="anitenshi_player_episode_downloaded">Scaricato</string>
   <string name="anitenshi_player_episode_filler">Filler</string>
+  <string name="anitenshi_player_next_episode_named">Prossimo episodio: %1$s</string>
 </resources>

@@ -51,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,12 +84,14 @@ import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessOverlay
 import eu.kanade.tachiyomi.ui.player.controls.components.BrightnessSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.EpisodeListTab
+import eu.kanade.tachiyomi.ui.player.controls.components.NextEpisodeButton
 import eu.kanade.tachiyomi.ui.player.controls.components.SeekbarWithTimers
 import eu.kanade.tachiyomi.ui.player.controls.components.TextPlayerUpdate
 import eu.kanade.tachiyomi.ui.player.controls.components.ThumbnailPreview
 import eu.kanade.tachiyomi.ui.player.controls.components.VolumeSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
+import eu.kanade.tachiyomi.ui.player.utils.NextEpisodeTiming
 import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
@@ -224,6 +227,7 @@ fun PlayerControls(
                 val compactControls =
                     LocalConfiguration.current.screenWidthDp < COMPACT_PLAYER_CONTROLS_MAX_WIDTH_DP
                 val compactBottomControls = createRef()
+                val nextEpisodeAlone = createRef()
 
                 LaunchedEffect(volumePercent, isVolumeSliderShown) {
                     delay(2000)
@@ -514,6 +518,61 @@ fun PlayerControls(
                         isCastEnabled = { playerPreferences.enableCast().get() },
                     )
                 }
+                // AniTenshi: «Next episode» near the end of the episode (preview "Prossimo episodio nel player", all
+                // choices A): from the start of the ending when it is known, otherwise in the last 90 seconds, never
+                // on the last episode (NextEpisodeTiming). With the controls it takes the place of the skip or custom
+                // button (4A); with them hidden it stays alone in the corner until the end (3A). Not with the lock,
+                // with a panel open, while an episode loads or in picture in picture.
+                val nextEpisodeFrom by remember {
+                    derivedStateOf {
+                        NextEpisodeTiming.showFrom(
+                            endingStarts = indexedChapters
+                                .filter { NextEpisodeTiming.isEnding(it.chapterType, it.name) }
+                                .map { it.start },
+                            duration = duration,
+                        )
+                    }
+                }
+                val isInPictureInPicture by viewModel.isInPictureInPicture.collectAsState()
+                val showNextEpisode by remember {
+                    derivedStateOf {
+                        NextEpisodeTiming.isShown(position, duration, nextEpisodeFrom, hasNextEpisode) &&
+                            !isLoadingEpisode && !isInPictureInPicture && !areControlsLocked
+                    }
+                }
+                val playlistForNext by viewModel.currentPlaylist.collectAsState()
+                val episodeForNext by viewModel.currentEpisode.collectAsState()
+                val nextEpisodeName = remember(playlistForNext, episodeForNext) {
+                    val index = playlistForNext.indexOfFirst { it.id == episodeForNext?.id }
+                    if (index >= 0) playlistForNext.getOrNull(index + 1)?.name else null
+                }
+                val nextEpisodeButton: @Composable () -> Unit = {
+                    NextEpisodeButton(
+                        nextEpisodeName = nextEpisodeName,
+                        onClick = { viewModel.changeEpisode(false) },
+                        // 2A: with Auto-play on, a ring fills until the video ends and Auto-play starts the next one
+                        autoPlayProgress = if (autoPlayEnabled) {
+                            { NextEpisodeTiming.autoPlayProgress(position, duration, nextEpisodeFrom) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                val sheetOpen by viewModel.sheetShown.collectAsState()
+                val panelOpen by viewModel.panelShown.collectAsState()
+                val dialogOpen by viewModel.dialogShown.collectAsState()
+                AnimatedVisibility(
+                    visible = showNextEpisode && !controlsShown && !seekBarShown && sheetOpen == Sheets.None &&
+                        panelOpen == Panels.None && dialogOpen == Dialogs.None,
+                    enter = fadeIn(playerControlsEnterAnimationSpec()),
+                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    modifier = Modifier.constrainAs(nextEpisodeAlone) {
+                        end.linkTo(parent.end)
+                        bottom.linkTo(parent.bottom, 24.dp)
+                    },
+                ) {
+                    nextEpisodeButton()
+                }
                 // Bottom right controls
                 val skipIntroButton by viewModel.skipIntroText.collectAsState()
                 val customButtonTitle by viewModel.primaryButtonTitle.collectAsState()
@@ -558,6 +617,7 @@ fun PlayerControls(
                                 },
                             )
                         },
+                        nextEpisodeButton = if (showNextEpisode) nextEpisodeButton else null,
                     )
                 }
                 // Bottom left controls
@@ -636,6 +696,7 @@ fun PlayerControls(
                                 },
                             )
                         },
+                        nextEpisodeButton = if (showNextEpisode) nextEpisodeButton else null,
                     )
                 }
 

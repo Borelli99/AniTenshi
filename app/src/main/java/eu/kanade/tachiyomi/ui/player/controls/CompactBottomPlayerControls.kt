@@ -55,6 +55,8 @@ fun CompactBottomPlayerControls(
     onAspectClick: () -> Unit,
     onPipClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // AniTenshi: the «Next episode» button, when it shows, in place of the skip or custom button (choice 4A)
+    nextEpisodeButton: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val playerPreferences = remember(context) { context.appGraph.playerPreferences }
@@ -90,14 +92,18 @@ fun CompactBottomPlayerControls(
                     }
                 }
             }
-            PlayerSkipOrCustomButton(
-                mpv = mpv,
-                customButton = customButton,
-                customButtonTitle = customButtonTitle,
-                skipIntroButton = skipIntroButton,
-                onPressSkipIntroButton = onPressSkipIntroButton,
-                endPadding = 0.dp,
-            )
+            if (nextEpisodeButton != null) {
+                nextEpisodeButton()
+            } else {
+                PlayerSkipOrCustomButton(
+                    mpv = mpv,
+                    customButton = customButton,
+                    customButtonTitle = customButtonTitle,
+                    skipIntroButton = skipIntroButton,
+                    onPressSkipIntroButton = onPressSkipIntroButton,
+                    endPadding = 0.dp,
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),

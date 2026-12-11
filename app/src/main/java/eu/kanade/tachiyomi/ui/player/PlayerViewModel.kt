@@ -109,6 +109,7 @@ import eu.kanade.tachiyomi.ui.player.utils.AudioLanguageTarget
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.LateAudioPick
+import eu.kanade.tachiyomi.ui.player.utils.SeekFlags
 import eu.kanade.tachiyomi.ui.player.utils.SubtitleChoice
 import eu.kanade.tachiyomi.ui.player.utils.SubtitlesForAudio
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
@@ -985,12 +986,17 @@ class PlayerViewModel(
     }
 
     fun seekBy(offset: Int, precise: Boolean = false) {
-        mpv.command("seek", offset.toString(), if (precise) "relative+exact" else "relative")
+        mpv.command("seek", offset.toString(), SeekFlags.relative(precise, playsSeparateAudio()))
     }
 
     fun seekTo(position: Int, precise: Boolean = true) {
         if (position !in 0..(mpv.getPropertyInt("duration") ?: 0)) return
-        mpv.command("seek", position.toString(), if (precise) "absolute" else "absolute+keyframes")
+        mpv.command("seek", position.toString(), SeekFlags.absolute(precise, playsSeparateAudio()))
+    }
+
+    /** AniTenshi: whether the audio that plays is a separate file, which needs exact seeks; see [SeekFlags]. */
+    private fun playsSeparateAudio(): Boolean {
+        return mpv.getPropertyBoolean("current-tracks/audio/external") == true
     }
 
     fun changeBrightnessTo(

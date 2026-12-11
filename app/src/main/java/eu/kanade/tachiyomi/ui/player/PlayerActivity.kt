@@ -1577,6 +1577,9 @@ class PlayerActivity : BaseActivity() {
         }
 
         viewModel.isLoadingTracks.update { _ -> false }
+        // AniTenshi: the tracks get picked on the next change of the track list, but there may be none: the
+        // last one can come before the line above, and a track that fails to load changes nothing
+        runOnUiThread { if (!player.isExiting) viewModel.loadTracks() }
     }
 
     private fun setupChapters() {

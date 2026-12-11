@@ -108,6 +108,7 @@ import eu.kanade.tachiyomi.ui.player.utils.AniSkipApi
 import eu.kanade.tachiyomi.ui.player.utils.AudioLanguageTarget
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.LateAudioPick
 import eu.kanade.tachiyomi.ui.player.utils.SubtitleChoice
 import eu.kanade.tachiyomi.ui.player.utils.SubtitlesForAudio
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
@@ -332,6 +333,9 @@ class PlayerViewModel(
     val selectedAudio = _selectedAudio.asStateFlow()
 
     val isLoadingTracks = MutableStateFlow(true)
+
+    // AniTenshi: picks an audio track when the file would otherwise play without sound
+    private val lateAudioPick = LateAudioPick()
     val isCasting = MutableStateFlow(false)
 
     private val _hosterList = MutableStateFlow<List<Hoster>>(emptyList())
@@ -547,8 +551,31 @@ class PlayerViewModel(
 
             if (!isLoadingTracks.value) {
                 onFinishLoadingTracks()
+            } else {
+                pickLateAudio()
             }
         }
+    }
+
+    /**
+     * AniTenshi: the track list changed after the tracks were picked: if no audio plays, e.g. because the
+     * audio tracks came in later, picks one as [onFinishLoadingTracks] would; see [LateAudioPick].
+     */
+    private fun pickLateAudio() {
+        if (!lateAudioPick.shouldPick(mpv.getPropertyInt("aid"), audioTracks.value)) return
+        val audio = automaticAudio() ?: return
+        logcat { "No audio played after the tracks were picked, picking '${audio.name}'" }
+        mpv.setPropertyInt("aid", audio.id)
+        followAudioWithSubtitles(audio.id)
+    }
+
+    /** AniTenshi: the audio track to pick by itself: the show's language, else the first track, never "Off". */
+    private fun automaticAudio(): VideoTrack? {
+        return trackSelect.getPreferredTrackIndex(
+            audioTracks.value,
+            subtitle = false,
+            audioLanguages = audioTarget?.languages,
+        ) ?: audioTracks.value.firstOrNull { it.id != -1 }
     }
 
     private fun populateTracks(): Boolean {
@@ -592,13 +619,7 @@ class PlayerViewModel(
         if (!populateTracks()) return
 
         // AniTenshi: the audio is worked out first, since the subtitles to pick depend on its language
-        val preferredAudio = trackSelect.getPreferredTrackIndex(
-            audioTracks.value,
-            subtitle = false,
-            audioLanguages = audioTarget?.languages,
-        )
-        // AniTenshi: never "Off" when picking automatically
-        val audio = preferredAudio ?: audioTracks.value.firstOrNull { it.id != -1 }
+        val audio = automaticAudio()
 
         // AniTenshi: the subtitles picked by hand for this show come first (see SubtitleChoice),
         // then the preferred language with the forced-track rule of TrackSelect
@@ -634,6 +655,7 @@ class PlayerViewModel(
             followAudioWithSubtitles(it.id)
         }
 
+        lateAudioPick.onTracksPicked()
         isLoadingTracks.update { _ -> true }
         updateIsLoadingEpisode(false)
         setPausedState()
@@ -697,6 +719,7 @@ class PlayerViewModel(
 
     /** Called when the user picks an audio track; remembers its language for this anime. */
     fun selectAudio(id: Int) {
+        lateAudioPick.onUserPick()
         mpv.setPropertyInt("aid", id)
         followAudioWithSubtitles(id)
         val track = audioTracks.value.firstOrNull { it.id == id }?.takeIf { it.id != -1 } ?: return
@@ -2121,6 +2144,7 @@ class PlayerViewModel(
      */
     fun onVideoHandedToPlayer() {
         playbackId++
+        lateAudioPick.onNewFile()
     }
 
     /**

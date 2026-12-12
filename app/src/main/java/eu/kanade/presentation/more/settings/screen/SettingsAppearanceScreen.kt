@@ -24,6 +24,7 @@ import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import eu.kanade.tachiyomi.util.system.isTelevision
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDateTime
@@ -110,7 +111,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
                             value = themeMode,
                             onItemClick = {
                                 themeModePref.set(it)
-                                setAppCompatDelegateThemeMode(it)
+                                setAppCompatDelegateThemeMode(it, context.isTelevision())
                             },
                         )
 

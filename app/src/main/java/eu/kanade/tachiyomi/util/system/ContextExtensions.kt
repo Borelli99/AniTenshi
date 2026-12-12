@@ -150,7 +150,9 @@ fun Context.createReaderThemeContext(): Context {
 
         // Automatic bg uses activity background by default
         ReaderPreferences.ReaderTheme.AUTOMATIC -> when (themeMode) {
-            ThemeMode.SYSTEM -> applicationContext.isNightMode()
+            // AniTenshi: "System" is dark on a TV, as in setAppCompatDelegateThemeMode
+            ThemeMode.SYSTEM -> isTelevision() || applicationContext.isNightMode()
+
             else -> themeMode == ThemeMode.DARK
         }
 

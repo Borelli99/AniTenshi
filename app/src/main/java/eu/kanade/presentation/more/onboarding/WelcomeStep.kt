@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
+import eu.kanade.tachiyomi.util.system.isTelevision
 import mihon.app.di.appGraph
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.AniTenshiMark
@@ -47,7 +48,7 @@ internal class WelcomeStep : OnboardingStep {
                 value = themeMode,
                 onItemClick = {
                     themeModePref.set(it)
-                    setAppCompatDelegateThemeMode(it)
+                    setAppCompatDelegateThemeMode(it, context.isTelevision())
                 },
             )
         }

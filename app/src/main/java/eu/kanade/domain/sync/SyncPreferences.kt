@@ -47,6 +47,16 @@ class SyncPreferences(
         "",
     )
 
+    /**
+     * AniTenshi: the refresh token of a sign-in with a code, on devices without Google Play services (see
+     * GoogleDeviceAuth). Blank when Drive is connected through Play services, or not connected. App state: never in
+     * backups nor in the sync.
+     */
+    fun googleDriveCodeRefreshToken() = preferenceStore.getString(
+        Preference.appStateKey("google_drive_code_refresh_token"),
+        "",
+    )
+
     // AniTenshi: tokens of the old sign-in through the browser (up to 1.0.16). Only read by the migration to the
     // Play services sign-in, which deletes them.
     fun googleDriveAccessToken() = preferenceStore.getString(

@@ -34,6 +34,11 @@ android {
 
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
         buildConfigField("Long", "DISCORD_APP_ID", "1173423931865170070L")
+        // AniTenshi: Google's "TVs and Limited Input devices" OAuth client, for the Google Drive sign-in with a code
+        // on devices without Google Play services (Fire OS). From the GitHub secrets of the same names (environment)
+        // or Gradle properties; blank in local builds and forks, and there Drive stays hidden on those devices.
+        buildConfigField("String", "GOOGLE_TV_CLIENT_ID", googleTvClientValue("GOOGLE_TV_CLIENT_ID"))
+        buildConfigField("String", "GOOGLE_TV_CLIENT_SECRET", googleTvClientValue("GOOGLE_TV_CLIENT_SECRET"))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -448,6 +453,16 @@ val currentTime = getCurrentTime()
 
 fun ApplicationVariant.buildConfigField(type: String, name: String, value: Provider<String>) {
     buildConfigFields?.put(name, value.map { BuildConfigField(type, it, null) })
+}
+
+// AniTenshi: one value of Google's TV OAuth client, from the environment (GitHub secret) or a Gradle property, as a
+// quoted Java string for BuildConfig: "" when not given. Never printed.
+fun googleTvClientValue(name: String): String {
+    val value = providers.environmentVariable(name)
+        .orElse(providers.gradleProperty(name))
+        .getOrElse("")
+        .trim()
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 
 androidComponents {

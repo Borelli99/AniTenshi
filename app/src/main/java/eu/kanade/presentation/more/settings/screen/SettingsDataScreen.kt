@@ -45,6 +45,7 @@ import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.data.StorageInfo
 import eu.kanade.presentation.more.settings.screen.data.SyncSettingsSelector
+import eu.kanade.presentation.more.settings.screen.data.rememberGoogleDriveOffered
 import eu.kanade.presentation.more.settings.screen.data.rememberGoogleDriveSignIn
 import eu.kanade.presentation.more.settings.widget.BasePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
@@ -61,7 +62,6 @@ import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
 import eu.kanade.tachiyomi.util.system.DeviceUtil
-import eu.kanade.tachiyomi.util.system.rememberHasGooglePlayServices
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.Dispatchers
@@ -599,10 +599,10 @@ data object SettingsDataScreen : SearchableSettings {
     private fun getSyncPreferences(syncPreferences: SyncPreferences, syncService: Int): List<Preference> {
         val syncServiceType = SyncManager.SyncService.fromInt(syncService)
         val serviceOn = syncServiceType != SyncManager.SyncService.NONE
-        // AniTenshi: Google Drive is offered only with Google Play services (not on Fire OS), unless it is already
-        // the chosen service, so it can still be changed
+        // AniTenshi: Google Drive is offered where it can be connected (Google Play services, or a code with the TV
+        // client), or when it is already the chosen service, so it can still be changed
         val offerGoogleDrive =
-            rememberHasGooglePlayServices() || syncServiceType == SyncManager.SyncService.GOOGLE_DRIVE
+            rememberGoogleDriveOffered() || syncServiceType == SyncManager.SyncService.GOOGLE_DRIVE
 
         val syncGroup = Preference.PreferenceGroup(
             title = stringResource(TLMR.strings.anitenshi_data_group_sync),

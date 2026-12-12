@@ -1676,4 +1676,10 @@
     <string name="anitenshi_onboarding_done_body_side">You move around with the three round buttons on the left.</string>
     <string name="anitenshi_onboarding_restore_title">Restore a backup</string>
     <string name="anitenshi_onboarding_restore_body">Used AniTenshi on another device? A backup brings back your library.</string>
+    <string name="anitenshi_google_drive_code_title">Connect Google Drive</string>
+    <string name="anitenshi_google_drive_code_steps">On your phone, open the address, type the code and choose your account.</string>
+    <string name="anitenshi_google_drive_code_asking">Asking Google for a code…</string>
+    <string name="anitenshi_google_drive_code_waiting">Waiting for your phone…</string>
+    <string name="anitenshi_google_drive_code_denied">Access was refused on the phone. You can try again.</string>
+    <string name="anitenshi_google_drive_code_expired">The code has expired. Try again to get a new one.</string>
 </resources>

@@ -1584,4 +1584,10 @@
   <string name="anitenshi_onboarding_done_body_side">Ti muovi con i tre pulsanti rotondi a sinistra.</string>
   <string name="anitenshi_onboarding_restore_title">Ripristina un backup</string>
   <string name="anitenshi_onboarding_restore_body">Hai già usato AniTenshi su un altro dispositivo? Con un backup ritrovi la tua libreria.</string>
+  <string name="anitenshi_google_drive_code_title">Collega Google Drive</string>
+  <string name="anitenshi_google_drive_code_steps">Sul telefono apri l\'indirizzo, scrivi il codice e scegli il tuo account.</string>
+  <string name="anitenshi_google_drive_code_asking">Chiedo un codice a Google…</string>
+  <string name="anitenshi_google_drive_code_waiting">Aspetto la conferma dal telefono…</string>
+  <string name="anitenshi_google_drive_code_denied">Sul telefono l\'accesso è stato negato. Puoi riprovare.</string>
+  <string name="anitenshi_google_drive_code_expired">Il codice è scaduto. Riprova per averne uno nuovo.</string>
 </resources>

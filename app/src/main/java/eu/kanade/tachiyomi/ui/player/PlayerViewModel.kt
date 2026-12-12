@@ -1137,8 +1137,13 @@ class PlayerViewModel(
         return dm.widthPixels / dm.heightPixels.toDouble()
     }
 
+    // The rotate button only lasts for this player session, so the setting keeps the user's choice.
+    private val _orientationOverride = MutableStateFlow<PlayerOrientation?>(null)
+    val orientationOverride = _orientationOverride.asStateFlow()
+
     fun cycleScreenRotations() {
-        val next = when (playerPreferences.defaultPlayerOrientationType().get()) {
+        val current = _orientationOverride.value ?: playerPreferences.defaultPlayerOrientationType().get()
+        val next = when (current) {
             PlayerOrientation.Landscape,
             PlayerOrientation.ReverseLandscape,
             PlayerOrientation.SensorLandscape,
@@ -1146,7 +1151,7 @@ class PlayerViewModel(
 
             else -> PlayerOrientation.SensorLandscape
         }
-        playerPreferences.defaultPlayerOrientationType().set(next)
+        _orientationOverride.value = next
     }
 
     fun handleLuaInvocation(property: String, value: String) {

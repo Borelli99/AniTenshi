@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -237,10 +239,20 @@ fun AppBarActions(
             state = rememberTooltipState(),
             focusable = false,
         ) {
-            IconButton(
-                onClick = it.onClick,
-                enabled = it.enabled,
-            ) {
+            // AniTenshi: the badge is drawn over the button, not inside it: the button clips its content to its
+            // circle, which cut off the right side of a two-digit number. The badge hangs from an empty box the
+            // size of the icon, in the icon's place, so it sits where it always did.
+            Box(contentAlignment = Alignment.Center) {
+                IconButton(
+                    onClick = it.onClick,
+                    enabled = it.enabled,
+                ) {
+                    Icon(
+                        imageVector = it.icon,
+                        tint = it.iconTint ?: LocalContentColor.current,
+                        contentDescription = if (it.badge > 0) "${it.title}, ${it.badge}" else it.title,
+                    )
+                }
                 if (it.badge > 0) {
                     BadgedBox(
                         badge = {
@@ -252,18 +264,8 @@ fun AppBarActions(
                             }
                         },
                     ) {
-                        Icon(
-                            imageVector = it.icon,
-                            tint = it.iconTint ?: LocalContentColor.current,
-                            contentDescription = "${it.title}, ${it.badge}",
-                        )
+                        Spacer(Modifier.size(24.dp))
                     }
-                } else {
-                    Icon(
-                        imageVector = it.icon,
-                        tint = it.iconTint ?: LocalContentColor.current,
-                        contentDescription = it.title,
-                    )
                 }
             }
         }

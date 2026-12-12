@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 
 fun isTvBox(context: Context): Boolean {
     val pm: PackageManager = context.packageManager
@@ -42,4 +45,24 @@ fun isTvBox(context: Context): Boolean {
 
     // Default: No TV - use SAF
     return false
+}
+
+// AniTenshi: strict TV check (Android TV, Google TV, Fire TV), used for the remote-control layout.
+// Unlike isTvBox() above (which also flags boxes without a Files app, for storage), this only
+// matches a TV ui mode, the leanback feature or Amazon's Fire TV feature, so phones and tablets
+// never match. Nothing here needs Google services: Fire OS has none.
+fun Context.isTelevision(): Boolean {
+    val uiModeType = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
+    return uiModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+        packageManager.hasSystemFeature(FIRE_TV_FEATURE)
+}
+
+private const val FIRE_TV_FEATURE = "amazon.hardware.fire_tv"
+
+// AniTenshi: Compose helper for isTelevision(); the answer cannot change while the app runs.
+@Composable
+fun rememberIsTelevision(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { context.isTelevision() }
 }

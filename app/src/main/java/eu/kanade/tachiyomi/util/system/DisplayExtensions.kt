@@ -20,7 +20,9 @@ private const val TABLET_UI_MIN_SCREEN_WIDTH_LANDSCAPE_DP = 600
 fun Context.prepareTabletUiContext(uiPreferences: UiPreferences): Context {
     val configuration = resources.configuration
     val expected = when (uiPreferences.tabletUiMode.get()) {
-        TabletUiMode.AUTOMATIC ->
+        // AniTenshi: a TV (960x540 dp at 1080p) would get the phone layout; give it the tablet
+        // layout, with the round section buttons in a column, which suits the remote.
+        TabletUiMode.AUTOMATIC -> isTelevision() ||
             configuration.smallestScreenWidthDp >= when (configuration.orientation) {
                 Configuration.ORIENTATION_PORTRAIT -> TABLET_UI_MIN_SCREEN_WIDTH_PORTRAIT_DP
                 else -> TABLET_UI_MIN_SCREEN_WIDTH_LANDSCAPE_DP

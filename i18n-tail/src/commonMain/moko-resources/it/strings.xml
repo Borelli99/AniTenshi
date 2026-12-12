@@ -1584,10 +1584,14 @@
   <string name="anitenshi_onboarding_done_body_side">Ti muovi con i tre pulsanti rotondi a sinistra.</string>
   <string name="anitenshi_onboarding_restore_title">Ripristina un backup</string>
   <string name="anitenshi_onboarding_restore_body">Hai già usato AniTenshi su un altro dispositivo? Con un backup ritrovi la tua libreria.</string>
-  <string name="anitenshi_google_drive_code_title">Collega Google Drive</string>
-  <string name="anitenshi_google_drive_code_steps">Sul telefono apri l\'indirizzo, scrivi il codice e scegli il tuo account.</string>
-  <string name="anitenshi_google_drive_code_asking">Chiedo un codice a Google…</string>
-  <string name="anitenshi_google_drive_code_waiting">Aspetto la conferma dal telefono…</string>
-  <string name="anitenshi_google_drive_code_denied">Sul telefono l\'accesso è stato negato. Puoi riprovare.</string>
-  <string name="anitenshi_google_drive_code_expired">Il codice è scaduto. Riprova per averne uno nuovo.</string>
+  <string name="anitenshi_google_drive_browser_title">Collega Google Drive</string>
+  <string name="anitenshi_google_drive_browser_steps">Si apre il browser: accedi al tuo account Google e poi torna qui.</string>
+  <string name="anitenshi_google_drive_browser_keyboard">Per scrivere più comodamente, usa l\'app Fire TV sul telefono come tastiera.</string>
+  <string name="anitenshi_google_drive_browser_open">Apri il browser</string>
+  <string name="anitenshi_google_drive_browser_waiting">Aspetto l\'accesso nel browser…</string>
+  <string name="anitenshi_google_drive_browser_connecting">Collego Google Drive…</string>
+  <string name="anitenshi_google_drive_no_browser">Su questo dispositivo non c\'è un browser per accedere a Google.</string>
+  <string name="anitenshi_google_drive_no_answer">Nessun accesso entro 10 minuti. Riprova.</string>
+  <string name="anitenshi_google_drive_page_done">Accesso fatto. Torna su AniTenshi.</string>
+  <string name="anitenshi_google_drive_page_refused">Accesso non completato. Torna su AniTenshi.</string>
 </resources>

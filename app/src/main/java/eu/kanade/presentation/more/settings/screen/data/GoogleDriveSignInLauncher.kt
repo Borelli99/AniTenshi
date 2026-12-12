@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSignIn
@@ -17,17 +18,18 @@ import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSignIn
  * sign-in; when Google has to show its own screen (account choice and permission) it opens on top of the app and
  * its answer finishes the sign-in.
  *
- * Without Google Play services (Fire OS) it opens instead the window of the sign-in with a code
- * ([GoogleDriveCodeDialog]), when the build has the TV client.
+ * Without Google Play services (Fire OS) it opens instead the window of the sign-in through the browser
+ * ([GoogleDriveBrowserDialog]), when the build has the "Desktop app" client. The window stays open if the activity
+ * is recreated while the browser is in front.
  */
 @Composable
 @Suppress("TooGenericExceptionCaught", "SwallowedException")
 fun rememberGoogleDriveSignIn(): () -> Unit {
     val context = LocalContext.current
-    val withCode = remember(context) { GoogleDriveSignIn.usesCode(context) }
-    var showCode by remember { mutableStateOf(false) }
-    if (showCode) {
-        GoogleDriveCodeDialog(onDismissRequest = { showCode = false })
+    val withBrowser = remember(context) { GoogleDriveSignIn.usesBrowser(context) }
+    var showBrowser by rememberSaveable { mutableStateOf(false) }
+    if (showBrowser) {
+        GoogleDriveBrowserDialog(onDismissRequest = { showBrowser = false })
     }
 
     val googleScreen = rememberLauncherForActivityResult(
@@ -36,10 +38,10 @@ fun rememberGoogleDriveSignIn(): () -> Unit {
         GoogleDriveSignIn.finish(context, allowed = result.resultCode == Activity.RESULT_OK, data = result.data)
     }
 
-    return remember(context, googleScreen, withCode) {
+    return remember(context, googleScreen, withBrowser) {
         {
-            if (withCode) {
-                showCode = true
+            if (withBrowser) {
+                showBrowser = true
             } else {
                 GoogleDriveSignIn.start(context) { screen ->
                     try {
@@ -55,8 +57,9 @@ fun rememberGoogleDriveSignIn(): () -> Unit {
 }
 
 /**
- * AniTenshi: Google Drive can be connected on this device: through Google Play services, or with a code where they
- * are missing and the build has the TV client. Otherwise (Fire OS with a local build or a fork) it stays hidden.
+ * AniTenshi: Google Drive can be connected on this device: through Google Play services, or through the browser
+ * where they are missing and the build has the "Desktop app" client. Otherwise (Fire OS with a local build or a
+ * fork) it stays hidden.
  */
 @Composable
 fun rememberGoogleDriveOffered(): Boolean {

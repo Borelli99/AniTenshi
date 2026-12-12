@@ -277,11 +277,8 @@ class GoogleDriveSyncService(
  *   long-lived token; the token comes without any screen for as long as the person hasn't removed the app's access.
  *   Google recognises the app by its package name and signing certificate (the "Android" OAuth client of the Google
  *   Cloud project).
- * - The sign-in with a code ([GoogleDeviceAuth]), on devices without Play services (Fire OS): a refresh token kept on
- *   the device ([SyncPreferences.googleDriveCodeRefreshToken]) gives the access token.
- *
- * It replaces the sign-in through the browser with a "Desktop app" client, which needed the client secret inside
- * the APK.
+ * - The sign-in through the browser ([GoogleBrowserAuth]), on devices without Play services (Fire OS): a refresh
+ *   token kept on the device ([SyncPreferences.googleDriveBrowserRefreshToken]) gives the access token.
  */
 class GoogleDriveService(private val context: Context) {
     var driveService: Drive? = null
@@ -320,23 +317,23 @@ class GoogleDriveService(private val context: Context) {
     }
 
     /**
-     * Finishes a sign-in with a code: [tokens] are what Google gave once the person allowed access on the phone.
+     * Finishes a sign-in through the browser: [tokens] are what Google gave for the code the browser brought back.
      * Keeps the refresh token for the next syncs, then [connect]s. Throws when Drive refuses the token.
      */
     @Suppress("TooGenericExceptionCaught")
-    suspend fun connectWithCode(tokens: GoogleDeviceAuth.Tokens) {
+    suspend fun connectWithBrowser(tokens: GoogleBrowserAuth.Tokens) {
         // Kept first: a sync starting as soon as Drive is connected must already find it
-        syncPreferences.googleDriveCodeRefreshToken().set(tokens.refreshToken)
+        syncPreferences.googleDriveBrowserRefreshToken().set(tokens.refreshToken)
         try {
             connect(tokens.accessToken)
         } catch (e: Throwable) {
-            syncPreferences.googleDriveCodeRefreshToken().delete()
+            syncPreferences.googleDriveBrowserRefreshToken().delete()
             throw e
         }
     }
 
-    /** Connected with a code (no Play services) rather than through Play services. */
-    private fun connectedWithCode(): Boolean = syncPreferences.googleDriveCodeRefreshToken().get().isNotBlank()
+    /** Connected through the browser (no Play services) rather than through Play services. */
+    private fun connectedWithBrowser(): Boolean = syncPreferences.googleDriveBrowserRefreshToken().get().isNotBlank()
 
     /**
      * Disconnects this device from Google Drive: asks Google to drop the app's access (best effort) and forgets the
@@ -344,10 +341,10 @@ class GoogleDriveService(private val context: Context) {
      */
     suspend fun signOut() {
         val account = syncPreferences.googleDriveAccount().get()
-        val codeRefreshToken = syncPreferences.googleDriveCodeRefreshToken().get()
-        if (codeRefreshToken.isNotBlank()) {
+        val browserRefreshToken = syncPreferences.googleDriveBrowserRefreshToken().get()
+        if (browserRefreshToken.isNotBlank()) {
             runCatching {
-                GoogleDeviceAuth.fromBuild()?.revoke(codeRefreshToken)
+                GoogleBrowserAuth.fromBuild()?.revoke(browserRefreshToken)
             }.onFailure { e -> logcat(LogPriority.WARN, throwable = e) { "AniTenshi: Google access revoke" } }
         } else if (account.isNotBlank()) {
             runCatching {
@@ -371,7 +368,7 @@ class GoogleDriveService(private val context: Context) {
         if (!syncPreferences.googleDriveConnected().get()) {
             throw Exception(context.stringResource(TLMR.strings.google_drive_not_signed_in))
         }
-        val token = if (connectedWithCode()) accessTokenFromCode() else accessTokenFromPlayServices()
+        val token = if (connectedWithBrowser()) accessTokenFromBrowser() else accessTokenFromPlayServices()
         setupGoogleDriveService(token)
     }
 
@@ -405,18 +402,18 @@ class GoogleDriveService(private val context: Context) {
     }
 
     /**
-     * The access token from the refresh token of a sign-in with a code. When Google refuses it (access removed in
-     * the Google account) Drive is marked as not connected and the person is asked to connect again.
+     * The access token from the refresh token of a sign-in through the browser. When Google refuses it (access removed
+     * in the Google account) Drive is marked as not connected and the person is asked to connect again.
      */
     @Suppress("TooGenericExceptionThrown")
-    private suspend fun accessTokenFromCode(): String {
-        // An APK built without the TV client can't refresh the token: connecting again needs one that has it
-        val auth = GoogleDeviceAuth.fromBuild() ?: run {
+    private suspend fun accessTokenFromBrowser(): String {
+        // An APK built without the "Desktop app" client can't refresh the token: connecting again needs one with it
+        val auth = GoogleBrowserAuth.fromBuild() ?: run {
             forgetConnection()
             throw Exception(context.stringResource(TLMR.strings.anitenshi_google_drive_access_expired))
         }
         val result = try {
-            auth.refresh(syncPreferences.googleDriveCodeRefreshToken().get())
+            auth.refresh(syncPreferences.googleDriveBrowserRefreshToken().get())
         } catch (e: IOException) {
             logcat(LogPriority.ERROR, throwable = e) { "AniTenshi: Google Drive token" }
             // Seen as a network problem by the sync job, which doesn't bother the person with those
@@ -424,14 +421,15 @@ class GoogleDriveService(private val context: Context) {
                 .apply { initCause(e) }
         }
         return when (result) {
-            is GoogleDeviceAuth.Refresh.Granted -> result.accessToken
+            is GoogleBrowserAuth.Refresh.Granted -> result.accessToken
 
-            GoogleDeviceAuth.Refresh.Revoked -> {
+            GoogleBrowserAuth.Refresh.Revoked -> {
                 forgetConnection()
                 throw Exception(context.stringResource(TLMR.strings.anitenshi_google_drive_access_expired))
             }
 
-            is GoogleDeviceAuth.Refresh.Failed -> throw Exception(GoogleDeviceAuth.errorMessage(context, result.error))
+            is GoogleBrowserAuth.Refresh.Failed ->
+                throw Exception(GoogleBrowserAuth.errorMessage(context, result.error))
         }
     }
 
@@ -443,8 +441,8 @@ class GoogleDriveService(private val context: Context) {
         val token = accessToken ?: return
         accessToken = null
         driveService = null
-        // With a code there is no cache: the next sync asks Google with the refresh token anyway
-        if (connectedWithCode()) return
+        // Through the browser there is no cache: the next sync asks Google with the refresh token anyway
+        if (connectedWithBrowser()) return
         Identity.getAuthorizationClient(context)
             .clearToken(ClearTokenRequest.builder().setToken(token).build())
             .addOnFailureListener { e -> logcat(LogPriority.WARN, throwable = e) { "AniTenshi: Google token cache" } }
@@ -453,7 +451,7 @@ class GoogleDriveService(private val context: Context) {
     private fun forgetConnection() {
         syncPreferences.googleDriveConnected().set(false)
         syncPreferences.googleDriveAccount().delete()
-        syncPreferences.googleDriveCodeRefreshToken().delete()
+        syncPreferences.googleDriveBrowserRefreshToken().delete()
         accessToken = null
         driveService = null
     }

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.util.focusHalo
 
 @Composable
 fun CurrentChapter(
@@ -57,6 +58,8 @@ fun CurrentChapter(
 ) {
     Box(
         modifier = modifier
+            // AniTenshi: the gold focus halo (remote control, keyboard)
+            .focusHalo(RoundedCornerShape(25))
             .clip(RoundedCornerShape(25))
             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6F))
             .clickable(onClick = onClick)

@@ -39,10 +39,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -57,6 +59,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.player.components.LocalSheetInitialFocus
+import tachiyomi.presentation.core.util.focusHaloInside
 
 /*
  * AniTenshi: the pieces of the player's sheets, in the look of the reader's settings panel (rounded cards, gold
@@ -232,9 +236,21 @@ fun PlayerSheetRow(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    // AniTenshi: on a TV the first selected row takes the focus when the panel opens (SheetInitialFocus)
+    val initialFocus = LocalSheetInitialFocus.current
+    val takesInitialFocus = remember(initialFocus) { selected && initialFocus?.claim() == true }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // AniTenshi: the gold focus halo (remote control, keyboard), inside the row
+            .focusHaloInside(RoundedCornerShape(14.dp))
+            .then(
+                if (takesInitialFocus && initialFocus != null) {
+                    Modifier.focusRequester(initialFocus.requester)
+                } else {
+                    Modifier
+                },
+            )
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) colors.surfaceContainerHigh else Color.Transparent)
             .selectable(selected = selected, role = role, onClick = onClick)

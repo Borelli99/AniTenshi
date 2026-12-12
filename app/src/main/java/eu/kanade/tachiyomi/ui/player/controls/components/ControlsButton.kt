@@ -46,6 +46,8 @@ import eu.kanade.presentation.theme.AniTenshiPalette
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.focusHalo
 
 @Composable
 fun ControlsButton(
@@ -65,6 +67,8 @@ fun ControlsButton(
 
     Box(
         modifier = modifier
+            // AniTenshi: the gold focus halo (remote control, keyboard)
+            .focusHalo(CircleShape)
             .combinedClickable(
                 enabled = enabled,
                 onClick = {
@@ -108,6 +112,8 @@ fun ControlsButton(
     val clickEvent = LocalPlayerButtonsClickEvent.current
     Box(
         modifier = modifier
+            // AniTenshi: the gold focus halo (remote control, keyboard)
+            .focusHalo(CircleShape)
             .combinedClickable(
                 onClick = {
                     clickEvent()
@@ -152,7 +158,10 @@ fun FilledControlsButton(
     val clickEvent = LocalPlayerButtonsClickEvent.current
 
     Box(
-        modifier = modifier.padding(end = endPadding),
+        modifier = modifier
+            .padding(end = endPadding)
+            // AniTenshi: the focus halo (remote control, keyboard), ivory on the gold button
+            .focusHalo(CircleShape, color = if (highlighted) FocusHaloDefaults.Ivory else FocusHaloDefaults.Gold),
     ) {
         Box(
             modifier = Modifier

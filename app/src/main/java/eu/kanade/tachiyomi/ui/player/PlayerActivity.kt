@@ -91,6 +91,7 @@ import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.util.system.isTelevision
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
@@ -165,6 +166,10 @@ class PlayerActivity : BaseActivity() {
     private var restoreAudioFocus: () -> Unit = {}
 
     private var pipRect: Rect? = null
+
+    // AniTenshi: Android TV, Google TV or Fire TV: the remote control drives the player (TvPlayerKeys)
+    private val isTelevisionDevice by lazy { isTelevision() }
+
     val isPipSupportedAndEnabled by lazy {
         packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
             playerPreferences.enablePip().get()
@@ -533,6 +538,17 @@ class PlayerActivity : BaseActivity() {
     @Suppress("DEPRECATION")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        // AniTenshi: on a TV, Back with the controls shown hides them; the next Back leaves the player
+        if (isTelevisionDevice &&
+            viewModel.controlsShown.value &&
+            !viewModel.areControlsLocked.value &&
+            viewModel.sheetShown.value == Sheets.None &&
+            viewModel.panelShown.value == Panels.None &&
+            viewModel.dialogShown.value == Dialogs.None
+        ) {
+            viewModel.hideControls()
+            return
+        }
         if (isPipSupportedAndEnabled && mpv.getPropertyBoolean("pause") == false &&
             playerPreferences.pipOnExit().get()
         ) {
@@ -1003,7 +1019,57 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    // AniTenshi: every key of the remote keeps the controls on screen a little longer (TV only)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isTelevisionDevice && event.action == KeyEvent.ACTION_DOWN) viewModel.onRemoteKeyPress()
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // AniTenshi: on a TV the remote keys that no button on screen took (TvPlayerKeys)
+        if (isTelevisionDevice && event != null) {
+            val overlayOpen = viewModel.sheetShown.value != Sheets.None ||
+                viewModel.panelShown.value != Panels.None ||
+                viewModel.dialogShown.value != Dialogs.None
+            val action = TvPlayerKeys.actionFor(
+                keyCode = keyCode,
+                controlsShown = viewModel.controlsShown.value,
+                overlayOpen = overlayOpen,
+                paused = viewModel.paused.value,
+                repeatCount = event.repeatCount,
+            )
+            when (action) {
+                TvPlayerAction.PauseAndShowControls -> {
+                    viewModel.pause()
+                    viewModel.showControls()
+                    return true
+                }
+
+                TvPlayerAction.ShowControls -> {
+                    viewModel.showControls()
+                    return true
+                }
+
+                TvPlayerAction.PlayPause -> {
+                    viewModel.pauseUnpause()
+                    return true
+                }
+
+                TvPlayerAction.SeekBackward -> {
+                    viewModel.handleLeftDoubleTap()
+                    return true
+                }
+
+                TvPlayerAction.SeekForward -> {
+                    viewModel.handleRightDoubleTap()
+                    return true
+                }
+
+                TvPlayerAction.Consume -> return true
+
+                TvPlayerAction.PassThrough -> Unit
+            }
+        }
         when (keyCode) {
             // AniTenshi: the volume buttons move the volume 5% at a time
             KeyEvent.KEYCODE_VOLUME_UP -> {

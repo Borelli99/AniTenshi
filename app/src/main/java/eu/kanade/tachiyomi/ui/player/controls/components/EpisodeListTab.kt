@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -21,13 +22,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.AniTenshiPalette
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloDefaults
 import kotlin.math.roundToInt
 
 private val TabShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
@@ -51,6 +55,11 @@ fun EpisodeListTab(
 ) {
     val latestOnOpen by rememberUpdatedState(onOpen)
     var pulled by remember { mutableFloatStateOf(0f) }
+    // AniTenshi: with a remote control or a keyboard the tab in focus gets a gold edge (the arrow sits at the edge
+    // of the screen, where a halo outside it would not show)
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused = interactionSource.collectIsFocusedAsState().value &&
+        LocalInputModeManager.current.inputMode == InputMode.Keyboard
     Box(
         modifier = modifier
             // The touch area is a bit larger than the arrow: 20 dp more to the left, 8 above and below
@@ -74,7 +83,7 @@ fun EpisodeListTab(
                 }
             }
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
                 onClick = onOpen,
@@ -86,7 +95,11 @@ fun EpisodeListTab(
                 .offset { IntOffset(pulled.roundToInt(), 0) }
                 .size(width = 28.dp, height = 64.dp)
                 .background(PlayerPillColor, TabShape)
-                .border(1.dp, PlayerPillBorder, TabShape),
+                .border(
+                    if (focused) FocusHaloDefaults.StrokeWidth else 1.dp,
+                    if (focused) FocusHaloDefaults.Gold else PlayerPillBorder,
+                    TabShape,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

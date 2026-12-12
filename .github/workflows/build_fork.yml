@@ -70,6 +70,7 @@ jobs:
           --tests "eu.kanade.tachiyomi.ui.player.utils.SubtitleChoiceTest"
           --tests "eu.kanade.tachiyomi.ui.player.utils.LateAudioPickTest"
           --tests "eu.kanade.tachiyomi.ui.player.utils.SeekFlagsTest"
+          --tests "eu.kanade.tachiyomi.ui.player.TvPlayerKeysTest"
           --tests "eu.kanade.tachiyomi.ui.home.ContinueSelectionTest"
           :presentation-widget:testDebugUnitTest
           --tests "tachiyomi.presentation.widget.entries.continuing.ContinueWidgetLayoutTest"

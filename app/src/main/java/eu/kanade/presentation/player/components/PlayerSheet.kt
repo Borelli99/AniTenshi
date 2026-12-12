@@ -24,6 +24,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -50,7 +51,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -58,8 +61,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -72,6 +81,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import eu.kanade.presentation.theme.colorscheme.AniTenshiColorScheme
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -131,6 +141,10 @@ fun PlayerSheet(
     )
     val maxHeight = configuration.screenHeightDp.dp * BOTTOM_SHEET_MAX_HEIGHT_FRACTION
 
+    val isTelevision = rememberIsTelevision()
+    val contentFocus = remember { FocusRequester() }
+    val initialFocus = remember { SheetInitialFocus() }
+
     var backgroundAlpha by remember { mutableFloatStateOf(0f) }
     val alpha by animateFloatAsState(
         backgroundAlpha,
@@ -163,6 +177,8 @@ fun PlayerSheet(
     PlayerSheetTheme {
         Box(
             modifier = Modifier
+                // AniTenshi: the dark backdrop closes the panel on a tap, but never takes the focus of a remote
+                .focusProperties { canFocus = false }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -201,6 +217,8 @@ fun PlayerSheet(
                                 .heightIn(max = maxHeight)
                         },
                     )
+                    // AniTenshi: only there to stop taps reaching the backdrop: not a stop for the remote
+                    .focusProperties { canFocus = false }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -243,7 +261,11 @@ fun PlayerSheet(
                         enabled = anchoredDraggableState.targetValue == 0,
                         onBack = internalOnDismissRequest,
                     )
-                    Column {
+                    Column(
+                        modifier = Modifier
+                            .focusRequester(contentFocus)
+                            .focusGroup(),
+                    ) {
                         if (!onSide) {
                             Box(
                                 modifier = Modifier
@@ -253,10 +275,25 @@ fun PlayerSheet(
                                     .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)),
                             )
                         }
-                        content()
+                        CompositionLocalProvider(LocalSheetInitialFocus provides initialFocus) {
+                            content()
+                        }
                     }
                 },
             )
+
+            // AniTenshi: on a TV the panel opens with the focus on the item in use, or else on its first item
+            if (isTelevision) {
+                LaunchedEffect(Unit) {
+                    repeat(INITIAL_FOCUS_TRIES) {
+                        withFrameNanos { }
+                        val focused = runCatching { initialFocus.requester.requestFocus(FocusDirection.Enter) }
+                            .getOrDefault(false) ||
+                            runCatching { contentFocus.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
+                        if (focused) return@LaunchedEffect
+                    }
+                }
+            }
 
             LaunchedEffect(true) {
                 backgroundAlpha = 0.5f
@@ -323,3 +360,25 @@ private fun <T> AnchoredDraggableState<T>.preUpPostDownNestedScrollConnection(
 
     private fun Offset.toFloat(): Float = y
 }
+
+/**
+ * AniTenshi: on a TV a player panel opens with the focus on the item in use. The first selected row of the panel
+ * claims [requester] (see PlayerSheetRow); with none, the focus goes to the first item.
+ */
+@Stable
+class SheetInitialFocus {
+    val requester = FocusRequester()
+    private var claimed = false
+
+    /** True for the first row that asks: that row takes the focus when the panel opens. */
+    fun claim(): Boolean {
+        if (claimed) return false
+        claimed = true
+        return true
+    }
+}
+
+@Suppress("CompositionLocalAllowlist")
+val LocalSheetInitialFocus = staticCompositionLocalOf<SheetInitialFocus?> { null }
+
+private const val INITIAL_FOCUS_TRIES = 6

@@ -36,8 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import dev.vivvvek.seeker.Segment
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
@@ -82,6 +82,7 @@ fun BottomLeftPlayerControls(
             CurrentChapter(
                 chapter = currentChapter!!,
                 onClick = { onOpenSheet(Sheets.Chapters) },
+                modifier = Modifier.playerTvFocus(LocalPlayerTvFocus.current, "chapter"),
             )
         }
     }
@@ -104,20 +105,24 @@ fun PlayerLockRotationSpeedPill(
     val context = LocalContext.current
     val playerPreferences = remember(context) { context.appGraph.playerPreferences }
 
+    // AniTenshi: on a TV there is nothing to lock and nothing to rotate: only the speed stays (choice 8 A)
+    val tvFocus = LocalPlayerTvFocus.current
     Row(
         modifier = modifier.playerPill(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ControlsButton(
-            Icons.Default.LockOpen,
-            onClick = onLockControls,
-            horizontalSpacing = buttonSpacing,
-        )
-        ControlsButton(
-            icon = Icons.Default.ScreenRotation,
-            onClick = onCycleRotation,
-            horizontalSpacing = buttonSpacing,
-        )
+        if (!tvFocus.enabled) {
+            ControlsButton(
+                Icons.Default.LockOpen,
+                onClick = onLockControls,
+                horizontalSpacing = buttonSpacing,
+            )
+            ControlsButton(
+                icon = Icons.Default.ScreenRotation,
+                onClick = onCycleRotation,
+                horizontalSpacing = buttonSpacing,
+            )
+        }
         // Tap: a slider above the button (Animetail #528); long press: the playback speed sheet, as before
         var speedMenuExpanded by remember { mutableStateOf(false) }
         Box {
@@ -126,6 +131,7 @@ fun PlayerLockRotationSpeedPill(
                 onClick = { speedMenuExpanded = true },
                 onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
                 horizontalSpacing = buttonSpacing,
+                modifier = Modifier.playerTvFocus(tvFocus, "speed"),
             )
             PlaybackSpeedDropdown(
                 expanded = speedMenuExpanded,

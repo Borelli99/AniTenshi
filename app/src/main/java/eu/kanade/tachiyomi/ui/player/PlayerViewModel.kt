@@ -439,6 +439,14 @@ class PlayerViewModel(
     // AniTenshi: true in picture in picture, where the «Next episode» button doesn't show
     val isInPictureInPicture = MutableStateFlow(false)
 
+    // AniTenshi: remote-control keys pressed on a TV; while they come the controls stay on screen
+    private val _remoteKeyPresses = MutableStateFlow(0)
+    val remoteKeyPresses = _remoteKeyPresses.asStateFlow()
+
+    fun onRemoteKeyPress() {
+        _remoteKeyPresses.update { it + 1 }
+    }
+
     private val _dismissSheet = MutableStateFlow(false)
     val dismissSheet = _dismissSheet.asStateFlow()
 
@@ -599,7 +607,9 @@ class PlayerViewModel(
                             forced = mpv.getPropertyBoolean("track-list/$i/forced") == true,
                         ),
                     )
+
                     "audio" -> audioTracks.add(VideoTrack(getTrackMPVId(i), getTrackTitle(i), getTrackLanguage(i)))
+
                     else -> error("Unrecognized track type")
                 }
             }
@@ -1024,7 +1034,9 @@ class PlayerViewModel(
         val step = if (level >= 100) max else ceil(level * max / 100f).toInt().coerceIn(0, max)
         val mpvVolume = when {
             level >= 100 -> level
+
             step == 0 -> 100
+
             else -> {
                 // How far the level is from the step below (0) to this step (1), turned into a cut in dB
                 // of part of the gap between the two steps. mpv's volume is cubic: 60 * log10(v / 100) dB.

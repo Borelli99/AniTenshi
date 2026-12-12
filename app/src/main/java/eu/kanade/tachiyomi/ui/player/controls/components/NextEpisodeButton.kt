@@ -35,6 +35,8 @@ import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.focusHalo
 
 /**
  * AniTenshi: the gold «Next episode» button near the end of an episode, approved with the preview "Prossimo
@@ -64,6 +66,8 @@ fun NextEpisodeButton(
 
     Row(
         modifier = modifier
+            // AniTenshi: the focus halo (remote control, keyboard), ivory on the gold button
+            .focusHalo(CircleShape, color = FocusHaloDefaults.Ivory)
             .height(44.dp)
             .clip(CircleShape)
             .background(AniTenshiPalette.Gold)

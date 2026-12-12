@@ -70,6 +70,8 @@ fun TopRightPlayerControls(
 
     modifier: Modifier = Modifier,
 ) {
+    // AniTenshi: the panels these buttons open give the focus back to them when they close (TV)
+    val tvFocus = LocalPlayerTvFocus.current
     Row(
         modifier.playerPill(),
         verticalAlignment = Alignment.CenterVertically,
@@ -99,12 +101,14 @@ fun TopRightPlayerControls(
             onClick = onSubtitlesClick,
             onLongClick = onSubtitlesLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,
+            modifier = Modifier.playerTvFocus(tvFocus, "subtitles"),
         )
         ControlsButton(
             icon = Icons.Default.Audiotrack,
             onClick = onAudioClick,
             onLongClick = onAudioLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,
+            modifier = Modifier.playerTvFocus(tvFocus, "audio"),
         )
         if (isEpisodeOnline == true) {
             ControlsButton(
@@ -112,6 +116,7 @@ fun TopRightPlayerControls(
                 onClick = onQualityClick,
                 onLongClick = onQualityClick,
                 horizontalSpacing = MaterialTheme.padding.mediumSmall,
+                modifier = Modifier.playerTvFocus(tvFocus, "quality"),
             )
         }
         ControlsButton(
@@ -119,6 +124,7 @@ fun TopRightPlayerControls(
             onClick = onMoreClick,
             onLongClick = onMoreLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,
+            modifier = Modifier.playerTvFocus(tvFocus, "more"),
         )
     }
 }

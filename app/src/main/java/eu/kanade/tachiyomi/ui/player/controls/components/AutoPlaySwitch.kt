@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
+import tachiyomi.presentation.core.util.focusHalo
 
 @Composable
 fun AutoPlaySwitch(
@@ -64,7 +65,8 @@ fun AutoPlaySwitch(
     }
 
     Box(
-        modifier = modifier.clickable(
+        // AniTenshi: the gold focus halo (remote control, keyboard)
+        modifier = modifier.focusHalo(CircleShape).clickable(
             interactionSource = interactionSource,
             indication = null,
         ) {

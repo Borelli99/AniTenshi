@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.displayedUploadDate
 import eu.kanade.presentation.components.relativeDateTimeText
+import eu.kanade.presentation.player.components.LocalSheetInitialFocus
 import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.tachiyomi.data.database.models.anime.Episode
@@ -72,6 +74,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.VerticalFastScroller
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.focusHaloInside
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -281,11 +284,23 @@ private fun EpisodeListRow(
         if (fillermarked) AYMR.strings.action_remove_fillermark_episode else AYMR.strings.action_fillermark_episode,
     )
 
+    // AniTenshi: on a TV the episode playing takes the focus when the list opens (SheetInitialFocus)
+    val initialFocus = LocalSheetInitialFocus.current
+    val takesInitialFocus = remember(initialFocus) { isCurrent && initialFocus?.claim() == true }
     Box {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 60.dp)
+                // AniTenshi: the gold focus halo (remote control, keyboard), inside the row
+                .focusHaloInside(RowShape)
+                .then(
+                    if (takesInitialFocus && initialFocus != null) {
+                        Modifier.focusRequester(initialFocus.requester)
+                    } else {
+                        Modifier
+                    },
+                )
                 .clip(RowShape)
                 .background(
                     when {

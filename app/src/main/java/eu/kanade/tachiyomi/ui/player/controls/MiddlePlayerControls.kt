@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.player.controls
 
-import `is`.xyz.mpv.Utils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -38,10 +37,13 @@ import eu.kanade.presentation.theme.AniTenshiPalette
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.playerCircle
-import kotlin.math.abs
+import `is`.xyz.mpv.Utils
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.focusHalo
+import kotlin.math.abs
 
 @Composable
 fun MiddlePlayerControls(
@@ -119,6 +121,10 @@ fun MiddlePlayerControls(
                     Image(
                         painter = rememberAnimatedVectorPainter(icon, !paused),
                         modifier = Modifier
+                            // AniTenshi: the ivory focus halo (remote control, keyboard); the controls open with
+                            // the focus here on a TV
+                            .focusHalo(CircleShape, color = FocusHaloDefaults.Ivory, scale = 1.06f, gap = 4.dp)
+                            .playerTvFocus(LocalPlayerTvFocus.current, PlayerTvFocus.PLAY_PAUSE)
                             .size(84.dp)
                             .clip(CircleShape)
                             .background(AniTenshiPalette.Gold)

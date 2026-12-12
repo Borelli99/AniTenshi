@@ -92,6 +92,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.VolumeSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.utils.NextEpisodeTiming
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
@@ -146,6 +147,11 @@ fun PlayerControls(
     val playerTimeToDisappear by playerPreferences.playerTimeToDisappear().collectAsState()
     var resetControls by remember { mutableStateOf(true) }
 
+    // AniTenshi: the remote control on a TV (PlayerTvFocus, TvPlayerKeys); nothing changes off TV
+    val isTelevision = rememberIsTelevision()
+    val tvFocus = remember(isTelevision) { PlayerTvFocus(isTelevision) }
+    val remoteKeyPresses by viewModel.remoteKeyPresses.collectAsState()
+
     val customButtons by viewModel.customButtons.collectAsState()
     val customButton by viewModel.primaryButton.collectAsState()
 
@@ -158,10 +164,28 @@ fun PlayerControls(
         paused,
         isSeeking,
         resetControls,
+        remoteKeyPresses,
     ) {
         if (controlsShown && !paused && !isSeeking) {
             delay(playerTimeToDisappear.toLong())
             viewModel.hideControls()
+        }
+    }
+
+    // AniTenshi: on a TV the controls open with the focus on play/pause, or on the button whose panel just closed.
+    // Hidden by the timer, by Back or by OK, they start again from play/pause.
+    LaunchedEffect(controlsShown, areControlsLocked) {
+        if (!tvFocus.enabled) return@LaunchedEffect
+        val overlayOpen = viewModel.sheetShown.value != Sheets.None ||
+            viewModel.panelShown.value != Panels.None ||
+            viewModel.dialogShown.value != Dialogs.None
+        if (controlsShown && !areControlsLocked) {
+            val target = tvFocus.lastFocused?.takeIf { it != PlayerTvFocus.ALONE } ?: PlayerTvFocus.PLAY_PAUSE
+            if (!tvFocus.request(target) && target != PlayerTvFocus.PLAY_PAUSE) {
+                tvFocus.request(PlayerTvFocus.PLAY_PAUSE)
+            }
+        } else if (!controlsShown && !overlayOpen) {
+            tvFocus.lastFocused = null
         }
     }
 
@@ -185,6 +209,7 @@ fun PlayerControls(
     CompositionLocalProvider(
         LocalRippleConfiguration provides playerRippleConfiguration,
         LocalPlayerButtonsClickEvent provides { resetControls = !resetControls },
+        LocalPlayerTvFocus provides tvFocus,
         LocalContentColor provides Color.White,
     ) {
         CompositionLocalProvider(
@@ -228,6 +253,7 @@ fun PlayerControls(
                     LocalConfiguration.current.screenWidthDp < COMPACT_PLAYER_CONTROLS_MAX_WIDTH_DP
                 val compactBottomControls = createRef()
                 val nextEpisodeAlone = createRef()
+                val skipIntroAlone = createRef()
 
                 LaunchedEffect(volumePercent, isVolumeSliderShown) {
                     delay(2000)
@@ -441,6 +467,12 @@ fun PlayerControls(
                         durationTimerOnCLick = { playerPreferences.invertDuration().set(!invertDuration) },
                         positionTimerOnClick = {},
                         chapters = chapters,
+                        // AniTenshi: on a TV left / right on the bar seek 10 seconds
+                        onKeySeek = if (tvFocus.enabled) {
+                            { forward -> viewModel.seekBy(if (forward) TV_SEEK_SECONDS else -TV_SEEK_SECONDS) }
+                        } else {
+                            null
+                        },
                     )
                 }
 
@@ -561,9 +593,10 @@ fun PlayerControls(
                 val sheetOpen by viewModel.sheetShown.collectAsState()
                 val panelOpen by viewModel.panelShown.collectAsState()
                 val dialogOpen by viewModel.dialogShown.collectAsState()
+                val noOverlay = sheetOpen == Sheets.None && panelOpen == Panels.None && dialogOpen == Dialogs.None
+                val nextEpisodeAloneShown = showNextEpisode && !controlsShown && !seekBarShown && noOverlay
                 AnimatedVisibility(
-                    visible = showNextEpisode && !controlsShown && !seekBarShown && sheetOpen == Sheets.None &&
-                        panelOpen == Panels.None && dialogOpen == Dialogs.None,
+                    visible = nextEpisodeAloneShown,
                     enter = fadeIn(playerControlsEnterAnimationSpec()),
                     exit = fadeOut(playerControlsExitAnimationSpec()),
                     modifier = Modifier.constrainAs(nextEpisodeAlone) {
@@ -571,10 +604,38 @@ fun PlayerControls(
                         bottom.linkTo(parent.bottom, 24.dp)
                     },
                 ) {
-                    nextEpisodeButton()
+                    // AniTenshi: on a TV it takes the focus when it appears, so OK presses it (choice 7 A)
+                    Box(modifier = Modifier.playerTvFocus(tvFocus, PlayerTvFocus.ALONE)) { nextEpisodeButton() }
                 }
                 // Bottom right controls
                 val skipIntroButton by viewModel.skipIntroText.collectAsState()
+                // AniTenshi: on a TV «Skip opening» also shows alone in the corner, with the controls hidden, and takes
+                // the focus like «Next episode» (choice 7 A); on phones and tablets it stays inside the controls
+                val skipIntroAloneShown = tvFocus.enabled && skipIntroButton != null && !showNextEpisode &&
+                    !controlsShown && !seekBarShown && noOverlay && !isLoadingEpisode && !areControlsLocked
+                AnimatedVisibility(
+                    visible = skipIntroAloneShown,
+                    enter = fadeIn(playerControlsEnterAnimationSpec()),
+                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    modifier = Modifier.constrainAs(skipIntroAlone) {
+                        end.linkTo(parent.end)
+                        bottom.linkTo(parent.bottom, 24.dp)
+                    },
+                ) {
+                    PlayerSkipOrCustomButton(
+                        mpv = viewModel.mpv,
+                        customButton = null,
+                        customButtonTitle = "",
+                        skipIntroButton = skipIntroButton,
+                        onPressSkipIntroButton = viewModel::onSkipIntro,
+                        modifier = Modifier.playerTvFocus(tvFocus, PlayerTvFocus.ALONE),
+                        endPadding = 0.dp,
+                    )
+                }
+                val aloneShown = nextEpisodeAloneShown || skipIntroAloneShown
+                LaunchedEffect(aloneShown) {
+                    if (tvFocus.enabled && aloneShown) tvFocus.request(PlayerTvFocus.ALONE)
+                }
                 val customButtonTitle by viewModel.primaryButtonTitle.collectAsState()
                 AnimatedVisibility(
                     controlsShown && !areControlsLocked && !compactControls,
@@ -733,7 +794,10 @@ fun PlayerControls(
                     exit = fadeOut(playerControlsExitAnimationSpec()),
                     modifier = Modifier.offset(y = if (cutoutOnRight) 64.dp else 0.dp),
                 ) {
-                    EpisodeListTab(onOpen = { viewModel.showEpisodeListDialog() })
+                    EpisodeListTab(
+                        onOpen = { viewModel.showEpisodeListDialog() },
+                        modifier = Modifier.playerTvFocus(tvFocus, "episodes"),
+                    )
                 }
             }
         }
@@ -871,3 +935,6 @@ fun <T> playerControlsEnterAnimationSpec(): FiniteAnimationSpec<T> = tween(
     durationMillis = 100,
     easing = LinearOutSlowInEasing,
 )
+
+// AniTenshi: how far left / right on the seek bar go with a remote control (preview: «±10 s»)
+private const val TV_SEEK_SECONDS = 10

@@ -1581,6 +1581,7 @@
   <string name="anitenshi_firetv_install_permission_title">Permesso per installare le estensioni</string>
   <string name="anitenshi_firetv_install_permission_steps">Sulla Fire TV questo permesso si dà a mano. «Apri le impostazioni» porta a La mia Fire TV › Opzioni sviluppatore: lì scegli «Installa app sconosciute», poi %1$s, e mettilo su ON.\n\nSe «Opzioni sviluppatore» non c\'è: in La mia Fire TV apri Informazioni e premi 7 volte sul nome della Fire TV, poi torna indietro.</string>
   <string name="anitenshi_firetv_open_settings">Apri le impostazioni</string>
+  <string name="anitenshi_onboarding_done_body_side">Ti muovi con i tre pulsanti rotondi a sinistra.</string>
   <string name="anitenshi_onboarding_restore_title">Ripristina un backup</string>
   <string name="anitenshi_onboarding_restore_body">Hai già usato AniTenshi su un altro dispositivo? Con un backup ritrovi la tua libreria.</string>
 </resources>

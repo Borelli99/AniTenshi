@@ -15,11 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.AniTenshiPalette
 import eu.kanade.tachiyomi.R
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.AniTenshiMark
@@ -32,10 +34,20 @@ internal class DoneStep : OnboardingStep {
 
     @Composable
     override fun Content() {
+        // AniTenshi: the round buttons are at the bottom, or on the left where Home puts them there (tablet held
+        // sideways, TV): same rule as sideButtons in HomeScreen
+        val configuration = LocalConfiguration.current
+        val sideButtons = isTabletUi() && configuration.screenWidthDp > configuration.screenHeightDp
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             OnboardingHeader(
                 title = stringResource(TLMR.strings.anitenshi_onboarding_done_title),
-                subtitle = stringResource(TLMR.strings.anitenshi_onboarding_done_body),
+                subtitle = stringResource(
+                    if (sideButtons) {
+                        TLMR.strings.anitenshi_onboarding_done_body_side
+                    } else {
+                        TLMR.strings.anitenshi_onboarding_done_body
+                    },
+                ),
             ) {
                 AniTenshiMark(size = 120.dp, letterColor = MaterialTheme.colorScheme.onBackground)
             }

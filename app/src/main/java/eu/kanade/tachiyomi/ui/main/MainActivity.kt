@@ -540,16 +540,24 @@ class MainActivity : BaseActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (super.dispatchKeyEvent(event)) return true
         // AniTenshi: an arrow down of a remote control that finds nothing below moves to the next element instead.
-        // A list drawn under its top bar does not count as below the bar for the arrows, so from the back button,
-        // or from the settings search bar, the arrow down went nowhere. The move is kept only if it went down: at
-        // the end of a list the next element is back at the top, and down does not lead there.
+        // A list drawn under its top bar or its tabs does not count as below them for the arrows, so from the back
+        // button, the settings search bar or a tab the arrow down went nowhere. The next elements are tried in
+        // order, past the others of the same row (the other tabs) and the list items hidden under the bars, until
+        // one is lower down. At the end of a list the next element is back at the top: then, or if nothing lower
+        // comes, the focus goes back where it was.
         // The arrow up needs no help: the bar is above the list.
         if (event.action != KeyEvent.ACTION_DOWN || event.keyCode != KeyEvent.KEYCODE_DPAD_DOWN) return false
         val focusManager = focusManager ?: return false
         val before = focusedRect() ?: return false
-        if (!focusManager.moveFocus(FocusDirection.Next)) return false
-        val after = focusedRect()
-        if (after == null || after.centerY() <= before.centerY()) focusManager.moveFocus(FocusDirection.Previous)
+        var moves = 0
+        while (moves < MAX_DOWN_FALLBACK_MOVES && focusManager.moveFocus(FocusDirection.Next)) {
+            moves++
+            val after = focusedRect() ?: break
+            if (after.centerY() > before.centerY()) return true
+            // Wholly above at the first step: past the last element the focus went back to the first one
+            if (moves == 1 && after.bottom <= before.top) break
+        }
+        repeat(moves) { focusManager.moveFocus(FocusDirection.Previous) }
         return true
     }
 
@@ -916,6 +924,9 @@ class MainActivity : BaseActivity() {
     }
     companion object {
         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"
+
+        // AniTenshi: how many elements the arrow down may pass to find one lower down (the tabs of a row)
+        private const val MAX_DOWN_FALLBACK_MOVES = 12
 
         // AniTenshi
         const val INTENT_FAILED_UPDATES = "eu.kanade.tachiyomi.SHOW_FAILED_UPDATES"

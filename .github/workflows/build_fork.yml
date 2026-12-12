@@ -71,12 +71,18 @@ jobs:
           --tests "eu.kanade.tachiyomi.ui.player.utils.LateAudioPickTest"
           --tests "eu.kanade.tachiyomi.ui.player.utils.SeekFlagsTest"
           --tests "eu.kanade.tachiyomi.ui.player.TvPlayerKeysTest"
+          --tests "eu.kanade.tachiyomi.data.sync.service.GoogleDeviceAuthTest"
           --tests "eu.kanade.tachiyomi.ui.home.ContinueSelectionTest"
           :presentation-widget:testDebugUnitTest
           --tests "tachiyomi.presentation.widget.entries.continuing.ContinueWidgetLayoutTest"
 
       - name: Build app
         # The in-app updater checks this repository's latest release.
+        env:
+          # Google's "TVs and Limited Input devices" OAuth client: Google Drive sign-in with a code on devices
+          # without Google Play services (Fire TV). Left out, Drive stays hidden there.
+          GOOGLE_TV_CLIENT_ID: ${{ secrets.GOOGLE_TV_CLIENT_ID }}
+          GOOGLE_TV_CLIENT_SECRET: ${{ secrets.GOOGLE_TV_CLIENT_SECRET }}
         run: ./gradlew assembleRelease -Penable-updater
 
       - name: Sign APKs

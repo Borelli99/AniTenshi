@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.AniTenshiPalette
 import eu.kanade.presentation.theme.AniTenshiTitleFont
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -86,15 +87,16 @@ fun LaunchAnimation(onFinished: () -> Unit) {
     val glow = remember { Animatable(0f) }
     val word = remember { Animatable(0f) }
     val screen = remember { Animatable(1f) }
+    val isTelevision = rememberIsTelevision()
 
     LaunchedEffect(Unit) {
         // AniTenshi: on a slow device (a TV stick) the app underneath takes its first seconds to build, and an
-        // animation started at once would play in frames that are never drawn: the A just stood still. It starts
-        // once frames come at a steady pace (on a phone that is within the usual first 150 ms), or after a few
-        // seconds anyway.
+        // animation started at once would play in frames that are never drawn: the A just stood still. On a TV it
+        // starts once frames come at a steady pace, or after a few seconds anyway. Phones and tablets keep the
+        // short pause: a screen that lowers its refresh rate while nothing moves would never look steady there.
         coroutineScope {
             launch { delay(150) }
-            withTimeoutOrNull(STEADY_FRAMES_TIMEOUT_MS) { awaitSteadyFrames() }
+            if (isTelevision) withTimeoutOrNull(STEADY_FRAMES_TIMEOUT_MS) { awaitSteadyFrames() }
         }
         launch { halo.animateTo(1f, tween(durationMillis = 900, easing = OvershootEasing)) }
         delay(700)

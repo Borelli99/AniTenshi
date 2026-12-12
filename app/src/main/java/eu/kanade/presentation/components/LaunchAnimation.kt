@@ -16,11 +16,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -36,11 +39,33 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.AniTenshiPalette
 import eu.kanade.presentation.theme.AniTenshiTitleFont
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** AniTenshi: true while the launch animation covers the app, so popups underneath (the name of the selected round
+ * button) wait for it to end. */
+val LocalLaunchAnimationShowing = compositionLocalOf { false }
 
 /** Size Android gives the launch icon when it has no background: the A here lines up with it. */
 private val SplashIconSize = 288.dp
+
+/** AniTenshi: how many frames in a row, each no later than [SLOW_FRAME_MS] after the last, make a steady pace. */
+private const val STEADY_FRAMES = 8
+private const val SLOW_FRAME_MS = 50L
+private const val STEADY_FRAMES_TIMEOUT_MS = 8_000L
+
+/** Waits until [STEADY_FRAMES] frames in a row come without a long pause between them. */
+private suspend fun awaitSteadyFrames() {
+    var steady = 0
+    var last = withFrameMillis { it }
+    while (steady < STEADY_FRAMES) {
+        val now = withFrameMillis { it }
+        steady = if (now - last <= SLOW_FRAME_MS) steady + 1 else 0
+        last = now
+    }
+}
 
 /** Like Android's overshoot interpolator: goes a little past the end, then settles. */
 private val OvershootEasing = Easing { fraction ->
@@ -63,7 +88,14 @@ fun LaunchAnimation(onFinished: () -> Unit) {
     val screen = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        delay(150)
+        // AniTenshi: on a slow device (a TV stick) the app underneath takes its first seconds to build, and an
+        // animation started at once would play in frames that are never drawn: the A just stood still. It starts
+        // once frames come at a steady pace (on a phone that is within the usual first 150 ms), or after a few
+        // seconds anyway.
+        coroutineScope {
+            launch { delay(150) }
+            withTimeoutOrNull(STEADY_FRAMES_TIMEOUT_MS) { awaitSteadyFrames() }
+        }
         launch { halo.animateTo(1f, tween(durationMillis = 900, easing = OvershootEasing)) }
         delay(700)
         launch {
@@ -83,6 +115,9 @@ fun LaunchAnimation(onFinished: () -> Unit) {
             .fillMaxSize()
             .graphicsLayer { alpha = screen.value }
             .background(AniTenshiPalette.Navy)
+            // AniTenshi: a tap skips it, but the remote control must not select it: the selection would be lost
+            // when it goes away
+            .focusProperties { canFocus = false }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

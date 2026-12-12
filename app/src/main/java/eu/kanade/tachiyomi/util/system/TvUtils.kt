@@ -58,6 +58,9 @@ fun Context.isTelevision(): Boolean {
         packageManager.hasSystemFeature(FIRE_TV_FEATURE)
 }
 
+// AniTenshi: Amazon Fire TV, where some settings screens of the system don't open where Android's do
+fun Context.isFireTv(): Boolean = packageManager.hasSystemFeature(FIRE_TV_FEATURE)
+
 private const val FIRE_TV_FEATURE = "amazon.hardware.fire_tv"
 
 // AniTenshi: Compose helper for isTelevision(); the answer cannot change while the app runs.

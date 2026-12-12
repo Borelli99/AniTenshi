@@ -12,13 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.browse.components.BrowseListFilter
 import eu.kanade.presentation.browse.components.BrowseListFilterChips
 import eu.kanade.presentation.browse.components.BrowseSectionTitle
 import eu.kanade.presentation.browse.components.ExtensionStoresCard
 import eu.kanade.presentation.browse.components.NoExtensionStoresBlock
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.presentation.util.rememberRequestPackageInstallsPermission
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.InstallStep
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
@@ -26,7 +26,6 @@ import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionUiModel
 import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.anime.source.AnimeSourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceViewModel.Listing
-import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -71,11 +70,12 @@ fun AnimeSourcesAndExtensionsScreen(
         return
     }
 
-    val context = LocalContext.current
     var filter by rememberSaveable { mutableStateOf(BrowseListFilter.All) }
     var notLoadedState by remember { mutableStateOf<AnimeExtension.NotLoaded?>(null) }
     var installErrorState by remember { mutableStateOf<InstallStep.Error?>(null) }
     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
+    // AniTenshi: on Fire TV it first tells the steps to the permission
+    val requestInstallPermission = rememberRequestPackageInstallsPermission()
 
     val query = extensionsState.searchQuery
     val groups = extensionsState.items
@@ -128,7 +128,7 @@ fun AnimeSourcesAndExtensionsScreen(
                     WarningBanner(
                         textRes = MR.strings.ext_permission_install_apps_warning,
                         modifier = Modifier.clickable {
-                            context.launchRequestPackageInstallsPermission()
+                            requestInstallPermission()
                         },
                     )
                 }

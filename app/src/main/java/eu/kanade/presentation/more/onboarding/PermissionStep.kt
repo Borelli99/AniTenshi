@@ -37,8 +37,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import eu.kanade.presentation.util.rememberRequestPackageInstallsPermission
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
-import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -62,6 +62,10 @@ internal class PermissionStep : OnboardingStep {
         val lifecycleOwner = LocalLifecycleOwner.current
 
         val installGranted = rememberRequestPackageInstallsPermissionState()
+
+        // AniTenshi: on Fire TV it first tells the steps to the permission
+
+        val requestInstallPermission = rememberRequestPackageInstallsPermission()
 
         // AniTenshi: check again right away, after each answer and whenever the app comes back.
         // The screen's own lifecycle doesn't always report coming back from the system dialogs,
@@ -111,7 +115,7 @@ internal class PermissionStep : OnboardingStep {
                 subtitle = stringResource(MR.strings.onboarding_permission_install_apps_description),
                 granted = installGranted,
                 onButtonClick = {
-                    context.launchRequestPackageInstallsPermission()
+                    requestInstallPermission()
                 },
             )
 

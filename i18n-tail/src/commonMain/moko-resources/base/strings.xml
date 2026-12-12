@@ -1670,4 +1670,7 @@
     <string name="anitenshi_widget_tap_to_unlock">Tap to unlock</string>
     <string name="anitenshi_widget_resume_episode">Resume %1$s, episode %2$s</string>
     <string name="anitenshi_widget_continue_chapter">Continue %1$s, chapter %2$s</string>
+    <string name="anitenshi_firetv_install_permission_title">Permission to install extensions</string>
+    <string name="anitenshi_firetv_install_permission_steps">On Fire TV this permission is given by hand. “Open settings” goes to My Fire TV › Developer options: there choose “Install unknown apps”, then %1$s, and turn it ON.\n\nIf “Developer options” is missing: in My Fire TV open About and press the name of the Fire TV 7 times, then go back.</string>
+    <string name="anitenshi_firetv_open_settings">Open settings</string>
 </resources>

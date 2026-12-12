@@ -50,6 +50,7 @@ import eu.kanade.presentation.browse.manga.ExtensionInstallErrorDialog
 import eu.kanade.presentation.browse.manga.ExtensionSplitButton
 import eu.kanade.presentation.browse.manga.ExtensionTrustDialog
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.presentation.util.rememberRequestPackageInstallsPermission
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.InstallStep
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
@@ -57,7 +58,6 @@ import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionUiModel
 import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionsViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.domain.extension.model.ExtensionStore
@@ -170,10 +170,11 @@ private fun AnimeExtensionContent(
     onOpenExtension: (AnimeExtension.Loaded) -> Unit,
     onClickUpdateAll: () -> Unit,
 ) {
-    val context = LocalContext.current
     var notLoadedState by remember { mutableStateOf<AnimeExtension.NotLoaded?>(null) }
     var installErrorState by remember { mutableStateOf<InstallStep.Error?>(null) }
     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
+    // AniTenshi: on Fire TV it first tells the steps to the permission
+    val requestInstallPermission = rememberRequestPackageInstallsPermission()
 
     FastScrollLazyColumn(
         contentPadding = contentPadding + topSmallPaddingValues,
@@ -193,7 +194,7 @@ private fun AnimeExtensionContent(
                 WarningBanner(
                     textRes = MR.strings.ext_permission_install_apps_warning,
                     modifier = Modifier.clickable {
-                        context.launchRequestPackageInstallsPermission()
+                        requestInstallPermission()
                     },
                 )
             }

@@ -37,6 +37,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import eu.kanade.tachiyomi.ui.player.cast.ExpandedControlsActivity
+import eu.kanade.tachiyomi.util.system.rememberHasGooglePlayServices
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import tachiyomi.i18n.tail.TLMR
@@ -55,7 +56,9 @@ fun CastBubble(modifier: Modifier = Modifier) {
     val preferences = remember { context.appGraph.playerPreferences }
     val castEnabled by preferences.enableCast().collectAsState()
     val bubbleEnabled by preferences.showCastBubble().collectAsState()
-    if (!castEnabled || !bubbleEnabled) return
+    // AniTenshi: no Cast without Google Play services (Fire OS), even if it was turned on elsewhere
+    val hasGooglePlayServices = rememberHasGooglePlayServices()
+    if (!castEnabled || !bubbleEnabled || !hasGooglePlayServices) return
 
     val connected = rememberCastConnected(context)
     val scope = rememberCoroutineScope()

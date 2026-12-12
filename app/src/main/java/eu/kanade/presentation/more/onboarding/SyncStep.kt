@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import eu.kanade.presentation.more.settings.screen.data.rememberGoogleDriveSignIn
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
+import eu.kanade.tachiyomi.util.system.rememberHasGooglePlayServices
 import eu.kanade.tachiyomi.util.system.toast
 import logcat.LogPriority
 import mihon.app.di.appGraph
@@ -52,6 +53,7 @@ import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsSta
 /**
  * AniTenshi: optional step before the repos: keep devices in sync through Google Drive, or start from a
  * backup. The restore runs while the first launch goes on, so its repos already show in the next step.
+ * Without Google Play services (Fire OS) only the backup is offered.
  */
 internal class SyncStep(
     private val onRestoreBackup: (uri: String) -> Unit,
@@ -66,6 +68,8 @@ internal class SyncStep(
         val connected by syncPreferences.googleDriveConnected().collectPreferenceAsState()
         val signInToGoogleDrive = rememberGoogleDriveSignIn()
         val restoreState by remember { BackupRestoreJob.fileRestoreState(context) }.collectAsState(initial = null)
+        // AniTenshi: without Google Play services (Fire OS) there is no Google Drive: the step only offers a backup
+        val hasGooglePlayServices = rememberHasGooglePlayServices()
 
         val chooseBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -78,29 +82,38 @@ internal class SyncStep(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            OnboardingHeader(
-                title = stringResource(TLMR.strings.anitenshi_onboarding_sync_title),
-                subtitle = stringResource(TLMR.strings.anitenshi_onboarding_sync_body),
-            ) {
-                OnboardingIcon(Icons.Outlined.Sync)
-            }
+            if (hasGooglePlayServices) {
+                OnboardingHeader(
+                    title = stringResource(TLMR.strings.anitenshi_onboarding_sync_title),
+                    subtitle = stringResource(TLMR.strings.anitenshi_onboarding_sync_body),
+                ) {
+                    OnboardingIcon(Icons.Outlined.Sync)
+                }
 
-            DriveCard(
-                connected = connected,
-                onConnect = signInToGoogleDrive,
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(1f))
-                Text(
-                    text = stringResource(TLMR.strings.anitenshi_onboarding_or),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                DriveCard(
+                    connected = connected,
+                    onConnect = signInToGoogleDrive,
                 )
-                HorizontalDivider(modifier = Modifier.weight(1f))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                    Text(
+                        text = stringResource(TLMR.strings.anitenshi_onboarding_or),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                }
+            } else {
+                OnboardingHeader(
+                    title = stringResource(TLMR.strings.anitenshi_onboarding_restore_title),
+                    subtitle = stringResource(TLMR.strings.anitenshi_onboarding_restore_body),
+                ) {
+                    OnboardingIcon(Icons.Outlined.Restore)
+                }
             }
 
             BackupCard(

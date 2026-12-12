@@ -85,6 +85,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.sheets.QualitySheetVide
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.getChangedAt
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
+import eu.kanade.tachiyomi.util.system.rememberHasGooglePlayServices
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -92,7 +93,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import mihon.app.di.appGraph
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.lang.launchIO
@@ -689,6 +689,8 @@ private fun QualityOptions(
     onDismissRequest: () -> Unit = {},
 ) {
     val closeMenu = onDismissRequest
+    // AniTenshi: no Cast without Google Play services (Fire OS)
+    val hasGooglePlayServices = rememberHasGooglePlayServices()
 
     Column {
         ClickableRow(
@@ -733,14 +735,16 @@ private fun QualityOptions(
             },
 
         )
-        ClickableRow(
-            text = stringResource(TLMR.strings.action_cast), // Texto para la nueva opción
-            icon = Icons.Outlined.Cast, // Icono para la nueva opción
-            onClick = {
-                onCastClicked()
-                closeMenu()
-            },
-        )
+        if (hasGooglePlayServices) {
+            ClickableRow(
+                text = stringResource(TLMR.strings.action_cast), // Texto para la nueva opción
+                icon = Icons.Outlined.Cast, // Icono para la nueva opción
+                onClick = {
+                    onCastClicked()
+                    closeMenu()
+                },
+            )
+        }
     }
 }
 

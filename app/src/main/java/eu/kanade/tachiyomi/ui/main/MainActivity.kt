@@ -105,6 +105,7 @@ import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.components.CastBubble
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.hasGooglePlayServices
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
@@ -257,7 +258,8 @@ class MainActivity : BaseActivity() {
             return
         }
 
-        if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
+        // AniTenshi: no Cast without Google Play services (Fire OS)
+        if (appGraph.playerPreferences.enableCast().get() && hasGooglePlayServices()) CastProgressSync.start(this)
 
         // AM (DISCORD) -->
         // Initialize Discord RPC Manager early so native library is loaded

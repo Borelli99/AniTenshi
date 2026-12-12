@@ -41,6 +41,7 @@ import eu.kanade.tachiyomi.ui.player.settings.hosterCacheDurationLabel
 import eu.kanade.tachiyomi.util.LocalHttpServerHolder
 import eu.kanade.tachiyomi.util.LocalHttpServerService
 import eu.kanade.tachiyomi.util.formatBinarySize
+import eu.kanade.tachiyomi.util.system.rememberHasGooglePlayServices
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
@@ -76,6 +77,8 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
         val gesturePreferences = remember { appGraph.gesturePreferences }
         val basePreferences = remember { appGraph.basePreferences }
         val deviceSupportsPip = basePreferences.deviceHasPip
+        // AniTenshi: no Cast without Google Play services (Fire OS)
+        val hasGooglePlayServices = rememberHasGooglePlayServices()
         val localHttpServerHolder = remember { appGraph.localHttpServerHolder }
 
         return listOfNotNull(
@@ -96,7 +99,7 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                 preference = playerPreferences.preserveWatchingPosition(),
                 title = stringResource(TLMR.strings.anitenshi_settings_player_resume_seen),
             ),
-            getCastGroup(playerPreferences = playerPreferences),
+            if (hasGooglePlayServices) getCastGroup(playerPreferences = playerPreferences) else null,
             getControlsGroup(playerPreferences = playerPreferences),
             getServerGroup(playerPreferences = playerPreferences),
             getVideoCacheGroup(playerPreferences = playerPreferences),

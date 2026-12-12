@@ -92,6 +92,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.VolumeSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.utils.NextEpisodeTiming
+import eu.kanade.tachiyomi.util.system.rememberHasGooglePlayServices
 import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.toImmutableList
@@ -115,6 +116,8 @@ fun PlayerControls(
 ) {
     var showCastSheet by remember { mutableStateOf(false) }
     val castState by castManager.castState.collectAsState()
+    // AniTenshi: no Cast button without Google Play services (Fire OS), even if Cast was turned on elsewhere
+    val hasGooglePlayServices = rememberHasGooglePlayServices()
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val appGraph = remember(context) { context.appGraph }
@@ -547,7 +550,7 @@ fun PlayerControls(
                         onMoreLongClick = { viewModel.showPanel(Panels.VideoFilters) },
                         castState = castState,
                         onCastClick = { showCastSheet = true },
-                        isCastEnabled = { playerPreferences.enableCast().get() },
+                        isCastEnabled = { hasGooglePlayServices && playerPreferences.enableCast().get() },
                     )
                 }
                 // AniTenshi: «Next episode» near the end of the episode (preview "Prossimo episodio nel player", all

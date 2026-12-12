@@ -61,6 +61,7 @@ import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
 import eu.kanade.tachiyomi.util.system.DeviceUtil
+import eu.kanade.tachiyomi.util.system.rememberHasGooglePlayServices
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.Dispatchers
@@ -598,6 +599,10 @@ data object SettingsDataScreen : SearchableSettings {
     private fun getSyncPreferences(syncPreferences: SyncPreferences, syncService: Int): List<Preference> {
         val syncServiceType = SyncManager.SyncService.fromInt(syncService)
         val serviceOn = syncServiceType != SyncManager.SyncService.NONE
+        // AniTenshi: Google Drive is offered only with Google Play services (not on Fire OS), unless it is already
+        // the chosen service, so it can still be changed
+        val offerGoogleDrive =
+            rememberHasGooglePlayServices() || syncServiceType == SyncManager.SyncService.GOOGLE_DRIVE
 
         val syncGroup = Preference.PreferenceGroup(
             title = stringResource(TLMR.strings.anitenshi_data_group_sync),
@@ -605,11 +610,13 @@ data object SettingsDataScreen : SearchableSettings {
                 Preference.PreferenceItem.ListPreference(
                     preference = syncPreferences.syncService(),
                     title = stringResource(TLMR.strings.pref_sync_service),
-                    entries = mapOf(
-                        SyncManager.SyncService.NONE.value to stringResource(MR.strings.off),
-                        SyncManager.SyncService.SYNCYOMI.value to stringResource(TLMR.strings.syncyomi),
-                        SyncManager.SyncService.GOOGLE_DRIVE.value to stringResource(TLMR.strings.google_drive),
-                    ),
+                    entries = buildMap {
+                        put(SyncManager.SyncService.NONE.value, stringResource(MR.strings.off))
+                        put(SyncManager.SyncService.SYNCYOMI.value, stringResource(TLMR.strings.syncyomi))
+                        if (offerGoogleDrive) {
+                            put(SyncManager.SyncService.GOOGLE_DRIVE.value, stringResource(TLMR.strings.google_drive))
+                        }
+                    },
                     onValueChanged = { true },
                 ),
             ) + getBasePreferences(syncServiceType, syncPreferences) +

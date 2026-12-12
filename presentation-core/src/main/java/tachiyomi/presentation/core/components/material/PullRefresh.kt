@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.util.rememberIsTelevisionDevice
 
 /**
  * @param refreshing Whether the layout is currently refreshing
@@ -29,12 +30,15 @@ fun PullRefresh(
     content: @Composable () -> Unit,
 ) {
     val state = rememberPullToRefreshState()
+    // AniTenshi: no pull to refresh on a TV: there is no finger to pull with, and moving with the remote left the
+    // indicator stuck half-way. A refresh started elsewhere still shows its spinner.
+    val isTelevision = rememberIsTelevisionDevice()
     Box(
         modifier = modifier
             .pullToRefresh(
                 isRefreshing = refreshing,
                 state = state,
-                enabled = enabled,
+                enabled = enabled && !isTelevision,
                 onRefresh = onRefresh,
             ),
     ) {

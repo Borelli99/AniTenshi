@@ -9,6 +9,8 @@ import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import tachiyomi.presentation.core.util.FIRE_TV_FEATURE
+import tachiyomi.presentation.core.util.isTelevisionDevice
 
 fun isTvBox(context: Context): Boolean {
     val pm: PackageManager = context.packageManager
@@ -50,18 +52,12 @@ fun isTvBox(context: Context): Boolean {
 // AniTenshi: strict TV check (Android TV, Google TV, Fire TV), used for the remote-control layout.
 // Unlike isTvBox() above (which also flags boxes without a Files app, for storage), this only
 // matches a TV ui mode, the leanback feature or Amazon's Fire TV feature, so phones and tablets
-// never match. Nothing here needs Google services: Fire OS has none.
-fun Context.isTelevision(): Boolean {
-    val uiModeType = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
-    return uiModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
-        packageManager.hasSystemFeature(FIRE_TV_FEATURE)
-}
+// never match. Nothing here needs Google services: Fire OS has none. The check itself lives in presentation-core, so
+// the shared components use the same one.
+fun Context.isTelevision(): Boolean = isTelevisionDevice()
 
 // AniTenshi: Amazon Fire TV, where some settings screens of the system don't open where Android's do
 fun Context.isFireTv(): Boolean = packageManager.hasSystemFeature(FIRE_TV_FEATURE)
-
-private const val FIRE_TV_FEATURE = "amazon.hardware.fire_tv"
 
 // AniTenshi: Compose helper for isTelevision(); the answer cannot change while the app runs.
 @Composable

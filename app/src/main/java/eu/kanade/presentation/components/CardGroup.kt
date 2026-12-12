@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
 import mihon.icons.materialsymbols.rounded.Search
+import tachiyomi.presentation.core.util.focusHaloInside
 
 /**
  * AniTenshi: a few entries that belong together, in one card with their name above it. It is how the first
@@ -183,6 +184,8 @@ private fun CardEntryRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // AniTenshi: the focus halo (remote control, keyboard), inside the row
+            .focusHaloInside(RoundedCornerShape(14.dp))
             .clip(RoundedCornerShape(14.dp))
             .background(if (isSelected) colors.secondaryContainer else Color.Transparent)
             .then(interaction)

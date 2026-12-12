@@ -58,6 +58,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.NavKey
+import eu.kanade.presentation.components.LocalLaunchAnimationShowing
 import eu.kanade.presentation.theme.AniTenshiPalette
 import eu.kanade.tachiyomi.R
 import mihon.presentation.core.util.isTabletUi
@@ -325,7 +326,8 @@ private fun NavCircle(
                 }
             }
         }
-        if (focused) {
+        // Not over the launch animation: the button can be selected while it still plays
+        if (focused && !LocalLaunchAnimationShowing.current) {
             NavFocusLabel(label = label, vertical = vertical)
         }
     }

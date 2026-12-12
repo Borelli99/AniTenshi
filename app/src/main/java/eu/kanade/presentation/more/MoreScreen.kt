@@ -61,6 +61,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.plus
 
 // On wide screens the entries stay in a column in the middle instead of stretching edge to edge
@@ -319,7 +320,8 @@ private fun SettingsCard(
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        // AniTenshi: the focus halo (remote control, keyboard), inside the card
+        modifier = modifier.focusHaloInside(RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
         color = colors.surfaceContainer,
         border = BorderStroke(1.5.dp, colors.secondary),

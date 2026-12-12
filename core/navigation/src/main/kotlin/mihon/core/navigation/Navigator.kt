@@ -4,10 +4,12 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -95,6 +97,8 @@ fun rememberNavigator(root: NavKey): Navigator {
 fun NavigatorDisplay(
     navigator: Navigator,
     modifier: Modifier = Modifier,
+    // AniTenshi: false while something covers the screens, so they don't take the selection of the remote meanwhile
+    remoteFocusEnabled: Boolean = true,
     entryDecorators: List<NavEntryDecorator<NavKey>> = listOf(rememberSaveableStateHolderNavEntryDecorator()),
     sceneStrategies: List<SceneStrategy<NavKey>> = listOf(SinglePaneSceneStrategy()),
     sizeTransform: SizeTransform? = null,
@@ -117,13 +121,23 @@ fun NavigatorDisplay(
             NavEntry(route, contentKey = "${entry.contentKey}#$count", metadata = entry.metadata) { entry.Content() }
         }
     }
+    // AniTenshi: the selection of a remote control or a keyboard follows the screens; the outermost display leads it
+    val nested = isNestedNavigatorDisplay
+    val remoteFocus = remember(nested) { if (nested) null else RemoteFocusState() }
+    SideEffect { remoteFocus?.enabled = remoteFocusEnabled }
     val entries = rememberDecoratedNavEntries(
         entries = navEntries,
-        entryDecorators = entryDecorators + rememberLeavingEntryInputNavEntryDecorator(),
+        entryDecorators = entryDecorators +
+            rememberLeavingEntryInputNavEntryDecorator() +
+            rememberRemoteFocusNavEntryDecorator(remoteFocus, navEntries.map { it.contentKey }),
     )
     NavDisplay(
         entries = entries,
-        modifier = modifier,
+        modifier = if (remoteFocus == null) {
+            modifier
+        } else {
+            modifier.onFocusChanged { remoteFocus.displayHasFocus = it.hasFocus }
+        },
         onBack = { navigator.pop() },
         sceneStrategies = sceneStrategies,
         sizeTransform = sizeTransform,

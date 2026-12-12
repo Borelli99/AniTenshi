@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -34,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,8 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
 import androidx.core.net.toUri
@@ -72,6 +77,7 @@ import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
 import eu.kanade.presentation.components.IncognitoModeBannerBackgroundColor
 import eu.kanade.presentation.components.IndexingBannerBackgroundColor
 import eu.kanade.presentation.components.LaunchAnimation
+import eu.kanade.presentation.components.LocalLaunchAnimationShowing
 import eu.kanade.presentation.more.AppMigratingScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreDeepLinkEvent
 import eu.kanade.presentation.more.settings.screen.openSettings
@@ -210,6 +216,9 @@ class MainActivity : BaseActivity() {
 
     private var navigator: Navigator? = null
 
+    // AniTenshi: the focus of the screens, for the arrows of a remote control in dispatchKeyEvent
+    private var focusManager: FocusManager? = null
+
     private val assistContentManager = AssistContentManager()
 
     // AM (CONNECTIONS) -->
@@ -278,6 +287,13 @@ class MainActivity : BaseActivity() {
             }
 
             val context = LocalContext.current
+            val focusManager = LocalFocusManager.current
+            DisposableEffect(focusManager) {
+                this@MainActivity.focusManager = focusManager
+                onDispose { this@MainActivity.focusManager = null }
+            }
+            // AniTenshi: shown by the launch animation, at the end
+            var showLaunchAnimation by rememberSaveable { mutableStateOf(isLaunch) }
 
             var incognito by remember { mutableStateOf(false) }
             var incognitoAnime by remember { mutableStateOf(false) }
@@ -313,6 +329,7 @@ class MainActivity : BaseActivity() {
             CompositionLocalProvider(
                 LocalNavigator provides navigator,
                 LocalAssistContentManager provides assistContentManager,
+                LocalLaunchAnimationShowing provides showLaunchAnimation,
             ) {
                 LaunchedEffect(navigator) {
                     this@MainActivity.navigator = navigator
@@ -356,6 +373,9 @@ class MainActivity : BaseActivity() {
                         val slideDistance = rememberSlideDistance()
                         NavigatorDisplay(
                             navigator = navigator,
+                            // AniTenshi: no selection under the launch animation, or the name of the selected round
+                            // button would show above it
+                            remoteFocusEnabled = !showLaunchAnimation,
                             sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
                             transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
                             popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
@@ -479,7 +499,6 @@ class MainActivity : BaseActivity() {
             }
 
             // AniTenshi: the halo drops onto the A, glows, and the name appears, once per launch
-            var showLaunchAnimation by rememberSaveable { mutableStateOf(isLaunch) }
             if (showLaunchAnimation) {
                 LaunchAnimation(onFinished = { showLaunchAnimation = false })
             }
@@ -516,6 +535,28 @@ class MainActivity : BaseActivity() {
                 ExternalIntents.externalIntents(this@MainActivity).onActivityResult(this@MainActivity, result.data)
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (super.dispatchKeyEvent(event)) return true
+        // AniTenshi: an arrow down of a remote control that finds nothing below moves to the next element instead.
+        // A list drawn under its top bar does not count as below the bar for the arrows, so from the back button,
+        // or from the settings search bar, the arrow down went nowhere. The move is kept only if it went down: at
+        // the end of a list the next element is back at the top, and down does not lead there.
+        // The arrow up needs no help: the bar is above the list.
+        if (event.action != KeyEvent.ACTION_DOWN || event.keyCode != KeyEvent.KEYCODE_DPAD_DOWN) return false
+        val focusManager = focusManager ?: return false
+        val before = focusedRect() ?: return false
+        if (!focusManager.moveFocus(FocusDirection.Next)) return false
+        val after = focusedRect()
+        if (after == null || after.centerY() <= before.centerY()) focusManager.moveFocus(FocusDirection.Previous)
+        return true
+    }
+
+    // AniTenshi: where the element with the focus is, as Compose tells Android
+    private fun focusedRect(): android.graphics.Rect? {
+        val view = window.decorView.findFocus() ?: return null
+        return android.graphics.Rect().also { view.getFocusedRect(it) }
     }
 
     override fun reportFullyDrawn() {

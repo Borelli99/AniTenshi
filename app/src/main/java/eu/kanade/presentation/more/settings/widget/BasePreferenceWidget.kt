@@ -35,6 +35,7 @@ import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.LocalPreferenceTitleStyle
 import kotlinx.coroutines.delay
+import tachiyomi.presentation.core.util.focusHaloInside
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -52,6 +53,8 @@ internal fun BasePreferenceWidget(
     val minHeight = LocalPreferenceMinHeight.current
     Row(
         modifier = modifier
+            // AniTenshi: the focus halo (remote control, keyboard), inside the row
+            .focusHaloInside()
             .highlightBackground(highlighted)
             .sizeIn(minHeight = minHeight)
             .clickable(enabled = enabled && onClick != null, onClick = { onClick?.invoke() })

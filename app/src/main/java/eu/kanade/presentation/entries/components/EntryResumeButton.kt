@@ -19,10 +19,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.focusHalo
 
 /** Key of the resume button in the entry screens' lists, to know when it scrolls out of view. */
 const val ENTRY_RESUME_BUTTON_KEY = "anitenshi-resume-button"
@@ -48,7 +51,12 @@ fun EntryResumeButton(
         contentColor = colors.onSecondary,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            // AniTenshi: the focus halo (remote control, keyboard): ivory on a light (gold) button, gold on a dark one
+            .focusHalo(
+                shape = CircleShape,
+                color = if (colors.secondary.luminance() > 0.5f) FocusHaloDefaults.Ivory else FocusHaloDefaults.Gold,
+            ),
     ) {
         Box {
             Row(

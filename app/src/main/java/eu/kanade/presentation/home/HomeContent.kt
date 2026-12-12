@@ -47,6 +47,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -69,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -109,6 +111,9 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.FocusHaloRipple
+import tachiyomi.presentation.core.util.focusHalo
 
 /** AniTenshi: the width of the covers of the rows of Home (continue, seasonal anime). */
 internal val HomeCoverWidth = 108.dp
@@ -260,13 +265,29 @@ fun HomeContent(
                 val colors = MaterialTheme.colorScheme
                 ExtendedFloatingActionButton(
                     // Above the round buttons of the main screens
-                    modifier = Modifier.padding(bottom = LocalBottomNavPadding.current),
+                    modifier = Modifier
+                        .padding(bottom = LocalBottomNavPadding.current)
+                        // AniTenshi: the focus halo (remote control, keyboard): ivory on the gold button
+                        .focusHalo(
+                            shape = FloatingActionButtonDefaults.extendedFabShape,
+                            color = if (colors.primary == AniTenshiPalette.Navy) {
+                                FocusHaloDefaults.Gold
+                            } else {
+                                FocusHaloDefaults.Ivory
+                            },
+                        ),
                     text = { Text(text = stringResource(MR.strings.label_more), fontWeight = FontWeight.Bold) },
                     icon = {
                         Icon(
                             imageVector = Icons.Outlined.MoreHoriz,
                             contentDescription = null,
-                            tint = if (colors.primary == AniTenshiPalette.Navy) AniTenshiPalette.Gold else colors.onPrimary,
+                            tint = if (colors.primary ==
+                                AniTenshiPalette.Navy
+                            ) {
+                                AniTenshiPalette.Gold
+                            } else {
+                                colors.onPrimary
+                            },
                         )
                     },
                     onClick = onClickMore,
@@ -1031,7 +1052,7 @@ private fun LatestCard(
     Column(
         modifier = Modifier
             .width(LatestCoverWidth)
-            .combinedClickableCard(onClick = onClick, onLongClick = onClick),
+            .combinedClickableCard(onClick = onClick, onLongClick = onClick, coverShape = RoundedCornerShape(10.dp)),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ItemCover.Book(
@@ -1265,10 +1286,23 @@ private fun HiddenEntriesSheet(
     }
 }
 
-/** Tap and long press on a whole card, with the ripple clipped to the card's corners. */
+/**
+ * Tap and long press on a whole card, with the ripple clipped to the card's corners.
+ *
+ * AniTenshi: with a remote control or a keyboard, the card in focus wears the gold halo around its cover
+ * ([coverShape], at the top of the card) and grows a little (Android TV).
+ */
 internal fun Modifier.combinedClickableCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    coverShape: Shape = RoundedCornerShape(12.dp),
 ): Modifier = this
+    .focusHalo(shape = coverShape, coverRatio = ItemCover.Book.ratio)
     .clip(RoundedCornerShape(12.dp))
-    .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    .combinedClickable(
+        interactionSource = null,
+        // AniTenshi: no grey layer over the card in focus, the halo shows it
+        indication = FocusHaloRipple,
+        onClick = onClick,
+        onLongClick = onLongClick,
+    )

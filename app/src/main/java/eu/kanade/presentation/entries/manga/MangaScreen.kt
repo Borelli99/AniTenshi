@@ -33,13 +33,18 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -80,7 +85,7 @@ import eu.kanade.tachiyomi.ui.entries.manga.ChapterList
 import eu.kanade.tachiyomi.ui.entries.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import kotlin.time.Instant
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import mihon.app.di.appGraph
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaSourcePreferencesRoute
@@ -102,6 +107,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.entries.manga.isLocal
+import kotlin.time.Instant
 
 @Composable
 @Suppress("ParameterNaming", "LongMethod")
@@ -720,7 +726,11 @@ fun MangaScreenLargeImpl(
     // AniTenshi: gold "Resume ch. N" button in the side panel, which is always in view
     val resumeInfo = rememberResumeInfo(state)
     val missingExtension = LocalMissingExtension.current
+    // AniTenshi: on TV no floating "Resume": the gold button in the side panel takes the focus when the page opens
+    val isTelevision = rememberIsTelevision()
     val hideFab = resumeInfo != null && !isAnySelected
+    val resumeFocus = remember { FocusRequester() }
+    var resumeFocusTaken by rememberSaveable { mutableStateOf(false) }
 
     // KMK -->
     val context = LocalContext.current
@@ -802,25 +812,28 @@ fun MangaScreenLargeImpl(
             val isFABVisible = remember(chapters) {
                 chapters.fastAny { !it.chapter.read } && !isAnySelected
             } && !hideFab
-            SmallExtendedFloatingActionButton(
-                text = {
-                    val isReading = remember(state.chapters) {
-                        state.chapters.fastAny { it.chapter.read }
-                    }
-                    Text(
-                        text = stringResource(
-                            if (isReading) MR.strings.action_resume else MR.strings.action_start,
-                        ),
-                    )
-                },
-                icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
-                onClick = onContinueReading,
-                expanded = chapterListState.shouldExpandFAB(),
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = isFABVisible,
-                    alignment = Alignment.BottomEnd,
-                ),
-            )
+            // AniTenshi: left out on TV, where the hidden button could still take the focus
+            if (!isTelevision) {
+                SmallExtendedFloatingActionButton(
+                    text = {
+                        val isReading = remember(state.chapters) {
+                            state.chapters.fastAny { it.chapter.read }
+                        }
+                        Text(
+                            text = stringResource(
+                                if (isReading) MR.strings.action_resume else MR.strings.action_start,
+                            ),
+                        )
+                    },
+                    icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
+                    onClick = onContinueReading,
+                    expanded = chapterListState.shouldExpandFAB(),
+                    modifier = Modifier.animateFloatingActionButton(
+                        visible = isFABVisible,
+                        alignment = Alignment.BottomEnd,
+                    ),
+                )
+            }
         },
     ) { contentPadding ->
         PullRefresh(
@@ -877,7 +890,17 @@ fun MangaScreenLargeImpl(
                                 progress = resumeInfo.progress,
                                 icon = Icons.AutoMirrored.Outlined.MenuBook,
                                 onClick = onContinueReading,
+                                modifier = Modifier.focusRequester(resumeFocus),
                             )
+                            // AniTenshi: on TV "Resume" is the first element in focus, once per page
+                            if (isTelevision) {
+                                LaunchedEffect(Unit) {
+                                    if (!resumeFocusTaken) {
+                                        resumeFocusTaken = true
+                                        runCatching { resumeFocus.requestFocus() }
+                                    }
+                                }
+                            }
                         }
                         ExpandableMangaDescription(
                             defaultExpandState = true,

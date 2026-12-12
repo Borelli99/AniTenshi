@@ -45,9 +45,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -103,12 +106,7 @@ import eu.kanade.tachiyomi.ui.entries.anime.AnimeViewModel
 import eu.kanade.tachiyomi.ui.entries.anime.EpisodeList
 import eu.kanade.tachiyomi.util.episode.getNextUnseen
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.concurrent.TimeUnit
-import kotlin.time.Instant
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeSourcePreferencesRoute
@@ -133,6 +131,12 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.entries.anime.isLocal
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.concurrent.TimeUnit
+import kotlin.time.Instant
 
 @Composable
 @Suppress("ParameterNaming", "LongMethod")
@@ -974,7 +978,11 @@ fun AnimeScreenLargeImpl(
     // AniTenshi: gold "Resume ep. N" button in the side panel, which is always in view
     val resumeInfo = rememberResumeInfo(state)
     val missingExtension = LocalMissingExtension.current
-    val hideFab = resumeInfo != null && !isAnySelected
+    // AniTenshi: on TV no floating "Resume": the gold button in the side panel takes the focus when the page opens
+    val isTelevision = rememberIsTelevision()
+    val hideFab = (resumeInfo != null && !isAnySelected) || isTelevision
+    val resumeFocus = remember { FocusRequester() }
+    var resumeFocusTaken by rememberSaveable { mutableStateOf(false) }
 
     val insetPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues()
     var topBarHeight by remember { mutableIntStateOf(0) }
@@ -1158,7 +1166,17 @@ fun AnimeScreenLargeImpl(
                                     progress = resumeInfo.progress,
                                     icon = Icons.Filled.PlayArrow,
                                     onClick = onContinueWatching,
+                                    modifier = Modifier.focusRequester(resumeFocus),
                                 )
+                                // AniTenshi: on TV "Resume" is the first element in focus, once per page
+                                if (isTelevision) {
+                                    LaunchedEffect(Unit) {
+                                        if (!resumeFocusTaken) {
+                                            resumeFocusTaken = true
+                                            runCatching { resumeFocus.requestFocus() }
+                                        }
+                                    }
+                                }
                             }
                             ExpandableAnimeDescription(
                                 defaultExpandState = true,
@@ -1322,7 +1340,9 @@ fun AnimeScreenLargeImpl(
                                                         AYMR.strings.display_mode_episode,
                                                         formatEpisodeNumber(state.airingEpisodeNumber),
                                                     ),
-                                                    date = nextEpisodeAiringText(state.nextAiringEpisode.second * 1000L),
+                                                    date = nextEpisodeAiringText(
+                                                        state.nextAiringEpisode.second * 1000L,
+                                                    ),
                                                     modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                                                 )
                                             }
@@ -1620,12 +1640,15 @@ private fun nextEpisodeAiringText(airingAtMillis: Long): String {
     val today = LocalDate.now(zone)
     val day = when (airing.toLocalDate()) {
         today -> stringResource(TLMR.strings.anitenshi_airing_today)
+
         today.plusDays(1) -> stringResource(TLMR.strings.anitenshi_airing_tomorrow)
-        else -> DateTimeFormatter
-            .ofPattern(if (airing.year == today.year) "EEEE d MMMM" else "EEEE d MMMM yyyy", locale)
-            .format(airing)
-            // Mid-sentence: "Esce sabato 7 novembre", lowercase except where days and months are capitalized
-            .let { if (locale.language in CAPITALIZED_DATE_LANGUAGES) it else it.lowercase(locale) }
+
+        else ->
+            DateTimeFormatter
+                .ofPattern(if (airing.year == today.year) "EEEE d MMMM" else "EEEE d MMMM yyyy", locale)
+                .format(airing)
+                // Mid-sentence: "Esce sabato 7 novembre", lowercase except where days and months are capitalized
+                .let { if (locale.language in CAPITALIZED_DATE_LANGUAGES) it else it.lowercase(locale) }
     }
     val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(airing)
     return stringResource(TLMR.strings.anitenshi_airing_on, day, time)

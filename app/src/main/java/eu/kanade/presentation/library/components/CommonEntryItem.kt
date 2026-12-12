@@ -43,6 +43,9 @@ import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloRipple
+import tachiyomi.presentation.core.util.focusHalo
+import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.entries.EntryCover as EntryCoverModel
 
@@ -305,8 +308,13 @@ private fun GridItemSelectable(
 ) {
     Box(
         modifier = modifier
+            // AniTenshi: the focus halo (remote control, keyboard) around the cover, inside the 4 dp padding
+            .focusHalo(shape = GridCoverShape, coverRatio = ItemCover.Book.ratio, inset = 4.dp)
             .clip(RoundedCornerShape(GridCoverRadius + 4.dp))
             .combinedClickable(
+                interactionSource = null,
+                // AniTenshi: no grey layer over the cover in focus, the halo shows it
+                indication = FocusHaloRipple,
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
@@ -351,6 +359,8 @@ fun EntryListItem(
 ) {
     Row(
         modifier = modifier
+            // AniTenshi: the focus halo (remote control, keyboard), inside the row
+            .focusHaloInside()
             .selectedBackground(isSelected)
             .height(
                 when (entries) {

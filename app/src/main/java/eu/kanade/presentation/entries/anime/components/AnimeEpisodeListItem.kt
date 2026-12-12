@@ -64,6 +64,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 import tachiyomi.presentation.core.util.selectedBackground
 
@@ -125,6 +126,8 @@ fun AnimeEpisodeListItem(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
+                // AniTenshi: the focus halo (remote control, keyboard), inside the row, which is clipped
+                .focusHaloInside()
                 .selectedBackground(selected)
                 .combinedClickable(
                     onClick = onClick,

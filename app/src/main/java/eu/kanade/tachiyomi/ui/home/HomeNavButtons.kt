@@ -1,15 +1,20 @@
 package eu.kanade.tachiyomi.ui.home
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
@@ -25,14 +30,32 @@ import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvide
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.theme.AniTenshiPalette
@@ -50,6 +73,21 @@ val LocalBottomNavPadding = compositionLocalOf { 0.dp }
 
 private val RingWidth = 3.dp
 private val RingGap = 4.dp
+
+// AniTenshi: the round button in focus (remote control or keyboard), as in the Android TV preview
+private const val FOCUS_SCALE = 1.1f
+private val FocusedNavy = Color(0xFF352C72)
+private val FocusRingWidth = 2.dp
+private val FocusRingGap = 3.dp
+
+// Outside the gold ring of the section in use
+private val FocusRingGapSelected = 2.5.dp
+private val FocusLabelHeight = 32.dp
+private val FocusLabelBackground = Color(0xFF241B57)
+private val FocusLabelBorder = Color(0xFF6B6399)
+
+// From the edge of the button's box, which is 7 dp wider than the button on each side
+private val FocusLabelDistance = 6.dp
 
 /** Button sizes: a little larger on tablets, where the update badge is a little bigger too. */
 private class NavSizes(
@@ -108,9 +146,9 @@ internal fun HomeNavButtons(
             badgeSize = sizes.badge,
             badgeAlignment = animeBadgeAlignment,
             onClick = { onClick(TopLevelRoute.AnimeLibrary) },
-            modifier = Modifier
-                .zIndex(if (animeSelected) 3f else 1f)
-                .then(firstShift),
+            zIndex = if (animeSelected) 3f else 1f,
+            vertical = vertical,
+            modifier = firstShift,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_nav_anime),
@@ -127,7 +165,8 @@ internal fun HomeNavButtons(
             badgeSize = sizes.badge,
             badgeAlignment = Alignment.TopEnd,
             onClick = { onClick(TopLevelRoute.Home) },
-            modifier = Modifier.zIndex(if (homeSelected) 3f else 2f),
+            zIndex = if (homeSelected) 3f else 2f,
+            vertical = vertical,
         ) {
             Image(
                 painter = painterResource(
@@ -145,9 +184,9 @@ internal fun HomeNavButtons(
             badgeSize = sizes.badge,
             badgeAlignment = mangaBadgeAlignment,
             onClick = { onClick(TopLevelRoute.MangaLibrary) },
-            modifier = Modifier
-                .zIndex(if (mangaSelected) 3f else 1f)
-                .then(lastShift),
+            zIndex = if (mangaSelected) 3f else 1f,
+            vertical = vertical,
+            modifier = lastShift,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_nav_manga),
@@ -183,66 +222,164 @@ private fun NavCircle(
     badgeSize: Dp,
     badgeAlignment: Alignment,
     onClick: () -> Unit,
+    zIndex: Float,
+    vertical: Boolean,
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
 ) {
+    // AniTenshi: with a remote control or a keyboard the button in focus grows a little, gets lighter,
+    // wears an ivory halo and shows its name beside it. Touch never gives these buttons the focus,
+    // so on phones and tablets nothing changes.
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val focused = isFocused && LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val scale by animateFloatAsState(if (focused) FOCUS_SCALE else 1f, label = "navFocusScale")
     Box(
-        modifier = modifier.size(diameter + (RingWidth + RingGap) * 2),
+        modifier = modifier
+            // The button in focus is drawn over its neighbours, which it overlaps once enlarged
+            .zIndex(if (focused) 4f else zIndex)
+            .size(diameter + (RingWidth + RingGap) * 2),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) {
-            // The halo: a gold ring, separated from the button by a gap in the background color
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(MaterialTheme.colorScheme.background, CircleShape)
-                    .border(RingWidth, AniTenshiPalette.Gold, CircleShape),
-            )
-        }
-        TooltipBox(
-            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(label) } },
-            state = rememberTooltipState(),
-            focusable = false,
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .drawWithContent {
+                    drawContent()
+                    if (focused) {
+                        // The ivory halo: around the gold ring of the section in use, or around the button
+                        val radius = if (selected) {
+                            size.minDimension / 2 + FocusRingGapSelected.toPx()
+                        } else {
+                            diameter.toPx() / 2 + FocusRingGap.toPx()
+                        } + FocusRingWidth.toPx() / 2
+                        drawCircle(
+                            color = AniTenshiPalette.Ivory,
+                            radius = radius,
+                            style = Stroke(width = FocusRingWidth.toPx()),
+                        )
+                    }
+                },
+            contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                onClick = onClick,
-                shape = CircleShape,
-                color = AniTenshiPalette.Navy,
-                contentColor = AniTenshiPalette.Ivory,
-                border = if (selected) null else BorderStroke(1.dp, AniTenshiPalette.NavyLine),
-                shadowElevation = 6.dp,
-                modifier = Modifier
-                    .size(diameter)
-                    .semantics {
-                        contentDescription = label
-                        this.selected = selected
-                    },
+            if (selected) {
+                // The halo: a gold ring, separated from the button by a gap in the background color
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(MaterialTheme.colorScheme.background, CircleShape)
+                        .border(RingWidth, AniTenshiPalette.Gold, CircleShape),
+                )
+            }
+            TooltipBox(
+                positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = { PlainTooltip { Text(label) } },
+                state = rememberTooltipState(),
+                focusable = false,
+                // AniTenshi: with a remote control or a keyboard the name shows beside the button (NavFocusLabel),
+                // so the tooltip above would only repeat it
+                enableUserInput = LocalInputModeManager.current.inputMode != InputMode.Keyboard,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    icon()
+                Surface(
+                    onClick = onClick,
+                    shape = CircleShape,
+                    color = if (focused) FocusedNavy else AniTenshiPalette.Navy,
+                    contentColor = AniTenshiPalette.Ivory,
+                    border = if (selected || focused) null else BorderStroke(1.dp, AniTenshiPalette.NavyLine),
+                    shadowElevation = 6.dp,
+                    interactionSource = interactionSource,
+                    modifier = Modifier
+                        .size(diameter)
+                        .semantics {
+                            contentDescription = label
+                            this.selected = selected
+                        },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        icon()
+                    }
+                }
+            }
+            if (badge > 0) {
+                // In from the corner it is aligned to, so it sits on the rim of the circle
+                val insetX = if (badgeAlignment == Alignment.TopStart) BadgeInset else -BadgeInset
+                val insetY = if (badgeAlignment == Alignment.BottomEnd) -BadgeInset else BadgeInset
+                val large = badgeSize > PhoneSizes.badge
+                Badge(
+                    containerColor = AniTenshiPalette.Gold,
+                    contentColor = AniTenshiPalette.Navy,
+                    modifier = Modifier
+                        .align(badgeAlignment)
+                        .offset(x = insetX, y = insetY)
+                        .defaultMinSize(minWidth = badgeSize, minHeight = badgeSize),
+                ) {
+                    if (large) {
+                        Text(text = badge.toString(), style = MaterialTheme.typography.labelMedium)
+                    } else {
+                        Text(text = badge.toString())
+                    }
                 }
             }
         }
-        if (badge > 0) {
-            // In from the corner it is aligned to, so it sits on the rim of the circle
-            val insetX = if (badgeAlignment == Alignment.TopStart) BadgeInset else -BadgeInset
-            val insetY = if (badgeAlignment == Alignment.BottomEnd) -BadgeInset else BadgeInset
-            val large = badgeSize > PhoneSizes.badge
-            Badge(
-                containerColor = AniTenshiPalette.Gold,
-                contentColor = AniTenshiPalette.Navy,
-                modifier = Modifier
-                    .align(badgeAlignment)
-                    .offset(x = insetX, y = insetY)
-                    .defaultMinSize(minWidth = badgeSize, minHeight = badgeSize),
-            ) {
-                if (large) {
-                    Text(text = badge.toString(), style = MaterialTheme.typography.labelMedium)
+        if (focused) {
+            NavFocusLabel(label = label, vertical = vertical)
+        }
+    }
+}
+
+/**
+ * AniTenshi: the name of the round button in focus, beside it: on the content side in a column, above it in a row.
+ * It is a popup that never takes the focus, so it is drawn over the content without being cut and the remote
+ * keeps moving between the buttons.
+ */
+@Composable
+private fun NavFocusLabel(label: String, vertical: Boolean) {
+    val distance = with(LocalDensity.current) { FocusLabelDistance.roundToPx() }
+    val positionProvider = remember(vertical, distance) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset = if (vertical) {
+                val x = if (layoutDirection == LayoutDirection.Ltr) {
+                    anchorBounds.right + distance
                 } else {
-                    Text(text = badge.toString())
+                    anchorBounds.left - distance - popupContentSize.width
                 }
+                IntOffset(x, anchorBounds.center.y - popupContentSize.height / 2)
+            } else {
+                IntOffset(
+                    anchorBounds.center.x - popupContentSize.width / 2,
+                    anchorBounds.top - distance - popupContentSize.height,
+                )
             }
+        }
+    }
+    Popup(
+        popupPositionProvider = positionProvider,
+        properties = PopupProperties(focusable = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .height(FocusLabelHeight)
+                .background(FocusLabelBackground, CircleShape)
+                .border(1.dp, FocusLabelBorder, CircleShape)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                color = AniTenshiPalette.Ivory,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
         }
     }
 }

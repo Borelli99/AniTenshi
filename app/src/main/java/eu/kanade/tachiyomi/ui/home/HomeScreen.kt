@@ -2,9 +2,9 @@ package eu.kanade.tachiyomi.ui.home
 
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
@@ -63,6 +63,7 @@ import eu.kanade.tachiyomi.ui.library.manga.MangaLibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.CastMiniController
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeBrowseRoute
@@ -232,6 +233,7 @@ fun HomeScreen() {
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val configuration = LocalConfiguration.current
     val sideButtons = isTabletUi() && configuration.screenWidthDp > configuration.screenHeightDp
+    val isTelevision = rememberIsTelevision()
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -256,7 +258,9 @@ fun HomeScreen() {
                                 .union(WindowInsets.displayCutout)
                                 .only(WindowInsetsSides.Start),
                         )
-                        .padding(horizontal = 8.dp),
+                        // AniTenshi: on TV a little more room, so the enlarged Home button in focus,
+                        // with its ivory halo, is not cut at the edges of the column
+                        .padding(horizontal = if (isTelevision) 12.dp else 8.dp),
                 )
             }
         }

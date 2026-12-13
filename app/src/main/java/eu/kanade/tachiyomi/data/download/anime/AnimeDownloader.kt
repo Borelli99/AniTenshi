@@ -22,7 +22,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.animesource.UnmeteredSource
 import eu.kanade.tachiyomi.animesource.model.Hoster
-import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
@@ -32,6 +31,7 @@ import eu.kanade.tachiyomi.data.download.DownloadTransferMeter
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
+import eu.kanade.tachiyomi.data.player.service.SourceServerLeases
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -730,7 +730,6 @@ class AnimeDownloader(
         video.status = Video.State.LOAD_VIDEO
 
         var progressJob: Job? = null
-        var httpServer: HttpServer? = null
 
         // Get filename from download info
         val filename = DiskUtil.buildValidFilename(download.episode.name)
@@ -767,9 +766,9 @@ class AnimeDownloader(
 
                         // Start and set http server if needed
                         if (video.usesHttpServer()) {
-                            httpServer = download.source.createHttpServer()
-                            httpServer?.start()
-                            download.video = download.video?.copyHttpServer(httpServer?.listeningPort ?: 0)
+                            val port = download.source.createHttpServer()
+                                ?.let { SourceServerLeases.acquire(download, it) }
+                            download.video = download.video?.copyHttpServer(port ?: 0)
                         }
 
                         downloadVideo(download, tmpDir, filename)
@@ -807,7 +806,7 @@ class AnimeDownloader(
             e
         } finally {
             // Also when the download is cancelled, or the progress loop would keep notifying for it
-            httpServer?.stop()
+            SourceServerLeases.release(download)
             progressJob?.cancel()
         }
     }

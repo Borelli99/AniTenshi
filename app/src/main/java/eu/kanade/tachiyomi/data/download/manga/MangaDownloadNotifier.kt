@@ -26,6 +26,9 @@ import java.util.regex.Pattern
 /**
  * DownloadNotifier is used to show notifications when downloading one or multiple chapters.
  *
+ * Parallel downloads report from several threads while the builders are shared, so every method
+ * that changes a builder is synchronized: building one mid-change threw and failed the download.
+ *
  * @param context context of application
  */
 @Inject
@@ -105,6 +108,7 @@ class MangaDownloadNotifier(
      *
      * @param download download object containing download information.
      */
+    @Synchronized
     fun onProgressChange(download: MangaDownload) {
         with(progressNotificationBuilder) {
             if (!isDownloading) {
@@ -171,6 +175,7 @@ class MangaDownloadNotifier(
     /**
      * Show notification when download is paused.
      */
+    @Synchronized
     fun onPaused() {
         with(progressNotificationBuilder) {
             setStyle(null)
@@ -207,6 +212,7 @@ class MangaDownloadNotifier(
      * progress one: the queue starts again by itself when the network is back, with Resume and Cancel all.
      * The chapters go on from the pages already saved, so there's nothing about starting over.
      */
+    @Synchronized
     fun onStoppedByNetwork(noWifi: Boolean) {
         with(progressNotificationBuilder) {
             setContentTitle(context.stringResource(MR.strings.download_notifier_downloader_title))
@@ -241,6 +247,7 @@ class MangaDownloadNotifier(
      * AniTenshi: the network is back, but the queue couldn't start again by itself with the app in the
      * background (see MangaDownloader.waitForUser). Tapping the notification opens the queue and starts it.
      */
+    @Synchronized
     fun onNetworkBack() {
         with(progressNotificationBuilder) {
             setContentTitle(context.stringResource(TLMR.strings.anitenshi_download_notif_network_back))
@@ -272,6 +279,7 @@ class MangaDownloadNotifier(
     /**
      * Resets the state once downloads are completed.
      */
+    @Synchronized
     fun onComplete() {
         dismissProgress()
 
@@ -287,6 +295,7 @@ class MangaDownloadNotifier(
      * @param mangaId the id of the entry being warned about
      * Only works on Android 8+.
      */
+    @Synchronized
     fun onWarning(reason: String, timeout: Long? = null, contentIntent: PendingIntent? = null, mangaId: Long? = null) {
         with(errorNotificationBuilder) {
             setContentTitle(context.stringResource(MR.strings.download_notifier_downloader_title))
@@ -321,6 +330,7 @@ class MangaDownloadNotifier(
      * @param chapter string containing chapter title.
      * @param mangaId the id of the entry that the error occurred on
      */
+    @Synchronized
     fun onError(error: String? = null, chapter: String? = null, mangaTitle: String? = null, mangaId: Long? = null) {
         // Create notification
         with(errorNotificationBuilder) {

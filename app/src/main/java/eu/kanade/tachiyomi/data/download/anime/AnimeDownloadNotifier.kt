@@ -28,6 +28,9 @@ import java.util.regex.Pattern
 /**
  * DownloadNotifier is used to show notifications when downloading one or multiple chapters.
  *
+ * Parallel downloads report from several threads while the builders are shared, so every method
+ * that changes a builder is synchronized: building one mid-change threw and failed the download.
+ *
  * @param context context of application
  */
 @Inject
@@ -103,11 +106,6 @@ class AnimeDownloadNotifier(
     }
 
     /**
-     * Called when download progress changes.
-     *
-     * @param download download object containing download information.
-     */
-    /**
      * AniTenshi: "62% · 4,2 MB/s · 3 min left" once the speed or the time left can be trusted, "85 MB · 4,2 MB/s"
      * before the percentage (the length of the episode isn't known, or it just started), otherwise as before.
      */
@@ -129,6 +127,12 @@ class AnimeDownloadNotifier(
         }
     }
 
+    /**
+     * Called when download progress changes.
+     *
+     * @param download download object containing download information.
+     */
+    @Synchronized
     fun onProgressChange(download: AnimeDownload) {
         with(progressNotificationBuilder) {
             if (!isDownloading) {
@@ -191,6 +195,7 @@ class AnimeDownloadNotifier(
     /**
      * Show notification when download is paused.
      */
+    @Synchronized
     fun onPaused() {
         with(progressNotificationBuilder) {
             setStyle(null)
@@ -228,6 +233,7 @@ class AnimeDownloadNotifier(
      *
      * @param interrupted whether an episode was downloading: it starts over.
      */
+    @Synchronized
     fun onStoppedByNetwork(noWifi: Boolean, interrupted: Boolean) {
         with(progressNotificationBuilder) {
             setContentTitle(
@@ -275,6 +281,7 @@ class AnimeDownloadNotifier(
      * AniTenshi: the network is back, but the queue couldn't start again by itself with the app in the
      * background (see AnimeDownloader.waitForUser). Tapping the notification opens the queue and starts it.
      */
+    @Synchronized
     fun onNetworkBack() {
         with(progressNotificationBuilder) {
             setContentTitle(context.stringResource(TLMR.strings.anitenshi_download_notif_network_back))
@@ -306,6 +313,7 @@ class AnimeDownloadNotifier(
     /**
      *  Resets the state once downloads are completed.
      */
+    @Synchronized
     fun onComplete() {
         dismissProgress()
 
@@ -320,6 +328,7 @@ class AnimeDownloadNotifier(
      * @param timeout duration after which to automatically dismiss the notification.
      * @param animeId the id of the entry being warned about
      */
+    @Synchronized
     fun onWarning(reason: String, timeout: Long? = null, contentIntent: PendingIntent? = null, animeId: Long? = null) {
         with(errorNotificationBuilder) {
             setContentTitle(context.stringResource(MR.strings.download_notifier_downloader_title))
@@ -354,6 +363,7 @@ class AnimeDownloadNotifier(
      * @param episode string containing episode title.
      * @param animeId the id of the entry that the error occurred on
      */
+    @Synchronized
     fun onError(error: String? = null, episode: String? = null, animeTitle: String? = null, animeId: Long? = null) {
         // Create notification
         with(errorNotificationBuilder) {

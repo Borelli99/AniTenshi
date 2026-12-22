@@ -2347,9 +2347,9 @@ class PlayerViewModel(
         val disabled = playerPreferences.disabledHosters()
         val savedOrder = HosterPriority.parseNames(priority.get())
         val savedDisabled = HosterPriority.parseNames(disabled.get())
-        priority.set(HosterPriority.mergeOrder(savedOrder, hosterNames).joinToString(", "))
+        priority.set(HosterPriority.joinNames(HosterPriority.mergeOrder(savedOrder, hosterNames)))
         disabled.set(
-            HosterPriority.mergeDisabled(savedDisabled, hosterNames, disabledNames).joinToString(", "),
+            HosterPriority.joinNames(HosterPriority.mergeDisabled(savedDisabled, hosterNames, disabledNames)),
         )
         reloadHosters(useCache = true)
     }

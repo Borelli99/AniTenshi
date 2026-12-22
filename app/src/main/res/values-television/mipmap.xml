@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AniTenshi: only on a TV. Fire OS ignores the banner and shows this icon in its app list -->
+    <item name="ic_launcher" type="mipmap">@drawable/ic_anitenshi_icon_tv</item>
+</resources>

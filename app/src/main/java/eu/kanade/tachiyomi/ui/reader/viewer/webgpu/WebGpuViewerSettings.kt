@@ -74,6 +74,7 @@ import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -529,6 +530,7 @@ private fun ShaderParams(
                             text = if (integer) value.roundToInt().toString() else value.toString()
                         }
                     }
+                    val television = rememberTelevisionTextField()
                     OutlinedTextField(
                         value = text,
                         onValueChange = { new ->
@@ -544,7 +546,8 @@ private fun ShaderParams(
                         keyboardOptions = KeyboardOptions(
                             keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal,
                         ),
-                        modifier = itemModifier,
+                        modifier = itemModifier.then(television.modifier),
+                        interactionSource = television.interactionSource,
                     )
                 }
                 IconButton(

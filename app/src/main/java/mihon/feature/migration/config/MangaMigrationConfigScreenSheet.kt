@@ -44,6 +44,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Composable
 fun MangaMigrationConfigScreenSheet(
@@ -123,6 +124,7 @@ fun MangaMigrationConfigScreenSheet(
                     },
                 )
                 MigrationSheetDividerItem()
+                val television = rememberTelevisionTextField()
                 OutlinedTextField(
                     value = extraSearchQuery,
                     onValueChange = { extraSearchQuery = it },
@@ -131,12 +133,14 @@ fun MangaMigrationConfigScreenSheet(
                         Text(stringResource(MR.strings.migrationConfigScreen_additionalSearchQuerySupportingText))
                     },
                     singleLine = true,
+                    interactionSource = television.interactionSource,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
                             horizontal = MaterialTheme.padding.medium,
                             vertical = MaterialTheme.padding.extraSmall,
-                        ),
+                        )
+                        .then(television.modifier),
                 )
                 // Note: These preferences might not exist yet in Aniyomi, so they will be ignored for now or added to SourcePreferences
                 /*

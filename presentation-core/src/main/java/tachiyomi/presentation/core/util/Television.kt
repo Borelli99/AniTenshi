@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -15,13 +18,18 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 
 /**
@@ -98,6 +106,63 @@ fun Modifier.televisionSlider(): Modifier {
             if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
             true
         }
+}
+
+/**
+ * AniTenshi: a text field that on a TV opens the keyboard with OK, not when the arrows pass over it: a Fire TV's covers
+ * the page, and closing it sent the selection back to the top, so what is under the field could not be reached. Give
+ * [modifier] and [interactionSource] to the field: the arrows select a frame around it, which looks like the field in
+ * focus, and OK goes into the field. From there up and down leave it, instead of moving its cursor. Elsewhere they
+ * change nothing.
+ */
+@Stable
+class TelevisionTextField internal constructor(
+    val modifier: Modifier,
+    val interactionSource: MutableInteractionSource,
+)
+
+@Composable
+fun rememberTelevisionTextField(): TelevisionTextField {
+    val isTelevision = rememberIsTelevisionDevice()
+    val inputModeManager = LocalInputModeManager.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    return remember(isTelevision, inputModeManager, focusManager, keyboard) {
+        val interactionSource = MutableInteractionSource()
+        if (!isTelevision) return@remember TelevisionTextField(Modifier, interactionSource)
+        val frame = FocusRequester()
+        val field = FocusRequester()
+        var typing = false
+        fun leave(direction: FocusDirection) {
+            frame.requestFocus()
+            focusManager.moveFocus(direction)
+        }
+        val modifier = Modifier
+            .onPreviewKeyEvent { event ->
+                if (!typing || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.DirectionUp -> leave(FocusDirection.Up)
+                    Key.DirectionDown -> leave(FocusDirection.Down)
+                    Key.DirectionCenter -> keyboard?.show()
+                    else -> return@onPreviewKeyEvent false
+                }
+                true
+            }
+            .onKeyEvent { event ->
+                if (typing || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                if (event.key != Key.DirectionCenter && event.key != Key.Enter) return@onKeyEvent false
+                typing = true
+                field.requestFocus()
+                true
+            }
+            .focusRequester(frame)
+            .focusable(interactionSource = interactionSource)
+            .focusRequester(field)
+            // A pointer still goes straight into the field
+            .focusProperties { canFocus = typing || inputModeManager.inputMode == InputMode.Touch }
+            .onFocusChanged { if (!it.isFocused) typing = false }
+        TelevisionTextField(modifier, interactionSource)
+    }
 }
 
 private const val PANEL_FOCUS_WAIT = 2

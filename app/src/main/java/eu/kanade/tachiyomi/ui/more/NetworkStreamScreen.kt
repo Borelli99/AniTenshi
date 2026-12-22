@@ -49,6 +49,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 import tachiyomi.core.common.i18n.stringResource as coreStringResource
 
@@ -98,6 +99,7 @@ fun NetworkStreamScreen() {
                 .verticalScroll(scrollState)
                 .padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
         ) {
+            val urlTelevision = rememberTelevisionTextField()
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
@@ -107,7 +109,10 @@ fun NetworkStreamScreen() {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(urlTelevision.modifier),
+                interactionSource = urlTelevision.interactionSource,
             )
             if (url.isNotBlank() && !isUrlValid) {
                 Text(
@@ -120,6 +125,7 @@ fun NetworkStreamScreen() {
 
             Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
 
+            val titleTelevision = rememberTelevisionTextField()
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
@@ -127,11 +133,15 @@ fun NetworkStreamScreen() {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(titleTelevision.modifier),
+                interactionSource = titleTelevision.interactionSource,
             )
 
             Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
 
+            val subtitleUrlTelevision = rememberTelevisionTextField()
             OutlinedTextField(
                 value = subtitleUrl,
                 onValueChange = { subtitleUrl = it },
@@ -140,7 +150,10 @@ fun NetworkStreamScreen() {
                 isError = subtitleUrl.isNotBlank() && !isSubtitleValid,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(subtitleUrlTelevision.modifier),
+                interactionSource = subtitleUrlTelevision.interactionSource,
             )
             if (subtitleUrl.isNotBlank() && !isSubtitleValid) {
                 Text(
@@ -153,6 +166,7 @@ fun NetworkStreamScreen() {
 
             Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
 
+            val subtitleLabelTelevision = rememberTelevisionTextField()
             OutlinedTextField(
                 value = subtitleLabel,
                 onValueChange = { subtitleLabel = it },
@@ -160,11 +174,15 @@ fun NetworkStreamScreen() {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(subtitleLabelTelevision.modifier),
+                interactionSource = subtitleLabelTelevision.interactionSource,
             )
 
             Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
 
+            val refererTelevision = rememberTelevisionTextField()
             OutlinedTextField(
                 value = referer,
                 onValueChange = { referer = it },
@@ -172,11 +190,15 @@ fun NetworkStreamScreen() {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(refererTelevision.modifier),
+                interactionSource = refererTelevision.interactionSource,
             )
 
             Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
 
+            val userAgentTelevision = rememberTelevisionTextField()
             OutlinedTextField(
                 value = userAgent,
                 onValueChange = { userAgent = it },
@@ -184,11 +206,15 @@ fun NetworkStreamScreen() {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(userAgentTelevision.modifier),
+                interactionSource = userAgentTelevision.interactionSource,
             )
 
             Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
 
+            val headersTelevision = rememberTelevisionTextField()
             OutlinedTextField(
                 value = headersRaw,
                 onValueChange = { headersRaw = it },
@@ -196,7 +222,9 @@ fun NetworkStreamScreen() {
                 placeholder = { Text(stringResource(TLMR.strings.network_stream_headers_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp),
+                    .height(160.dp)
+                    .then(headersTelevision.modifier),
+                interactionSource = headersTelevision.interactionSource,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = KeyboardType.Text),
                 textStyle = MaterialTheme.typography.bodyMedium,
             )

@@ -76,6 +76,9 @@ import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.focusHaloInside
+import tachiyomi.presentation.core.util.rememberIsTelevisionDevice
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 /*
  * AniTenshi: the player's side panels (subtitle settings, subtitle and audio delay, video filters) in the look of
@@ -385,8 +388,16 @@ private fun PlayerStepperRow(
         ) {
             Icon(imageVector = Icons.Outlined.Remove, contentDescription = null)
         }
+        val television = rememberTelevisionTextField()
+        // Only on a TV: typing with some keyboards would show the halo on a phone too
+        val halo = if (rememberIsTelevisionDevice()) {
+            Modifier.focusHaloInside(RoundedCornerShape(12.dp))
+        } else {
+            Modifier
+        }
         Row(
-            modifier = Modifier
+            modifier = halo
+                .then(television.modifier)
                 .widthIn(min = 104.dp)
                 .heightIn(min = 40.dp)
                 .background(colors.surfaceContainerHigh, RoundedCornerShape(12.dp))

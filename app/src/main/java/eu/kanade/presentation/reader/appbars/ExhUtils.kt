@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Composable
 fun ExhUtils(
@@ -117,6 +118,7 @@ fun ExhUtils(
                             var autoScrollFrequencyState by remember {
                                 mutableStateOf(autoScrollFrequency)
                             }
+                            val television = rememberTelevisionTextField()
                             TextField(
                                 value = autoScrollFrequencyState,
                                 onValueChange = {
@@ -131,7 +133,10 @@ fun ExhUtils(
                                     focusedTextColor = MaterialTheme.colorScheme.onSurface,
                                     unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                                 ),
-                                modifier = Modifier.fillMaxWidth(0.75f),
+                                modifier = Modifier
+                                    .fillMaxWidth(0.75f)
+                                    .then(television.modifier),
+                                interactionSource = television.interactionSource,
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Decimal,
                                 ),

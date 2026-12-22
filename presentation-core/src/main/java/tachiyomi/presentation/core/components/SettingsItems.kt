@@ -74,6 +74,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 object SettingsItemsPaddings {
@@ -539,9 +540,13 @@ fun OutlinedNumericChooser(
             onClick = { updateValue(false) },
         ) { Icon(imageVector = Icons.Outlined.RemoveCircle, contentDescription = null) }
 
+        val television = rememberTelevisionTextField()
         OutlinedTextField(
             value = "%d".format(currentValue),
-            modifier = Modifier.widthIn(min = 140.dp),
+            modifier = Modifier
+                .widthIn(min = 140.dp)
+                .then(television.modifier),
+            interactionSource = television.interactionSource,
 
             onValueChange = {
                 // Don't allow multiple decimal points, non-numeric characters, or leading zeros
@@ -570,14 +575,17 @@ fun TextItem(
     value: String,
     onChange: (String) -> Unit,
 ) {
+    val television = rememberTelevisionTextField()
     OutlinedTextField(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp)
+            .then(television.modifier),
         label = { Text(text = label) },
         value = value,
         onValueChange = onChange,
         singleLine = true,
+        interactionSource = television.interactionSource,
     )
 }
 

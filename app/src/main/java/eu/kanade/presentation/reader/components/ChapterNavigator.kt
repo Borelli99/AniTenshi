@@ -1,6 +1,7 @@
 package eu.kanade.presentation.reader.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,6 +55,8 @@ import mihon.icons.materialsymbols.rounded.SkipPrevious
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.focusHalo
+import tachiyomi.presentation.core.util.skipFocus
 import kotlin.math.roundToInt
 
 enum class ChapterNavigatorType {
@@ -77,6 +85,8 @@ fun ChapterNavigator(
     onPageIndexChange: (Int) -> Unit,
     onPageIndexChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    // AniTenshi: on a TV, turns one page with the arrows on the bar; false at the ends of the chapter. Null off TV.
+    onStepPage: ((forward: Boolean) -> Boolean)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -134,6 +144,7 @@ fun ChapterNavigator(
             backgroundColor = backgroundColor,
             buttonColor = buttonColor,
             modifier = modifier,
+            onStepPage = onStepPage,
         )
     } else {
         VerticalChapterNavigator(
@@ -152,6 +163,7 @@ fun ChapterNavigator(
             backgroundColor = backgroundColor,
             buttonColor = buttonColor,
             modifier = modifier,
+            onStepPage = onStepPage,
         )
     }
 }
@@ -174,6 +186,7 @@ fun HorizontalChapterNavigator(
     backgroundColor: Color,
     buttonColor: IconButtonColors,
     modifier: Modifier = Modifier,
+    onStepPage: ((forward: Boolean) -> Boolean)? = null,
 ) {
     val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -203,6 +216,17 @@ fun HorizontalChapterNavigator(
                     Row(
                         modifier = Modifier
                             .weight(1f)
+                            .then(
+                                if (onStepPage != null) {
+                                    Modifier.pageBarKeys(
+                                        forwardKey = if (isRtl) Key.DirectionLeft else Key.DirectionRight,
+                                        backwardKey = if (isRtl) Key.DirectionRight else Key.DirectionLeft,
+                                        onStepPage = { onStepPage(it) || !(if (it) enabledNext else enabledPrevious) },
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .clip(RoundedCornerShape(24.dp))
                             .background(backgroundColor)
                             .padding(horizontal = 16.dp),
@@ -220,6 +244,7 @@ fun HorizontalChapterNavigator(
                             state = state,
                             modifier = Modifier
                                 .weight(1f)
+                                .skipFocus(onStepPage != null)
                                 .padding(horizontal = 8.dp),
                             colors = goldSliderColors(),
                             onValueChange = { onPageChange(it.roundToInt()) },
@@ -267,6 +292,7 @@ fun VerticalChapterNavigator(
     backgroundColor: Color,
     buttonColor: IconButtonColors,
     modifier: Modifier = Modifier,
+    onStepPage: ((forward: Boolean) -> Boolean)? = null,
 ) {
     Column(
         modifier = modifier
@@ -290,6 +316,17 @@ fun VerticalChapterNavigator(
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .then(
+                        if (onStepPage != null) {
+                            Modifier.pageBarKeys(
+                                forwardKey = Key.DirectionDown,
+                                backwardKey = Key.DirectionUp,
+                                onStepPage = { onStepPage(it) || !(if (it) enabledNext else enabledPrevious) },
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clip(RoundedCornerShape(24.dp))
                     .background(backgroundColor)
                     .padding(vertical = 16.dp),
@@ -301,6 +338,7 @@ fun VerticalChapterNavigator(
                     state = state,
                     modifier = Modifier
                         .weight(1f)
+                        .skipFocus(onStepPage != null)
                         .padding(vertical = 8.dp),
                     onValueChange = { onPageChange(it.roundToInt()) },
                     onValueChangeFinished = onPageChangeFinished,
@@ -346,6 +384,27 @@ private fun ChapterNavigatorPreview() {
         )
     }
 }
+
+/**
+ * AniTenshi: the page bar with a remote control. The whole bar takes the focus instead of the slider in it, whose keys
+ * would change the page with the arrows up and down too and never let them out. At the ends of the chapter the arrow
+ * goes on to the button of the next or previous chapter, if there is one.
+ */
+private fun Modifier.pageBarKeys(
+    forwardKey: Key,
+    backwardKey: Key,
+    onStepPage: (forward: Boolean) -> Boolean,
+): Modifier = this
+    .focusHalo(RoundedCornerShape(24.dp), scale = 1f)
+    .onKeyEvent { event ->
+        when {
+            event.type != KeyEventType.KeyDown -> false
+            event.key == forwardKey -> onStepPage(true)
+            event.key == backwardKey -> onStepPage(false)
+            else -> false
+        }
+    }
+    .focusable()
 
 /** AniTenshi: gold thumb and progress, no tick marks. */
 @Composable

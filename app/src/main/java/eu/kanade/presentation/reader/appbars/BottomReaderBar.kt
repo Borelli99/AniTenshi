@@ -53,6 +53,8 @@ fun BottomReaderBar(
     onClickPageLayout: () -> Unit,
     onClickShiftPage: () -> Unit,
     // SY <--
+    // AniTenshi: where the remote control starts from, on a TV
+    settingsModifier: Modifier = Modifier,
 ) {
     // AniTenshi: the tools sit in a rounded pill
     Row(
@@ -140,7 +142,7 @@ fun BottomReaderBar(
             }
         }
 
-        IconButton(onClick = onClickSettings) {
+        IconButton(onClick = onClickSettings, modifier = settingsModifier) {
             Icon(
                 imageVector = Icons.Outlined.Settings,
                 contentDescription = stringResource(MR.strings.action_settings),

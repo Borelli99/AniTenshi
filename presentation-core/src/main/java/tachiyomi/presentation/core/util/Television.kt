@@ -3,9 +3,26 @@ package tachiyomi.presentation.core.util
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 
 /**
  * AniTenshi: strict TV check (Android TV, Google TV, Fire TV): a TV ui mode, the leanback feature or Amazon's Fire TV
@@ -28,3 +45,60 @@ fun rememberIsTelevisionDevice(): Boolean {
     val context = LocalContext.current
     return remember(context) { context.isTelevisionDevice() }
 }
+
+/**
+ * AniTenshi: for the backdrop of a panel, that closes it on a tap: with [skip] the remote control never selects it.
+ * It cannot be seen, and OK on it closed the panel. Put it right before the clickable.
+ */
+fun Modifier.skipFocus(skip: Boolean): Modifier = if (skip) focusProperties { canFocus = false } else this
+
+/** AniTenshi: on a TV a panel opens with the focus on its first element. */
+@Composable
+fun TelevisionPanelFocus(content: @Composable () -> Unit) {
+    if (rememberIsTelevisionDevice()) {
+        val requester = remember { FocusRequester() }
+        Box(
+            modifier = Modifier
+                .focusRequester(requester)
+                .focusGroup(),
+            propagateMinConstraints = true,
+        ) {
+            content()
+        }
+        LaunchedEffect(Unit) {
+            // A grid shows its elements a frame later than the rest: by then Android had chosen the button under it
+            repeat(PANEL_FOCUS_WAIT) { withFrameNanos { } }
+            repeat(PANEL_FOCUS_TRIES) {
+                withFrameNanos { }
+                val focused = runCatching { requester.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
+                if (focused) return@LaunchedEffect
+            }
+        }
+    } else {
+        content()
+    }
+}
+
+/**
+ * AniTenshi: on a TV the arrows up and down leave a slider. Material's slider changes its value with them too, so with
+ * a remote control there was no way out of it.
+ */
+@Composable
+fun Modifier.televisionSlider(): Modifier {
+    if (!rememberIsTelevisionDevice()) return this
+    val focusManager = LocalFocusManager.current
+    return this
+        .focusHalo(RoundedCornerShape(50), scale = 1f, gap = 0.dp)
+        .onPreviewKeyEvent { event ->
+            val direction = when (event.key) {
+                Key.DirectionUp -> FocusDirection.Up
+                Key.DirectionDown -> FocusDirection.Down
+                else -> return@onPreviewKeyEvent false
+            }
+            if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
+            true
+        }
+}
+
+private const val PANEL_FOCUS_WAIT = 2
+private const val PANEL_FOCUS_TRIES = 6

@@ -51,6 +51,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import tachiyomi.presentation.core.util.TelevisionPanelFocus
+import tachiyomi.presentation.core.util.rememberIsTelevisionDevice
+import tachiyomi.presentation.core.util.skipFocus
 import kotlin.math.roundToInt
 
 /**
@@ -71,6 +74,7 @@ fun AdaptiveSheet(
     val sheetColor = containerColor.takeOrElse { MaterialTheme.colorScheme.surfaceContainerHigh }
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val isTelevision = rememberIsTelevisionDevice()
     if (isTabletUi) {
         var targetAlpha by remember { mutableFloatStateOf(0f) }
         val alpha by animateFloatAsState(
@@ -86,6 +90,7 @@ fun AdaptiveSheet(
         }
         Box(
             modifier = Modifier
+                .skipFocus(isTelevision)
                 .clickable(
                     interactionSource = null,
                     indication = null,
@@ -99,6 +104,7 @@ fun AdaptiveSheet(
             Surface(
                 modifier = Modifier
                     .requiredWidthIn(max = 460.dp)
+                    .skipFocus(isTelevision)
                     .clickable(
                         interactionSource = null,
                         indication = null,
@@ -115,7 +121,7 @@ fun AdaptiveSheet(
                         enabled = enableImplicitDismiss && remember { derivedStateOf { alpha > 0f } }.value,
                         onBack = internalOnDismissRequest,
                     )
-                    content()
+                    TelevisionPanelFocus(content)
                 },
             )
 
@@ -139,6 +145,7 @@ fun AdaptiveSheet(
         }
         Box(
             modifier = Modifier
+                .skipFocus(isTelevision)
                 .clickable(
                     interactionSource = null,
                     indication = null,
@@ -157,6 +164,7 @@ fun AdaptiveSheet(
             Surface(
                 modifier = Modifier
                     .widthIn(max = sheetMaxWidth)
+                    .skipFocus(isTelevision)
                     .clickable(
                         interactionSource = null,
                         indication = null,
@@ -201,7 +209,7 @@ fun AdaptiveSheet(
                         enabled = enableImplicitDismiss && anchoredDraggableState.targetValue == 0,
                         onBack = internalOnDismissRequest,
                     )
-                    content()
+                    TelevisionPanelFocus(content)
                 },
             )
 

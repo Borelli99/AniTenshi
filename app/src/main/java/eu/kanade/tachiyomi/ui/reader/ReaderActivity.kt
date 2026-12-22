@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -38,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,6 +61,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -78,6 +81,7 @@ import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.PageIndicatorText
 import eu.kanade.presentation.reader.ReaderContentOverlay
+import eu.kanade.presentation.reader.ReaderMenuFocus
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
@@ -121,6 +125,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import eu.kanade.tachiyomi.util.system.isNightMode
+import eu.kanade.tachiyomi.util.system.isTelevision
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
 import eu.kanade.tachiyomi.util.system.toShareIntent
@@ -218,6 +223,12 @@ class ReaderActivity : BaseActivity() {
     var isScrollingThroughPages = false
         private set
 
+    // AniTenshi: the remote control on a TV
+    private val isTelevisionDevice by lazy { isTelevision() }
+    private val tvKeys = TvReaderKeys()
+    private val tvMenuFocus = ReaderMenuFocus()
+    private var tvKeyPresses by mutableIntStateOf(0)
+
     /**
      * Called when the activity is created. Initializes the presenter and configuration.
      */
@@ -256,7 +267,8 @@ class ReaderActivity : BaseActivity() {
 
             val forceNavigationOverlay = remember { settingsViewModel.takeNavigationOverlayForNewUser() }
             LaunchedEffect(navigation) {
-                if (navigation == null) return@LaunchedEffect
+                // AniTenshi: the map of where to tap means nothing on a TV, and only a tap took it away
+                if (navigation == null || isTelevisionDevice) return@LaunchedEffect
                 val showOnStart = forceNavigationOverlay || settingsViewModel.general.value.navigationOverlayOnStart
                 navigationOverlayState.setNavigation(navigation, showOnStart)
             }
@@ -279,6 +291,8 @@ class ReaderActivity : BaseActivity() {
                     }
                     .then(if (general.keepScreenOn) Modifier.keepScreenOn() else Modifier),
             ) {
+                if (isTelevisionDevice) TvReaderMenuControl(pageFocus = focusRequester)
+
                 ReaderViewer()
 
                 if (isLoadingViewer) {
@@ -509,6 +523,27 @@ class ReaderActivity : BaseActivity() {
         val viewer = viewer ?: return false
         val navigation = settingsViewModel.navigation.value ?: return false
         val isUp = event.type == KeyEventType.KeyUp
+        if (isTelevisionDevice) {
+            tvKeyPresses++
+            val tvAction = tvKeys.actionFor(
+                keyCode = event.nativeKeyEvent.keyCode,
+                isDown = event.type == KeyEventType.KeyDown,
+                repeatCount = event.nativeKeyEvent.repeatCount,
+                menuVisible = viewModel.state.value.menuVisible,
+            )
+            when (tvAction) {
+                TvReaderAction.Reader -> Unit
+
+                TvReaderAction.OpenMenu -> {
+                    if (isUp) setMenuVisibility(true)
+                    return true
+                }
+
+                TvReaderAction.Menu -> return false
+
+                TvReaderAction.Consume -> return true
+            }
+        }
         val action = when (event.key) {
             Key.VolumeDown, Key.VolumeUp -> {
                 val general = settingsViewModel.general.value
@@ -561,6 +596,51 @@ class ReaderActivity : BaseActivity() {
     }
 
     /**
+     * AniTenshi: the menu with a remote control. While it is shown it has the focus; it closes with Back, or by itself
+     * a few seconds after the last key, but not while a panel or one of its lists is open.
+     */
+    @Composable
+    private fun TvReaderMenuControl(pageFocus: FocusRequester) {
+        val state by viewModel.state.collectAsState()
+        val menuShown = state.menuVisible && !isLoadingViewer
+        val menuHasFocus = tvMenuFocus.hasFocus
+        LaunchedEffect(menuShown, menuHasFocus) {
+            when {
+                !menuShown -> pageFocus.requestFocus()
+
+                // Just opened, or the button in focus is gone (no next chapter)
+                !menuHasFocus -> tvMenuFocus.requestStart()
+            }
+        }
+
+        val windowFocused = LocalWindowInfo.current.isWindowFocused
+        // The tools under the title have a text field: time to type
+        val toolsOpen = state.ehUtilsVisible && !state.autoScroll
+        LaunchedEffect(menuShown, windowFocused, toolsOpen, tvKeyPresses) {
+            if (!menuShown || !windowFocused || toolsOpen) return@LaunchedEffect
+            delay(TvReaderKeys.MENU_TIMEOUT)
+            setMenuVisibility(false)
+        }
+
+        BackHandler(enabled = state.menuVisible) { setMenuVisibility(false) }
+    }
+
+    /**
+     * AniTenshi: one page forward or backward from the page bar of the menu, on a TV. False at the ends of the chapter.
+     */
+    private fun stepPage(forward: Boolean): Boolean {
+        val state = viewModel.state.value
+        val index = TvReaderKeys.pageStep(
+            currentPage = state.currentPage,
+            totalPages = state.totalPages,
+            doublePage = state.lastShiftDoubleState == true,
+            forward = forward,
+        ) ?: return false
+        moveToPageIndex(index)
+        return true
+    }
+
+    /**
      * Called from the viewer when it's tapped at [pos], given as a fraction of its size.
      */
     fun onViewerTap(pos: Offset) {
@@ -603,7 +683,8 @@ class ReaderActivity : BaseActivity() {
 
             mangaTitle = state.manga?.title,
             chapterTitle = state.currentChapter?.chapter?.name,
-            navigateUp = onBackPressedDispatcher::onBackPressed,
+            // AniTenshi: on a TV Back only closes the menu, this button leaves the reader
+            navigateUp = if (isTelevisionDevice) ::finish else onBackPressedDispatcher::onBackPressed,
             onClickTopAppBar = ::openMangaScreen,
             bookmarked = state.bookmarked,
             onToggleBookmarked = viewModel::toggleChapterBookmark,
@@ -682,6 +763,8 @@ class ReaderActivity : BaseActivity() {
             },
             onClickShiftPage = ::shiftDoublePages,
             // SY <--
+            menuFocus = tvMenuFocus.takeIf { isTelevisionDevice },
+            onStepPage = ::stepPage.takeIf { isTelevisionDevice },
         )
 
         if (flashOnPageChange) {
@@ -1190,6 +1273,8 @@ class ReaderActivity : BaseActivity() {
      * Called from the viewer to show the menu.
      */
     fun showMenu() {
+        // AniTenshi: on a TV an open menu takes the arrows, so it opens only when asked for
+        if (isTelevisionDevice) return
         if (!viewModel.state.value.menuVisible) {
             setMenuVisibility(true)
         }
@@ -1199,6 +1284,8 @@ class ReaderActivity : BaseActivity() {
      * Called from the viewer to hide the menu.
      */
     fun hideMenu() {
+        // AniTenshi: on a TV the page changes with the menu open only from the menu itself; it closes on its own
+        if (isTelevisionDevice) return
         if (viewModel.state.value.menuVisible) {
             setMenuVisibility(false)
         }

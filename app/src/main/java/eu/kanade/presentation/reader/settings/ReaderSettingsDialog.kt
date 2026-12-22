@@ -47,6 +47,9 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import kotlinx.coroutines.launch
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.presentation.core.components.AdaptiveSheet
+import tachiyomi.presentation.core.util.TelevisionPanelFocus
+import tachiyomi.presentation.core.util.rememberIsTelevisionDevice
+import tachiyomi.presentation.core.util.skipFocus
 
 /**
  * AniTenshi: the reader's settings in the AniTenshi look (preview approved on 2 December 2026, choices 1A, 2B, 3A,
@@ -168,9 +171,11 @@ private fun ReaderSettingsSidePanel(
     content: @Composable () -> Unit,
 ) {
     val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
+    val isTelevision = rememberIsTelevisionDevice()
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .skipFocus(isTelevision)
             .clickable(interactionSource = null, indication = null, onClick = onDismissRequest),
         contentAlignment = Alignment.CenterEnd,
     ) {
@@ -184,12 +189,13 @@ private fun ReaderSettingsSidePanel(
                     .padding(16.dp)
                     .width(420.dp)
                     .fillMaxHeight()
+                    .skipFocus(isTelevision)
                     .clickable(interactionSource = null, indication = null, onClick = {}),
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                content()
+                TelevisionPanelFocus(content)
             }
         }
     }

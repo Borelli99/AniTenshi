@@ -1,6 +1,5 @@
-## What's new in AniTenshi 1.0.31
+## What's new in AniTenshi 1.0.32
 
-- **Text fields on a TV**: the keyboard opens with OK, no longer when the arrows pass over a field, and up and down leave it. In "Open a video link", the player's delay panels, the source filters, the migration and the download speed limit.
-- **Light theme**: gold text, thin icons and button outlines are now a darker gold, easy to read on ivory.
-- **Downloads**: episodes no longer start failing after several downloads in a row (from Animetail).
-- **Shikimori**: fixed the login, which failed because the site no longer sends a date the app was waiting for (from Mihon).
+- **Downloads**: a finished video is kept when it can't be saved, for example with the storage full. The next try only saves it, without downloading it again (from Animetail).
+- **Download queue**: cancelling or moving an episode or a chapter no longer starts the other downloads over (from Animetail).
+- **Several downloads at once**: they no longer fail because of the progress notification (from Animetail).

@@ -127,6 +127,9 @@ class MangaDownloader(
     // AniTenshi: the speed of all the chapters downloading at once, for the top of the queue
     private val queueMeter = DownloadTransferMeter()
 
+    /** AniTenshi: a failed download went back in the queue. Only its status changes, so [queueState] doesn't tell. */
+    private val requeues = MutableStateFlow(0)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
@@ -345,7 +348,8 @@ class MangaDownloader(
             val activeDownloadsFlow = combine(
                 queueState,
                 downloadPreferences.parallelSourceLimit.changes(),
-            ) { a, b -> a to b }.transformLatest { (queue, parallelCount) ->
+                requeues,
+            ) { a, b, _ -> a to b }.transformLatest { (queue, parallelCount) ->
                 while (true) {
                     val activeDownloads = queue.asSequence()
                         .filter { it.status.value <= MangaDownload.State.DOWNLOADING.value }
@@ -381,6 +385,10 @@ class MangaDownloader(
                     sourceJobsToStop.forEach { (source, job) ->
                         job.cancel()
                         sourceJobs.remove(source)
+                        // AniTenshi: still queued (another source moved ahead of it), as in pause()
+                        queueState.value
+                            .filter { it.source == source && it.status == MangaDownload.State.DOWNLOADING }
+                            .forEach { it.status = MangaDownload.State.QUEUE }
                     }
 
                     val sourcesToStart = activeSources.filter { it !in sourceJobs }
@@ -403,7 +411,7 @@ class MangaDownloader(
     ) = launchIO {
         val slots = Semaphore(downloadPreferences.parallelPageLimit.get())
         while (true) {
-            val download = queueState
+            val download = combine(queueState, requeues) { queue, _ -> queue }
                 .map { queue ->
                     queue.firstOrNull {
                         it.source == source &&
@@ -416,7 +424,11 @@ class MangaDownloader(
             val pagesStarted = CompletableDeferred<Unit>()
             val job = launchDownloadJob(download, slots, pagesStarted)
             downloadJobs[download] = job
-            job.invokeOnCompletion { downloadJobs.remove(download, job) }
+            // A job canceled before it starts never runs its body, which would leave this source waiting forever
+            job.invokeOnCompletion {
+                downloadJobs.remove(download, job)
+                pagesStarted.complete(Unit)
+            }
             pagesStarted.await()
         }
     }
@@ -441,8 +453,6 @@ class MangaDownloader(
             logcat(LogPriority.ERROR, e)
             notifier.onError(e.message)
             stop()
-        } finally {
-            pagesStarted.complete(Unit)
         }
     }
 
@@ -621,17 +631,20 @@ class MangaDownloader(
                 download.source,
             )
 
-            // Only rename the directory if it's downloaded
-            val chapterDir = if (downloadPreferences.saveChaptersAsCBZ.get()) {
-                archiveChapter(mangaDir, chapterDirname, tmpDir)
-                tmpDir
-            } else {
-                tmpDir.renameToOrCopy(chapterDirname)
-                    ?: throw IOException("Failed to move ${tmpDir.name} to $chapterDirname")
-            }
-            cache.addChapter(chapterDirname, mangaDir, download.manga)
+            // Canceled halfway, a chapter would be left on disk without being indexed, or as an unfinished archive
+            withContext(NonCancellable) {
+                // Only rename the directory if it's downloaded
+                val chapterDir = if (downloadPreferences.saveChaptersAsCBZ.get()) {
+                    archiveChapter(mangaDir, chapterDirname, tmpDir)
+                    tmpDir
+                } else {
+                    tmpDir.renameToOrCopy(chapterDirname)
+                        ?: throw IOException("Failed to move ${tmpDir.name} to $chapterDirname")
+                }
+                cache.addChapter(chapterDirname, mangaDir, download.manga)
 
-            DiskUtil.createNoMediaFile(chapterDir, context)
+                DiskUtil.createNoMediaFile(chapterDir, context)
+            }
 
             download.status = MangaDownload.State.DOWNLOADED
         } catch (error: Throwable) {
@@ -854,6 +867,8 @@ class MangaDownloader(
         dirname: String,
         tmpDir: UniFile,
     ) {
+        // A leftover archive from an interrupted run would make the file system name the new one "<name> (1)"
+        mangaDir.findFile("$dirname.cbz$TMP_DIR_SUFFIX")?.delete()
         val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")!!
         ZipWriter(context, zip).use { writer ->
             tmpDir.listFiles()?.forEach { file ->
@@ -943,10 +958,20 @@ class MangaDownloader(
     fun removeFromQueue(chapters: List<Chapter>) {
         val chapterIds = chapters.map { it.id }
         removeFromQueueIf { it.chapter.id in chapterIds }
+        stopIfFinished()
     }
 
     fun removeFromQueue(manga: Manga) {
         removeFromQueueIf { it.manga.id == manga.id }
+        stopIfFinished()
+    }
+
+    /**
+     * AniTenshi: a cancelled chapter doesn't stop the downloader as a finished one does. With nothing left, or only
+     * failed chapters, it would keep running with nothing to download.
+     */
+    private fun stopIfFinished() {
+        if (isRunning && areAllDownloadsFinished()) stop()
     }
 
     private fun internalClearQueue() {
@@ -963,21 +988,41 @@ class MangaDownloader(
         }
     }
 
-    fun updateQueue(downloads: List<MangaDownload>) {
-        val wasRunning = isRunning
+    /**
+     * AniTenshi: puts a failed download back in the queue while the others keep running. Changing the queue used to
+     * restart it all, failed downloads included; now they stay failed unless one of them is asked for again.
+     */
+    fun requeueFailed(download: MangaDownload) {
+        if (download.status != MangaDownload.State.ERROR) return
+        download.status = MangaDownload.State.QUEUE
+        requeues.update { it + 1 }
+    }
 
+    /**
+     * Sets the queue to [downloads]. The downloads still in it keep running, so reordering the queue, as the reader
+     * does when it's closed, doesn't cancel and restart every chapter being downloaded.
+     */
+    fun updateQueue(downloads: List<MangaDownload>) {
         if (downloads.isEmpty()) {
             clearQueue()
             stop()
             return
         }
 
-        pause()
-        internalClearQueue()
-        addAllToQueue(downloads)
-
-        if (wasRunning) {
-            start()
+        _queueState.update { queue ->
+            val kept = downloads.toSet()
+            val queued = queue.toSet()
+            queue.filter { it !in kept }.forEach { download ->
+                if (download.status == MangaDownload.State.DOWNLOADING ||
+                    download.status == MangaDownload.State.QUEUE
+                ) {
+                    download.status = MangaDownload.State.NOT_DOWNLOADED
+                }
+            }
+            downloads.filter { it !in queued }.forEach { it.status = MangaDownload.State.QUEUE }
+            store.clear()
+            store.addAll(downloads)
+            downloads
         }
     }
 

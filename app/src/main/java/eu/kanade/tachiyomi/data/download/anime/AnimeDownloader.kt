@@ -123,6 +123,9 @@ class AnimeDownloader(
     // AniTenshi: the speed of all the episodes downloading at once, for the top of the queue
     private val queueMeter = DownloadTransferMeter()
 
+    /** AniTenshi: a failed download went back in the queue. Only its status changes, so [queueState] doesn't tell. */
+    private val requeues = MutableStateFlow(0)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
@@ -316,7 +319,8 @@ class AnimeDownloader(
                 queueState,
                 // "Maximum downloads": how many sources download at once
                 preferences.numberOfDownloads.changes(),
-            ) { queue, slots -> queue to slots }.transformLatest { (queue, slots) ->
+                requeues,
+            ) { queue, slots, _ -> queue to slots }.transformLatest { (queue, slots) ->
                 while (true) {
                     val activeDownloads = selectConcurrentDownloads(
                         queue = queue,
@@ -552,6 +556,10 @@ class AnimeDownloader(
             while (canSwitchVideo && !isDownloadSuccessful(download, tmpDir)) {
                 // AniTenshi: the network went away: wait for it instead of skipping a video that works
                 if (!isOnline()) throw NetworkLostException(lastDownloadError)
+                // AniTenshi: the episode is downloaded and only saving it failed (the storage is full, say): another
+                // video would fail the same way. It's kept, so the next attempt only has to save it.
+                val saveError = lastDownloadError
+                if (saveError != null && ffmpegOutputCache.finishedFile(download.episode.id) != null) throw saveError
                 failedVideos += hosterName to download.video!!.videoTitle
                 pickNextVideo()
                 lastDownloadError = withIOContext {
@@ -1308,8 +1316,23 @@ class AnimeDownloader(
         }
     }
 
+    /**
+     * AniTenshi: puts a failed download back in the queue while the others keep running. Changing the queue used to
+     * restart it all, failed downloads included; now they stay failed unless one of them is asked for again.
+     */
+    fun requeueFailed(download: AnimeDownload) {
+        if (download.status != AnimeDownload.State.ERROR) return
+        download.status = AnimeDownload.State.QUEUE
+        requeues.update { it + 1 }
+    }
+
+    /**
+     * Replaces the queue with [downloads], e.g. reordered or with some removed. The downloader isn't
+     * paused: the selection of active downloads follows the queue, so only the downloads that leave
+     * it or lose their slot to a download moved ahead of them are stopped, and the others keep going.
+     */
     fun updateQueue(downloads: List<AnimeDownload>) {
-        if (queueState == downloads) return
+        if (queueState.value == downloads) return
 
         if (downloads.isEmpty()) {
             clearQueue()
@@ -1317,14 +1340,20 @@ class AnimeDownloader(
             return
         }
 
-        val wasRunning = isRunning
-
-        pause()
-        internalClearQueue()
-        addAllToQueue(downloads)
-
-        if (wasRunning) {
-            start()
+        _queueState.update { queue ->
+            val kept = downloads.toSet()
+            val queued = queue.toSet()
+            queue.filter { it !in kept }.forEach { download ->
+                if (download.status == AnimeDownload.State.DOWNLOADING ||
+                    download.status == AnimeDownload.State.QUEUE
+                ) {
+                    download.status = AnimeDownload.State.NOT_DOWNLOADED
+                }
+            }
+            downloads.filter { it !in queued }.forEach { it.status = AnimeDownload.State.QUEUE }
+            store.clear()
+            store.addAll(downloads)
+            downloads
         }
     }
 

@@ -103,6 +103,7 @@ class MangaDownloadManager(
         val existingDownload = getQueuedDownloadOrNull(chapterId)
         // If not in queue try to start a new download
         val toAdd = existingDownload ?: runBlocking { downloadFromChapterId(chapterId) } ?: return
+        existingDownload?.let(downloader::requeueFailed)
         queueState.value.toMutableList().apply {
             existingDownload?.let { remove(it) }
             add(0, toAdd)
@@ -271,21 +272,11 @@ class MangaDownloadManager(
         }
     }
 
+    /**
+     * Removes [chapters] from the queue. Only their downloads are canceled: the others keep running.
+     */
     private fun removeFromDownloadQueue(chapters: List<Chapter>) {
-        val wasRunning = downloader.isRunning
-        if (wasRunning) {
-            downloader.pause()
-        }
-
         downloader.removeFromQueue(chapters)
-
-        if (wasRunning) {
-            if (queueState.value.isEmpty()) {
-                downloader.stop()
-            } else if (queueState.value.isNotEmpty()) {
-                downloader.start()
-            }
-        }
     }
 
     suspend fun enqueueChaptersToDelete(chapters: List<Chapter>, manga: Manga) {

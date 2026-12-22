@@ -129,6 +129,7 @@ class AnimeDownloadManager(
         val existingDownload = getQueuedDownloadOrNull(episodeId)
         // If not in queue try to start a new download
         val toAdd = existingDownload ?: downloadFromEpisodeId(episodeId) ?: return
+        existingDownload?.let(downloader::requeueFailed)
         queueState.value.toMutableList().apply {
             existingDownload?.let { remove(it) }
             add(0, toAdd)
@@ -347,20 +348,14 @@ class AnimeDownloadManager(
         }
     }
 
+    /**
+     * Removes [episodes] from the queue. Only their downloads are cancelled: the others keep running.
+     */
     private fun removeFromDownloadQueue(episodes: List<Episode>) {
-        val wasRunning = downloader.isRunning
-        if (wasRunning) {
-            downloader.pause()
-        }
-
         downloader.removeFromQueue(episodes)
 
-        if (wasRunning) {
-            if (queueState.value.isEmpty()) {
-                downloader.stop()
-            } else if (queueState.value.isNotEmpty()) {
-                downloader.start()
-            }
+        if (downloader.isRunning && queueState.value.isEmpty()) {
+            downloader.stop()
         }
     }
 

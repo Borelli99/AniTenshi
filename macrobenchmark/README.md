@@ -1,11 +1,28 @@
-# Baseline profiles
+# Startup profile
 
-The baseline profile for this app is located at [`app/src/main/baseline-prof.txt`](../app/src/main/baseline-prof.txt).
-It contains rules that enable AOT compilation of the critical user path taken during app launch.
-For more information on baseline profiles, read [this document](https://developer.android.com/studio/profile/baselineprofiles).
+The release build uses two profiles, so that Android prepares in advance the code that runs when the app opens
+([baseline profiles](https://developer.android.com/topic/performance/baselineprofiles/overview)):
 
-> Note: The baseline profile needs to be re-generated for release builds that touch code which changes app startup.
+- [`app/src/main/baselineProfiles/baseline-prof.txt`](../app/src/main/baselineProfiles/baseline-prof.txt): opening the
+  app and the main screens;
+- [`app/src/main/baselineProfiles/startup-prof.txt`](../app/src/main/baselineProfiles/startup-prof.txt): only opening
+  the app. R8 uses it to keep that code together in the APK.
 
-To generate the baseline profile, select the `devBenchmark` build variant and run the
-`BaselineProfileGenerator` benchmark test on an AOSP Android Emulator.
-Then copy the resulting baseline profile from the emulator to [`app/src/main/baseline-prof.txt`](../app/src/main/baseline-prof.txt).
+> Record them again when the launch or the Home change a lot, and when Compose changes version.
+
+## Recording
+
+`BaselineProfileGenerator` drives the app. It needs an emulator with Android 13 or later, in English, and the internet
+(the seasonal titles on the Home).
+
+```
+./gradlew :app:assembleBenchmark :macrobenchmark:assembleBenchmark -Pandroid.injected.build.abi=x86_64
+adb install -r -t app/build/intermediates/apk/benchmark/app-x86_64-benchmark.apk
+adb install -r macrobenchmark/build/intermediates/apk/benchmark/macrobenchmark-benchmark.apk
+adb shell am instrument -w -e class tachiyomi.macrobenchmark.BaselineProfileGenerator \
+    -e androidx.benchmark.enabledRules BaselineProfile -e androidx.benchmark.suppressErrors EMULATOR \
+    tachiyomi.macrobenchmark/androidx.test.runner.AndroidJUnitRunner
+```
+
+The results are in `/sdcard/Android/media/tachiyomi.macrobenchmark/` on the emulator. The startup profile is the one of
+the `startup` test; the baseline profile is the one of both tests together, sorted and without duplicates.

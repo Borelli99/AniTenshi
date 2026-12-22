@@ -91,6 +91,11 @@ android {
         create("benchmark") {
             initWith(release)
 
+            // AniTenshi: used to record the startup profile (macrobenchmark/README.md). R8 is off because the
+            // profile must have the names of the source code: the release build then translates them.
+            isMinifyEnabled = false
+            isShrinkResources = false
+
             isDebuggable = false
             isProfileable = true
             versionNameSuffix = "-benchmark"
@@ -464,15 +469,6 @@ fun googleClientValue(name: String): String {
 }
 
 androidComponents {
-    beforeVariants { variantBuilder ->
-        // Disables standardBenchmark
-        if (variantBuilder.buildType == "benchmark") {
-            variantBuilder.enable = variantBuilder.productFlavors.containsAll(
-                listOf("default" to "dev"),
-            )
-        }
-    }
-
     onVariants { variant ->
         val isUnstableBuild = variant.buildType == "debug" || variant.buildType == "nightly"
         val buildTime = if (isUnstableBuild) currentTime else latestCommitTime

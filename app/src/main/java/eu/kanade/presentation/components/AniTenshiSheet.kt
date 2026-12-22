@@ -13,11 +13,13 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
@@ -31,11 +33,18 @@ fun AniTenshiSheet(
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Dark icons (clock, battery) only on a light theme. Left alone, the library looks at the text color it finds for
+    // the panel: in the dark AniTenshi theme that is lavender, taken for a dark color, and the icons disappeared
+    val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetMaxWidth = 560.dp,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        properties = ModalBottomSheetProperties(
+            isAppearanceLightStatusBars = isLightTheme,
+            isAppearanceLightNavigationBars = isLightTheme,
+        ),
     ) {
         Column(
             modifier = Modifier

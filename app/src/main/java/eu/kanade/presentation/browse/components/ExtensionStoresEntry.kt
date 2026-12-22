@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +31,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,11 +59,48 @@ fun ExtensionStoresCard(
         stringResource(TLMR.strings.anitenshi_repos_none_add)
     }
 
+    EntryCard(
+        icon = Icons.Outlined.Layers,
+        title = stringResource(MR.strings.extensionStores),
+        subtitle = subtitle,
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Shown above the extensions while Android doesn't let AniTenshi install them; a tap leads to the permission.
+ * It has a gold edge: without the permission nothing can be installed. It replaces the pink banner of Aniyomi.
+ */
+@Composable
+fun InstallPermissionCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EntryCard(
+        icon = Icons.Outlined.Key,
+        title = stringResource(TLMR.strings.anitenshi_install_permission_title),
+        subtitle = stringResource(TLMR.strings.anitenshi_install_permission_body),
+        onClick = onClick,
+        modifier = modifier,
+        borderColor = MaterialTheme.colorScheme.secondary,
+    )
+}
+
+@Composable
+private fun EntryCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, borderColor),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
@@ -79,7 +119,7 @@ fun ExtensionStoresCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Outlined.Layers,
+                        imageVector = icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.secondary,
                     )
@@ -87,7 +127,7 @@ fun ExtensionStoresCard(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(MR.strings.extensionStores),
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

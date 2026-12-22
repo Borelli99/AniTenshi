@@ -1,6 +1,5 @@
 package eu.kanade.presentation.browse.manga
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -16,8 +15,8 @@ import eu.kanade.presentation.browse.components.BrowseListFilter
 import eu.kanade.presentation.browse.components.BrowseListFilterChips
 import eu.kanade.presentation.browse.components.BrowseSectionTitle
 import eu.kanade.presentation.browse.components.ExtensionStoresCard
+import eu.kanade.presentation.browse.components.InstallPermissionCard
 import eu.kanade.presentation.browse.components.NoExtensionStoresBlock
-import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermission
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.InstallStep
@@ -125,12 +124,7 @@ fun MangaSourcesAndExtensionsScreen(
 
             if (!installGranted && extensionsState.installer?.requiresSystemPermission == true) {
                 item(key = "extension-permissions-warning") {
-                    WarningBanner(
-                        textRes = MR.strings.ext_permission_install_apps_warning,
-                        modifier = Modifier.clickable {
-                            requestInstallPermission()
-                        },
-                    )
+                    InstallPermissionCard(onClick = { requestInstallPermission() })
                 }
             }
 

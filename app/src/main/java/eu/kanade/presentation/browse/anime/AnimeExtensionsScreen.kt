@@ -1,7 +1,6 @@
 package eu.kanade.presentation.browse.anime
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,13 +42,13 @@ import eu.kanade.presentation.browse.BaseBrowseItem
 import eu.kanade.presentation.browse.anime.components.AnimeExtensionIcon
 import eu.kanade.presentation.browse.components.ExtensionPill
 import eu.kanade.presentation.browse.components.ExtensionStoresCard
+import eu.kanade.presentation.browse.components.InstallPermissionCard
 import eu.kanade.presentation.browse.components.NoExtensionStoresScreen
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.browse.manga.ExtensionHeader
 import eu.kanade.presentation.browse.manga.ExtensionInstallErrorDialog
 import eu.kanade.presentation.browse.manga.ExtensionSplitButton
 import eu.kanade.presentation.browse.manga.ExtensionTrustDialog
-import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermission
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.InstallStep
@@ -191,12 +190,7 @@ private fun AnimeExtensionContent(
 
         if (!installGranted && state.installer?.requiresSystemPermission == true) {
             item(key = "extension-permissions-warning") {
-                WarningBanner(
-                    textRes = MR.strings.ext_permission_install_apps_warning,
-                    modifier = Modifier.clickable {
-                        requestInstallPermission()
-                    },
-                )
+                InstallPermissionCard(onClick = { requestInstallPermission() })
             }
         }
 

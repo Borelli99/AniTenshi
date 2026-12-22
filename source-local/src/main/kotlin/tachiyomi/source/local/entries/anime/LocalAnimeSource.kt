@@ -34,7 +34,7 @@ import tachiyomi.core.metadata.tachiyomi.AnimeDetails
 import tachiyomi.core.metadata.tachiyomi.EpisodeDetails
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.service.EpisodeRecognition
-import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.source.local.filter.anime.AnimeOrderBy
 import tachiyomi.source.local.image.anime.LocalAnimeBackgroundManager
 import tachiyomi.source.local.image.anime.LocalAnimeCoverManager
@@ -67,7 +67,7 @@ class LocalAnimeSource(
     @Suppress("PrivatePropertyName")
     private val LatestFilters = AnimeFilterList(AnimeOrderBy.Latest(context))
 
-    override val name = context.stringResource(AYMR.strings.local_anime_source)
+    override val name = context.stringResource(TLMR.strings.anitenshi_local_anime_source)
 
     override val id: Long = ID
 

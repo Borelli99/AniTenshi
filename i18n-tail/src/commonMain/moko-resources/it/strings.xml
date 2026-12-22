@@ -375,6 +375,10 @@
   <string name="theme_anitenshi">AniTenshi</string>
   <string name="anitenshi_repos_manage">aggiungi o gestisci</string>
   <string name="anitenshi_repos_none_add">Nessuna repo · aggiungine una</string>
+  <string name="anitenshi_install_permission_title">Manca un permesso</string>
+  <string name="anitenshi_install_permission_body">Concedilo per installare le estensioni</string>
+  <string name="anitenshi_local_anime_source">Fonte anime locale</string>
+  <string name="anitenshi_local_manga_source">Fonte manga locale</string>
   <string name="anitenshi_no_repos_title">Nessuna repo</string>
   <string name="anitenshi_no_repos_body">Le estensioni arrivano dalle repo. Aggiungi l\'indirizzo di una repo per vedere quelle disponibili e installarle.</string>
   <string name="anitenshi_add_repo">Aggiungi una repo</string>

@@ -2,3 +2,4 @@
 
 - **Lighter**: a smaller app, without a second torrent engine that was never used.
 - **Faster to open**: Discord loads only when it's connected, and Android now prepares the launch and the Home in advance.
+- **First launch**: the "Updated to" notice no longer covers the welcome guide on a new install.

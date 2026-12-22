@@ -3,6 +3,7 @@ package mihon.core.migration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 interface MigrationStrategy {
@@ -30,10 +31,18 @@ class DefaultMigrationStrategy(
     }
 }
 
-class InitialMigrationStrategy(private val strategy: DefaultMigrationStrategy) : MigrationStrategy {
+// AniTenshi: a first install runs its set-up but answers false: nothing was updated, so no "Updated to" notice
+class InitialMigrationStrategy(
+    private val strategy: DefaultMigrationStrategy,
+    private val scope: CoroutineScope,
+) : MigrationStrategy {
 
     override operator fun invoke(migrations: List<Migration>): Deferred<Boolean> {
-        return strategy(migrations.filter { it.isAlways })
+        val setup = strategy(migrations.filter { it.isAlways })
+        return scope.async {
+            setup.await()
+            false
+        }
     }
 }
 

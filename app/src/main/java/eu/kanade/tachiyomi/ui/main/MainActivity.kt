@@ -241,10 +241,6 @@ class MainActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
 
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
-        } catch (_: Exception) {}
-
         lifecycleScope.launch {
             didMigration.value = Migrator.awaitAndRelease()
             isAppMigrating.value = false
@@ -263,8 +259,9 @@ class MainActivity : BaseActivity() {
         if (appGraph.playerPreferences.enableCast().get() && hasGooglePlayServices()) CastProgressSync.start(this)
 
         // AM (DISCORD) -->
-        // Initialize Discord RPC Manager early so native library is loaded
-        DiscordRpcManager.init(applicationContext)
+        // AniTenshi: the Discord libraries load here only when Discord is on (otherwise at the login)
+        DiscordRpcManager.attach(this)
+        if (connectionsPreferences.enableDiscordRPC().get()) DiscordRpcManager.init(applicationContext)
         // <-- AM (DISCORD)
 
         setComposeContent {
@@ -920,9 +917,7 @@ class MainActivity : BaseActivity() {
         mpvConfig.copyFiles()
     }
     override fun onDestroy() {
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
-        } catch (_: Exception) {}
+        DiscordRpcManager.detach(this)
         super.onDestroy()
     }
 

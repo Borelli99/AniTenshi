@@ -1,12 +1,14 @@
 // AM (DISCORD) -->
 package eu.kanade.tachiyomi.data.connections.discord
 
+import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import android.util.Log
 import com.discord.socialsdk.AuthenticationClientCallback
+import com.discord.socialsdk.DiscordSocialSdkInit
 import com.discord.socialsdk.NativeCalls
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.connections.ConnectionsManager
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import org.json.JSONObject
 import java.io.OutputStreamWriter
+import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -204,6 +207,37 @@ object DiscordRpcManager {
     fun isAuthorized(): Boolean = authorizedInternal
     fun isReady(): Boolean = readyInternal
 
+    // AniTenshi: the app's window, which the Discord libraries need to open the login
+    private var hostActivity: WeakReference<Activity>? = null
+
+    // AniTenshi: the libraries stay in memory once loaded, even after [destroy]
+    private var sdkLoaded = false
+
+    /**
+     * AniTenshi: called at every launch. It loads none of the Discord libraries, which took time on the
+     * main thread even with no account connected: [init] does, when Discord is on or at the login.
+     */
+    fun attach(activity: Activity) {
+        connectionsManager = activity.applicationContext.appGraph.connectionsManager
+        DiscordTokenStore.init(activity.applicationContext)
+        hostActivity = WeakReference(activity)
+        if (sdkLoaded) setEngineActivity(activity)
+    }
+
+    fun detach(activity: Activity) {
+        if (hostActivity?.get() !== activity) return
+        hostActivity = null
+        if (sdkLoaded) setEngineActivity(null)
+    }
+
+    private fun setEngineActivity(activity: Activity?) {
+        try {
+            DiscordSocialSdkInit.setEngineActivity(activity)
+        } catch (_: Exception) {
+            // With null, the SDK forgets the activity and then fails on it
+        }
+    }
+
     fun init(context: Context) {
         val appContext = context.applicationContext
         connectionsManager = appContext.appGraph.connectionsManager
@@ -214,9 +248,12 @@ object DiscordRpcManager {
         }
         Log.i(TAG, "init: loading native library 'animetail_discord'")
         try {
+            // Before nativeInit: the SDK takes the app's context from here
+            hostActivity?.get()?.let(::setEngineActivity)
             System.loadLibrary("animetail_discord")
+            sdkLoaded = true
             Log.i(TAG, "init: native library loaded successfully")
-        } catch (e: UnsatisfiedLinkError) {
+        } catch (e: LinkageError) {
             Log.e(TAG, "init: Failed to load native library", e)
             initialized.set(false)
             return

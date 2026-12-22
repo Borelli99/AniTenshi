@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- AniTenshi: no size here, so the A fills the room Android gives the launch icon (288 dp) and is as large as the one
+     of the launch animation (see LaunchAnimation), which takes over from it. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="108dp"
-        android:height="108dp"
-        android:drawable="@drawable/ic_splash_letter"
-        android:gravity="center" />
+    <item android:drawable="@drawable/ic_splash_letter" />
 </layer-list>

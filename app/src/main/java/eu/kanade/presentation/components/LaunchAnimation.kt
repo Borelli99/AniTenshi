@@ -55,7 +55,10 @@ private val SplashIconSize = 288.dp
 /** AniTenshi: how many frames in a row, each no later than [SLOW_FRAME_MS] after the last, make a steady pace. */
 private const val STEADY_FRAMES = 8
 private const val SLOW_FRAME_MS = 50L
-private const val STEADY_FRAMES_TIMEOUT_MS = 8_000L
+
+/** The longest wait for a steady pace: before the animation, and at its end while the app is built underneath. */
+private const val START_TIMEOUT_MS = 1_000L
+private const val APP_TIMEOUT_MS = 8_000L
 
 /** Waits until [STEADY_FRAMES] frames in a row come without a long pause between them. */
 private suspend fun awaitSteadyFrames() {
@@ -79,10 +82,17 @@ private val OvershootEasing = Easing { fraction ->
  *
  * Android's own launch screen only shows the A; here the halo drops onto it, glows,
  * and "AniTenshi" appears underneath, then everything fades into the app. A tap skips it.
+ *
+ * On a TV [onLogoShown] is called once the logo is complete and nothing moves any more: the app is built then, under
+ * the still logo, which fades when the app is ready.
  */
 @Composable
-fun LaunchAnimation(onFinished: () -> Unit) {
+fun LaunchAnimation(
+    onFinished: () -> Unit,
+    onLogoShown: () -> Unit = {},
+) {
     val finish by rememberUpdatedState(onFinished)
+    val logoShown by rememberUpdatedState(onLogoShown)
     val halo = remember { Animatable(0f) }
     val glow = remember { Animatable(0f) }
     val word = remember { Animatable(0f) }
@@ -90,23 +100,30 @@ fun LaunchAnimation(onFinished: () -> Unit) {
     val isTelevision = rememberIsTelevision()
 
     LaunchedEffect(Unit) {
-        // AniTenshi: on a slow device (a TV stick) the app underneath takes its first seconds to build, and an
-        // animation started at once would play in frames that are never drawn: the A just stood still. On a TV it
-        // starts once frames come at a steady pace, or after a few seconds anyway. Phones and tablets keep the
-        // short pause: a screen that lowers its refresh rate while nothing moves would never look steady there.
+        // AniTenshi: on a slow device (a TV stick) the app takes a second or more to build, and nothing on the screen
+        // moves meanwhile. Built before the animation, as on phones, it kept the A standing still for seconds. On a TV
+        // the animation comes first, as soon as frames flow, and the app is built under the finished logo.
+        // Phones and tablets keep the short pause: a screen that lowers its refresh rate while nothing moves would
+        // never look steady there.
         coroutineScope {
             launch { delay(150) }
-            if (isTelevision) withTimeoutOrNull(STEADY_FRAMES_TIMEOUT_MS) { awaitSteadyFrames() }
+            if (isTelevision) withTimeoutOrNull(START_TIMEOUT_MS) { awaitSteadyFrames() }
         }
         launch { halo.animateTo(1f, tween(durationMillis = 900, easing = OvershootEasing)) }
         delay(700)
-        launch {
+        val glowing = launch {
             glow.animateTo(1f, tween(durationMillis = 350, easing = LinearEasing))
             glow.animateTo(0.6f, tween(durationMillis = 500, easing = FastOutSlowInEasing))
         }
         delay(200)
         word.animateTo(1f, tween(durationMillis = 450, easing = FastOutSlowInEasing))
-        delay(450)
+        if (isTelevision) {
+            glowing.join()
+            logoShown()
+            withTimeoutOrNull(APP_TIMEOUT_MS) { awaitSteadyFrames() }
+        } else {
+            delay(450)
+        }
         screen.animateTo(0f, tween(durationMillis = 350, easing = FastOutSlowInEasing))
         finish()
     }

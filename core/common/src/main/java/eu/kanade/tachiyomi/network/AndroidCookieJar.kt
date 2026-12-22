@@ -7,7 +7,9 @@ import okhttp3.HttpUrl
 
 class AndroidCookieJar : CookieJar {
 
-    private val manager = CookieManager.getInstance()
+    // AniTenshi: asked for at the first request: it loads the whole web engine, which held the launch for over half a
+    // second on a TV stick
+    private val manager by lazy { CookieManager.getInstance() }
 
     override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
         val urlString = url.toString()

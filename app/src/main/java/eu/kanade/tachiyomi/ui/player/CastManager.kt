@@ -30,6 +30,7 @@ import eu.kanade.tachiyomi.ui.player.cast.components.BorderStyle
 import eu.kanade.tachiyomi.ui.player.cast.components.SubtitleSettings
 import eu.kanade.tachiyomi.ui.player.settings.CastSubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.util.system.hasGooglePlayServices
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -141,6 +142,8 @@ class CastManager(
     }
 
     private fun initializeCast() {
+        // AniTenshi: without Google Play services (Fire OS) there is no Cast, and trying anyway slowed the launch
+        if (!context.hasGooglePlayServices()) return
         try {
             android.util.Log.d("CastDebug", "initializeCast() called")
             castContext = CastContext.getSharedInstance(context.applicationContext)

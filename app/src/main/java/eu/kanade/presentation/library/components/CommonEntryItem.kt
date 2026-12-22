@@ -373,6 +373,8 @@ fun EntryListItem(
                 },
             )
             .combinedClickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
                 onClick = onClick,
                 onLongClick = onLongClick,
             )

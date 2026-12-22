@@ -60,6 +60,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.player.components.LocalSheetInitialFocus
+import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.FocusHaloRipple
+import tachiyomi.presentation.core.util.focusHalo
 import tachiyomi.presentation.core.util.focusHaloInside
 
 /*
@@ -253,7 +256,13 @@ fun PlayerSheetRow(
             )
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) colors.surfaceContainerHigh else Color.Transparent)
-            .selectable(selected = selected, role = role, onClick = onClick)
+            .selectable(
+                selected = selected,
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                role = role,
+                onClick = onClick,
+            )
             .heightIn(min = 48.dp)
             .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -317,6 +326,7 @@ fun PlayerSheetAddRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .focusHaloInside(RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
             .drawBehind {
                 val stroke = 1.dp.toPx()
@@ -331,7 +341,12 @@ fun PlayerSheetAddRow(
                     ),
                 )
             }
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -388,8 +403,15 @@ fun PlayerSheetSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .focusHaloInside(RoundedCornerShape(14.dp))
             .clip(RoundedCornerShape(14.dp))
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(
+                value = checked,
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
             .heightIn(min = 56.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -419,9 +441,16 @@ fun PlayerSheetActionPill(
 ) {
     Box(
         modifier = Modifier
+            .focusHalo(CircleShape)
             .clip(CircleShape)
             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .heightIn(min = 36.dp)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
@@ -445,6 +474,8 @@ fun PlayerSheetRemovablePill(
 ) {
     val colors = MaterialTheme.colorScheme
     val contentColor = if (selected) colors.onSecondary else colors.onSurface
+    // AniTenshi: the pill and its ✕ are selected one at a time, so each has its own halo, dark on the gold pill
+    val haloColor = if (selected) colors.onSecondary else FocusHaloDefaults.Gold
     Row(
         modifier = Modifier
             .clip(CircleShape)
@@ -453,7 +484,14 @@ fun PlayerSheetRemovablePill(
     ) {
         Box(
             modifier = Modifier
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .focusHaloInside(CircleShape, haloColor)
+                .selectable(
+                    selected = selected,
+                    interactionSource = null,
+                    indication = FocusHaloRipple,
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                )
                 .heightIn(min = 36.dp)
                 .padding(start = 14.dp, end = 4.dp),
             contentAlignment = Alignment.Center,
@@ -467,7 +505,13 @@ fun PlayerSheetRemovablePill(
         }
         Box(
             modifier = Modifier
-                .clickable(role = Role.Button, onClick = onRemove)
+                .focusHaloInside(CircleShape, haloColor)
+                .clickable(
+                    interactionSource = null,
+                    indication = FocusHaloRipple,
+                    role = Role.Button,
+                    onClick = onRemove,
+                )
                 .semantics { contentDescription = removeDescription }
                 .size(width = 30.dp, height = 36.dp),
             contentAlignment = Alignment.Center,

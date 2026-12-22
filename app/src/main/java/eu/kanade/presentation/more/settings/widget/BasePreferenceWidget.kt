@@ -35,6 +35,7 @@ import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.LocalPreferenceTitleStyle
 import kotlinx.coroutines.delay
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHaloInside
 import kotlin.time.Duration.Companion.seconds
 
@@ -57,7 +58,12 @@ internal fun BasePreferenceWidget(
             .focusHaloInside()
             .highlightBackground(highlighted)
             .sizeIn(minHeight = minHeight)
-            .clickable(enabled = enabled && onClick != null, onClick = { onClick?.invoke() })
+            .clickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                enabled = enabled && onClick != null,
+                onClick = { onClick?.invoke() },
+            )
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.FocusHaloOnly
 import tachiyomi.presentation.core.util.focusHalo
 
 /** Key of the resume button in the entry screens' lists, to know when it scrolls out of view. */
@@ -44,60 +45,66 @@ fun EntryResumeButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = colors.secondary,
-        contentColor = colors.onSecondary,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            // AniTenshi: the focus halo (remote control, keyboard): ivory on a light (gold) button, gold on a dark one
-            .focusHalo(
-                shape = CircleShape,
-                color = if (colors.secondary.luminance() > 0.5f) FocusHaloDefaults.Ivory else FocusHaloDefaults.Gold,
-            ),
-    ) {
-        Box {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 22.dp, vertical = 8.dp),
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+    FocusHaloOnly {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = colors.secondary,
+            contentColor = colors.onSecondary,
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                // AniTenshi: the focus halo (remote control, keyboard): ivory on a light (gold) button, else gold
+                .focusHalo(
+                    shape = CircleShape,
+                    color = if (colors.secondary.luminance() > 0.5f) {
+                        FocusHaloDefaults.Ivory
+                    } else {
+                        FocusHaloDefaults.Gold
+                    },
+                ),
+        ) {
+            Box {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = 22.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
                     )
-                    if (detail != null) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = detail,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = LocalContentColor.current.copy(alpha = 0.75f),
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (detail != null) {
+                            Text(
+                                text = detail,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = LocalContentColor.current.copy(alpha = 0.75f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
-            }
-            if (progress != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth(progress.coerceIn(0f, 1f))
-                        .height(4.dp)
-                        .background(colors.onSecondary.copy(alpha = 0.35f)),
-                )
+                if (progress != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth(progress.coerceIn(0f, 1f))
+                            .height(4.dp)
+                            .background(colors.onSecondary.copy(alpha = 0.35f)),
+                    )
+                }
             }
         }
     }

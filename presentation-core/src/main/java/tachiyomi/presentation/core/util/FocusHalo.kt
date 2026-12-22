@@ -3,31 +3,37 @@ package tachiyomi.presentation.core.util
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
-import androidx.compose.foundation.interaction.FocusInteraction
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.LocalRippleThemeConfiguration
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.RippleDefaults
+import androidx.compose.material3.RippleThemeConfiguration
 import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
-import androidx.compose.ui.node.DelegatableNode
-import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -37,7 +43,9 @@ import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -52,9 +60,13 @@ object FocusHaloDefaults {
     /** Ivory, for elements that are gold themselves (Resume, Play, Skip intro, Next episode). */
     val Ivory = Color(0xFFF6F2EA)
 
-    val StrokeWidth = 3.dp
+    val StrokeWidth = 4.dp
     val Gap = 3.dp
-    const val SCALE = 1.05f
+    const val SCALE = 1.06f
+
+    /** Night blue on both sides of the ring, so it stands out on light and yellow pictures too. */
+    internal val Edge = Color(0xFF100B2C)
+    internal val EdgeWidth = 1.5.dp
 }
 
 /**
@@ -63,7 +75,8 @@ object FocusHaloDefaults {
  *
  * For a card with a cover on top and its title below, give [coverRatio] (width / height of the cover): the ring
  * goes around the cover only, while the whole card is the focused element. [inset] is the room between the edge of
- * the element and the cover (or the ringed area), when the element has a padding around it.
+ * the element and the cover (or the ringed area), when the element has a padding around it. [fill] is how much of the
+ * halo's color covers the ringed area, from 0 to 1.
  *
  * It shows only in keyboard input mode (a remote control or a keyboard), so touch use on phones and tablets
  * looks exactly as before: there, clickable elements never take the focus.
@@ -76,7 +89,8 @@ fun Modifier.focusHalo(
     gap: Dp = FocusHaloDefaults.Gap,
     coverRatio: Float = 0f,
     inset: Dp = 0.dp,
-): Modifier = this then FocusHaloElement(shape, color, scale, strokeWidth, gap, coverRatio, inset)
+    fill: Float = 0f,
+): Modifier = this then FocusHaloElement(shape, color, scale, strokeWidth, gap, coverRatio, inset, fill)
 
 private data class FocusHaloElement(
     val shape: Shape,
@@ -86,8 +100,9 @@ private data class FocusHaloElement(
     val gap: Dp,
     val coverRatio: Float,
     val inset: Dp,
+    val fill: Float,
 ) : ModifierNodeElement<FocusHaloNode>() {
-    override fun create() = FocusHaloNode(shape, color, scale, strokeWidth, gap, coverRatio, inset)
+    override fun create() = FocusHaloNode(shape, color, scale, strokeWidth, gap, coverRatio, inset, fill)
 
     override fun update(node: FocusHaloNode) {
         node.shape = shape
@@ -97,6 +112,7 @@ private data class FocusHaloElement(
         node.gap = gap
         node.coverRatio = coverRatio
         node.inset = inset
+        node.fill = fill
         node.invalidateDraw()
         node.invalidatePlacement()
     }
@@ -117,6 +133,7 @@ private class FocusHaloNode(
     var gap: Dp,
     var coverRatio: Float,
     var inset: Dp,
+    var fill: Float,
 ) : Modifier.Node(),
     FocusEventModifierNode,
     DrawModifierNode,
@@ -153,35 +170,40 @@ private class FocusHaloNode(
             if (scale == 1f) {
                 placeable.place(0, 0, zIndex)
             } else {
-                placeable.placeWithLayer(0, 0, zIndex) {
-                    val current = 1f + (scale - 1f) * visibleProgress()
-                    scaleX = current
-                    scaleY = current
-                    if (coverRatio > 0f && size.height > 0f) {
-                        // Grow from the centre of the cover, which stays where it is
-                        val areaInset = inset.toPx()
-                        val coverCenter = areaInset + (size.width - areaInset * 2f) / coverRatio / 2f
-                        transformOrigin = TransformOrigin(0.5f, (coverCenter / size.height).coerceIn(0f, 1f))
-                    }
-                }
+                // A layer of its own, so the enlargement (see draw) doesn't draw the content again at every frame
+                placeable.placeWithLayer(0, 0, zIndex)
             }
         }
     }
 
     override fun ContentDrawScope.draw() {
-        drawContent()
         val visible = visibleProgress()
-        if (visible <= 0f) return
+        if (visible <= 0f) {
+            drawContent()
+            return
+        }
         val stroke = strokeWidth.toPx()
         // The area the ring goes around: the whole element, or the cover at its top
         val areaInset = inset.toPx()
         val areaWidth = size.width - areaInset * 2f
         val areaHeight = if (coverRatio > 0f) areaWidth / coverRatio else size.height - areaInset * 2f
+        // Enlarged only as drawn, from the centre of that area. With the size of a layer the element would be larger
+        // for the arrows too, and from a cover the arrow down went to the one beside it if its title was longer.
+        scale(1f + (scale - 1f) * visible, pivot = Offset(size.width / 2f, areaInset + areaHeight / 2f)) {
+            this@draw.drawContent()
+        }
         val area = Size(areaWidth, areaHeight)
         // The ring's centre line, as far out as the gap plus half the stroke
         val grow = gap.toPx() + stroke / 2f
         val outline = ringOutline(area, grow)
         translate(areaInset - grow, areaInset - grow) {
+            if (fill > 0f) drawOutline(outline, color = color, alpha = visible * fill)
+            drawOutline(
+                outline = outline,
+                color = FocusHaloDefaults.Edge,
+                alpha = visible,
+                style = Stroke(width = stroke + FocusHaloDefaults.EdgeWidth.toPx() * 2f),
+            )
             drawOutline(outline, color = color, alpha = visible, style = Stroke(width = stroke))
         }
     }
@@ -206,7 +228,7 @@ private class FocusHaloNode(
 
 /**
  * AniTenshi: the focus halo drawn just inside the edges of the element, without enlarging it: for rows as wide as
- * the screen, where a ring outside would be cut away or covered by the next row.
+ * the screen, where a ring outside would be cut away or covered by the next row. The row also gets lighter.
  */
 fun Modifier.focusHaloInside(
     shape: Shape = RoundedCornerShape(12.dp),
@@ -216,38 +238,62 @@ fun Modifier.focusHaloInside(
     color = color,
     scale = 1f,
     inset = FocusHaloDefaults.Gap + FocusHaloDefaults.StrokeWidth,
+    fill = 0.14f,
 )
 
 /**
- * AniTenshi: the tap ripple without the grey layer on the element in focus, for elements with a focus halo: the halo
- * already shows the focus, and the grey layer would also cover the title under the cover. Taps ripple as before.
+ * AniTenshi: the tap ripple alone, for elements with a focus halo: the halo already shows the focus, and the ring of
+ * [TelevisionFocusRing] or Material's grey layer would be drawn over it. Taps ripple as before.
  */
-val FocusHaloRipple: IndicationNodeFactory = NoFocusRippleFactory
+val FocusHaloRipple: IndicationNodeFactory = ripple(enableFocusIndication = false)
 
-private object NoFocusRippleFactory : IndicationNodeFactory {
-    private val ripple = ripple()
-
-    override fun create(interactionSource: InteractionSource): DelegatableNode =
-        NoFocusRippleNode(interactionSource, ripple)
-
-    override fun equals(other: Any?): Boolean = other === this
-
-    override fun hashCode(): Int = System.identityHashCode(this)
+/** As [FocusHaloRipple], for Material's own components (Surface, buttons) with a focus halo. */
+@Composable
+fun FocusHaloOnly(content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalRippleThemeConfiguration provides RippleDefaults.OpacityFocusThemeConfiguration,
+        content = content,
+    )
 }
 
-private class NoFocusRippleNode(
-    private val source: InteractionSource,
-    ripple: IndicationNodeFactory,
-) : DelegatingNode() {
-    private val withoutFocus = MutableInteractionSource()
+/**
+ * AniTenshi: on a TV, every element without a focus halo of its own shows the selection of the remote control with two
+ * lines inside its edges, one in the text color and one in the background color, so one of them stands out on any
+ * color. Material's thin grey layer could hardly be seen from the sofa, least of all on the gold buttons.
+ */
+@Composable
+fun TelevisionFocusRing(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val outer = colors.onSurface
+    val inner = colors.surface
+    CompositionLocalProvider(
+        LocalRippleThemeConfiguration provides TelevisionRingTheme,
+        LocalRippleConfiguration provides remember(outer, inner) {
+            RippleConfiguration(
+                focus = RippleConfiguration.Focus.InsetRing(outerStrokeColor = outer, innerStrokeColor = inner),
+            )
+        },
+        LocalIndication provides TelevisionIndication,
+        content = content,
+    )
+}
 
-    init {
-        delegate(ripple.create(withoutFocus))
-    }
+private val TelevisionRingTheme = RippleThemeConfiguration(
+    RippleThemeConfiguration.Focus.InsetRing(
+        outerStrokeInset = 0.dp,
+        outerStrokeWidth = 3.dp,
+        innerStrokeInset = 3.dp,
+        innerStrokeWidth = 3.dp,
+    ),
+)
 
-    override fun onAttach() {
-        coroutineScope.launch {
-            source.interactions.collect { if (it !is FocusInteraction) withoutFocus.emit(it) }
+/** Elements that are not Material's don't tell their shape: round ends for the low ones (pills), else round corners. */
+private val TelevisionIndication = ripple(
+    focusRingShape = object : Shape {
+        override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+            val low = with(density) { size.height <= 52.dp.toPx() }
+            val radius = if (low) size.minDimension / 2f else with(density) { 12.dp.toPx() }
+            return RoundedCornerShape(radius).createOutline(size, layoutDirection, density)
         }
-    }
-}
+    },
+)

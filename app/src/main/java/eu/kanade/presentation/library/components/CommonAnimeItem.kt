@@ -354,6 +354,8 @@ fun AnimeListItem(
             .selectedBackground(isSelected)
             .height(56.dp)
             .combinedClickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
                 onClick = onClick,
                 onLongClick = onLongClick,
             )

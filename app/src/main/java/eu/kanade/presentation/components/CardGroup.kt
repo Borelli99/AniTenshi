@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
 import mihon.icons.materialsymbols.rounded.Search
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHaloInside
 
 /**
@@ -107,7 +108,12 @@ fun CardEntry(
         isSelected = selected == true,
         modifier = modifier,
         interaction = Modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics { if (selected != null) this.selected = selected },
         trailing = trailing,
     )
@@ -135,6 +141,8 @@ fun CardSwitchEntry(
         modifier = modifier,
         interaction = Modifier.toggleable(
             value = checked,
+            interactionSource = null,
+            indication = FocusHaloRipple,
             role = Role.Switch,
             onValueChange = onCheckedChange,
         ),

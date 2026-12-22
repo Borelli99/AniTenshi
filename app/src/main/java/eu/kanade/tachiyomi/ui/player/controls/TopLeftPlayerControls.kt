@@ -38,6 +38,7 @@ import eu.kanade.presentation.theme.AniTenshiTitleFont
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.playerCircle
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHalo
 
 @Composable
@@ -65,7 +66,11 @@ fun TopLeftPlayerControls(
                 // the focus back here when it closes (TV)
                 .focusHalo(RoundedCornerShape(12.dp))
                 .playerTvFocus(LocalPlayerTvFocus.current, "title")
-                .clickable(onClick = onTitleClick),
+                .clickable(
+                    interactionSource = null,
+                    indication = FocusHaloRipple,
+                    onClick = onTitleClick,
+                ),
         ) {
             Text(
                 animeTitle,

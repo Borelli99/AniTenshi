@@ -34,7 +34,9 @@ import eu.kanade.presentation.theme.colorscheme.TidalWaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.util.TelevisionFocusRing
 
 @Composable
 fun TachiyomiTheme(
@@ -76,8 +78,10 @@ private fun BaseTachiyomiTheme(
             )
         },
         typography = AniTenshiTypography,
-        content = content,
-    )
+    ) {
+        // AniTenshi: the selection of the remote control has to be seen from the sofa
+        if (rememberIsTelevision()) TelevisionFocusRing(content) else content()
+    }
 }
 
 private fun getThemeColorScheme(

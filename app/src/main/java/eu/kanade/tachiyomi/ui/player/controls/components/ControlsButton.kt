@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.CatchingPokemon
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -47,6 +46,7 @@ import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHalo
 
 @Composable
@@ -82,7 +82,7 @@ fun ControlsButton(
             .clip(CircleShape)
             .indication(
                 interactionSource,
-                ripple(),
+                FocusHaloRipple,
             )
             .padding(
                 vertical = MaterialTheme.padding.medium,
@@ -127,7 +127,7 @@ fun ControlsButton(
             .clip(CircleShape)
             .indication(
                 interactionSource,
-                ripple(),
+                FocusHaloRipple,
             )
             .padding(vertical = MaterialTheme.padding.medium, horizontal = horizontalSpacing),
     ) {

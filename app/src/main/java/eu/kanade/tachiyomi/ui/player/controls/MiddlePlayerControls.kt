@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,6 +41,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHalo
 import kotlin.math.abs
 
@@ -130,7 +130,7 @@ fun MiddlePlayerControls(
                             .background(AniTenshiPalette.Gold)
                             .clickable(
                                 interaction,
-                                ripple(),
+                                FocusHaloRipple,
                                 onClick = onPlayPauseClick,
                             )
                             .padding(18.dp),

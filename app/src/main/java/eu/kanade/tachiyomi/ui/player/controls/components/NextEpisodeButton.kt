@@ -36,6 +36,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHalo
 
 /**
@@ -80,7 +81,11 @@ fun NextEpisodeButton(
                     true
                 }
             }
-            .clickable(onClick = click)
+            .clickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                onClick = click,
+            )
             .padding(start = 8.dp, end = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,

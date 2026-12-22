@@ -44,6 +44,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.selectedBackground
 
@@ -97,6 +98,8 @@ fun MangaChapterListItem(
                 .focusHaloInside()
                 .selectedBackground(selected)
                 .combinedClickable(
+                    interactionSource = null,
+                    indication = FocusHaloRipple,
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )

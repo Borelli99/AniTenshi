@@ -45,6 +45,8 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloRipple
+import tachiyomi.presentation.core.util.focusHaloInside
 
 /*
  * AniTenshi: the list of the qualities sheet in the player, one card per hoster, the video in use gold with a tick
@@ -187,8 +189,14 @@ private fun PlayerHosterRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // AniTenshi: the gold focus halo (remote control, keyboard), inside the row
+            .focusHaloInside(RoundedCornerShape(14.dp))
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                onClick = onClick,
+            )
             .heightIn(min = 56.dp)
             .padding(start = 10.dp, end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -292,9 +300,16 @@ private fun PlayerVideoRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusHaloInside(RoundedCornerShape(14.dp))
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) colors.surfaceContainerHigh else Color.Transparent)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(
+                selected = selected,
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
             .heightIn(min = if (hosterName != null) 56.dp else 48.dp)
             .padding(start = if (indented) 34.dp else 10.dp, end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

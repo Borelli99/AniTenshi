@@ -74,6 +74,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.VerticalFastScroller
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHaloInside
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -311,6 +312,8 @@ private fun EpisodeListRow(
                 )
                 .then(if (isCurrent) Modifier.border(1.5.dp, colors.primary, RowShape) else Modifier)
                 .combinedClickable(
+                    interactionSource = null,
+                    indication = FocusHaloRipple,
                     onClick = onClick,
                     onLongClick = { menuOpen = true },
                 )

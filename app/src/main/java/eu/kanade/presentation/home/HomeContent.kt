@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,14 +70,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.components.FilterPill
@@ -112,6 +126,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.FocusHaloDefaults
+import tachiyomi.presentation.core.util.FocusHaloOnly
 import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHalo
 
@@ -194,8 +209,24 @@ fun HomeContent(
         state = rememberTopAppBarState(initialHeightOffsetLimit = 0f),
     )
 
+    // AniTenshi: with a remote control or a keyboard, the arrow towards the edge of the screen reaches the floating
+    // "More" button when nothing else is that way: it was reached only from the bottom of the page
+    val focusManager = LocalFocusManager.current
+    val moreFocus = remember { FocusRequester() }
+    var moreFocused by remember { mutableStateOf(false) }
+    // The page is drawn under the top bar too, so it does not count as below it: the arrow down went to "More"
+    val pageFocus = remember { FocusRequester() }
+    val endKey = if (LocalLayoutDirection.current == LayoutDirection.Ltr) Key.DirectionRight else Key.DirectionLeft
+
     Scaffold(
-        modifier = Modifier.nestedScroll(searchFieldScrollBehavior.nestedScrollConnection),
+        modifier = Modifier
+            .nestedScroll(searchFieldScrollBehavior.nestedScrollConnection)
+            .onKeyEvent { event ->
+                if (!tablet || event.type != KeyEventType.KeyDown || event.key != endKey) return@onKeyEvent false
+                val direction = if (endKey == Key.DirectionRight) FocusDirection.Right else FocusDirection.Left
+                // Past "More" there is nothing: the icons of the top bar, a little further out, don't count
+                moreFocused || focusManager.moveFocus(direction) || moreFocus.requestFocus()
+            },
         topBar = { scrollBehavior ->
             val placeholder = stringResource(TLMR.strings.anitenshi_home_search_hint)
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -213,6 +244,7 @@ fun HomeContent(
                                         text = placeholder,
                                         onClick = onClickSearch,
                                         modifier = Modifier
+                                            .focusProperties { down = pageFocus }
                                             .weight(1f, fill = false)
                                             .widthIn(max = 520.dp),
                                     )
@@ -251,7 +283,9 @@ fun HomeContent(
                             CardSearchBar(
                                 text = placeholder,
                                 onClick = onClickSearch,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+                                modifier = Modifier
+                                    .focusProperties { down = pageFocus }
+                                    .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
                             )
                         }
                     }
@@ -263,37 +297,41 @@ fun HomeContent(
             if (tablet) {
                 // Gold in the dark theme, night blue (with gold dots) in the light one
                 val colors = MaterialTheme.colorScheme
-                ExtendedFloatingActionButton(
-                    // Above the round buttons of the main screens
-                    modifier = Modifier
-                        .padding(bottom = LocalBottomNavPadding.current)
-                        // AniTenshi: the focus halo (remote control, keyboard): ivory on the gold button
-                        .focusHalo(
-                            shape = FloatingActionButtonDefaults.extendedFabShape,
-                            color = if (colors.primary == AniTenshiPalette.Navy) {
-                                FocusHaloDefaults.Gold
-                            } else {
-                                FocusHaloDefaults.Ivory
-                            },
-                        ),
-                    text = { Text(text = stringResource(MR.strings.label_more), fontWeight = FontWeight.Bold) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Outlined.MoreHoriz,
-                            contentDescription = null,
-                            tint = if (colors.primary ==
-                                AniTenshiPalette.Navy
-                            ) {
-                                AniTenshiPalette.Gold
-                            } else {
-                                colors.onPrimary
-                            },
-                        )
-                    },
-                    onClick = onClickMore,
-                    containerColor = colors.primary,
-                    contentColor = colors.onPrimary,
-                )
+                FocusHaloOnly {
+                    ExtendedFloatingActionButton(
+                        // Above the round buttons of the main screens
+                        modifier = Modifier
+                            .padding(bottom = LocalBottomNavPadding.current)
+                            .focusRequester(moreFocus)
+                            .onFocusChanged { moreFocused = it.hasFocus }
+                            // AniTenshi: the focus halo (remote control, keyboard): ivory on the gold button
+                            .focusHalo(
+                                shape = FloatingActionButtonDefaults.extendedFabShape,
+                                color = if (colors.primary == AniTenshiPalette.Navy) {
+                                    FocusHaloDefaults.Gold
+                                } else {
+                                    FocusHaloDefaults.Ivory
+                                },
+                            ),
+                        text = { Text(text = stringResource(MR.strings.label_more), fontWeight = FontWeight.Bold) },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.MoreHoriz,
+                                contentDescription = null,
+                                tint = if (colors.primary ==
+                                    AniTenshiPalette.Navy
+                                ) {
+                                    AniTenshiPalette.Gold
+                                } else {
+                                    colors.onPrimary
+                                },
+                            )
+                        },
+                        onClick = onClickMore,
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -422,6 +460,8 @@ fun HomeContent(
 
         Column(
             modifier = Modifier
+                .focusRequester(pageFocus)
+                .focusGroup()
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(contentPadding)

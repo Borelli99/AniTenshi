@@ -22,6 +22,8 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * AniTenshi: what the outermost [NavigatorDisplay] knows about the selection of a remote control or a keyboard.
@@ -36,6 +38,10 @@ internal class RemoteFocusState {
     /** The screens shown that finished coming in. */
     val settledKeys = mutableStateListOf<Any>()
 }
+
+/** How often and how many times a screen with nothing to select yet is asked again. */
+private const val FOCUS_RETRY_MS = 100L
+private const val MAX_FOCUS_TRIES = 50
 
 /** True inside a screen of a [NavigatorDisplay]. */
 private val LocalInsideNavigatorDisplay = compositionLocalOf { false }
@@ -79,8 +85,11 @@ internal fun <T : Any> rememberRemoteFocusNavEntryDecorator(
                         inputModeManager.inputMode == InputMode.Keyboard &&
                         !state.displayHasFocus &&
                         currentKeys.firstOrNull { it in state.settledKeys } == key
-                }.collect { pick ->
-                    if (pick) requester.requestFocus()
+                }.collectLatest { pick ->
+                    if (!pick) return@collectLatest
+                    // A screen just shown may have nothing to select yet (its lists still load): asked again then
+                    var tries = 0
+                    while (!requester.requestFocus() && tries++ < MAX_FOCUS_TRIES) delay(FOCUS_RETRY_MS)
                 }
             }
 

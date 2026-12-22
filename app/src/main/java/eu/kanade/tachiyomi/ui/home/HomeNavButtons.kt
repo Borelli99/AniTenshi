@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,6 +66,7 @@ import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloOnly
 
 /**
  * Room taken by the round buttons floating at the bottom of the main screens (0 when they are hidden).
@@ -122,6 +124,8 @@ internal fun HomeNavButtons(
     onClick: (TopLevelRoute) -> Unit,
     modifier: Modifier = Modifier,
     vertical: Boolean = false,
+    // AniTenshi: false while the arrows up and down of a remote control move inside the page beside the buttons
+    canTakeFocus: () -> Boolean = { true },
 ) {
     val sizes = if (isTabletUi()) TabletSizes else PhoneSizes
     val animeSelected = current == TopLevelRoute.AnimeLibrary
@@ -149,6 +153,7 @@ internal fun HomeNavButtons(
             onClick = { onClick(TopLevelRoute.AnimeLibrary) },
             zIndex = if (animeSelected) 3f else 1f,
             vertical = vertical,
+            canTakeFocus = canTakeFocus,
             modifier = firstShift,
         ) {
             Icon(
@@ -168,6 +173,7 @@ internal fun HomeNavButtons(
             onClick = { onClick(TopLevelRoute.Home) },
             zIndex = if (homeSelected) 3f else 2f,
             vertical = vertical,
+            canTakeFocus = canTakeFocus,
         ) {
             Image(
                 painter = painterResource(
@@ -187,6 +193,7 @@ internal fun HomeNavButtons(
             onClick = { onClick(TopLevelRoute.MangaLibrary) },
             zIndex = if (mangaSelected) 3f else 1f,
             vertical = vertical,
+            canTakeFocus = canTakeFocus,
             modifier = lastShift,
         ) {
             Icon(
@@ -225,6 +232,7 @@ private fun NavCircle(
     onClick: () -> Unit,
     zIndex: Float,
     vertical: Boolean,
+    canTakeFocus: () -> Boolean,
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
 ) {
@@ -285,23 +293,26 @@ private fun NavCircle(
                 // so the tooltip above would only repeat it
                 enableUserInput = LocalInputModeManager.current.inputMode != InputMode.Keyboard,
             ) {
-                Surface(
-                    onClick = onClick,
-                    shape = CircleShape,
-                    color = if (focused) FocusedNavy else AniTenshiPalette.Navy,
-                    contentColor = AniTenshiPalette.Ivory,
-                    border = if (selected || focused) null else BorderStroke(1.dp, AniTenshiPalette.NavyLine),
-                    shadowElevation = 6.dp,
-                    interactionSource = interactionSource,
-                    modifier = Modifier
-                        .size(diameter)
-                        .semantics {
-                            contentDescription = label
-                            this.selected = selected
-                        },
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        icon()
+                FocusHaloOnly {
+                    Surface(
+                        onClick = onClick,
+                        shape = CircleShape,
+                        color = if (focused) FocusedNavy else AniTenshiPalette.Navy,
+                        contentColor = AniTenshiPalette.Ivory,
+                        border = if (selected || focused) null else BorderStroke(1.dp, AniTenshiPalette.NavyLine),
+                        shadowElevation = 6.dp,
+                        interactionSource = interactionSource,
+                        modifier = Modifier
+                            .focusProperties { if (!canTakeFocus()) canFocus = false }
+                            .size(diameter)
+                            .semantics {
+                                contentDescription = label
+                                this.selected = selected
+                            },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            icon()
+                        }
                     }
                 }
             }

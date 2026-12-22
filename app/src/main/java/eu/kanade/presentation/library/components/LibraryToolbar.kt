@@ -1,5 +1,6 @@
 package eu.kanade.presentation.library.components
 
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -28,10 +29,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -44,6 +47,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.CardSearchBar
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.components.settingsOverflowAction
+import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
@@ -294,9 +298,20 @@ internal fun SlidingSearchField(
             }
         }
     }
+    val scope = rememberCoroutineScope()
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            // AniTenshi: selected with a remote control or a keyboard while it is away, the field comes back
+            .onFocusChanged {
+                if (state != null && it.hasFocus && state.heightOffset < 0f) {
+                    scope.launch {
+                        animate(initialValue = state.heightOffset, targetValue = 0f) { value, _ ->
+                            state.heightOffset = value
+                        }
+                    }
+                }
+            }
             .clipToBounds()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)

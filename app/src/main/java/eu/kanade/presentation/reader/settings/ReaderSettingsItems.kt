@@ -37,6 +37,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +73,10 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.focusHalo
+import tachiyomi.presentation.core.util.focusHaloInside
 
 /*
  * AniTenshi: the pieces of the reader's settings panel, in the look of the settings pages and of "More": entries in
@@ -225,11 +229,21 @@ internal fun ReaderChoicePill(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = onClick,
-        modifier = modifier.semantics {
-            role = if (multiple) Role.Checkbox else Role.RadioButton
-            this.selected = selected
-        },
+        // AniTenshi: as a Surface with onClick, but with room for the focus halo (remote control, keyboard) around the
+        // pill itself, which is smaller than the area that takes the touch
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .focusHalo(CircleShape)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                onClick = onClick,
+            )
+            .semantics {
+                role = if (multiple) Role.Checkbox else Role.RadioButton
+                this.selected = selected
+            },
         shape = CircleShape,
         color = if (selected) colors.secondary else colors.surfaceContainerHigh,
         contentColor = if (selected) colors.onSecondary else colors.onSurface,
@@ -278,8 +292,15 @@ internal fun ReaderSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusHaloInside(RoundedCornerShape(14.dp))
             .clip(RoundedCornerShape(14.dp))
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(
+                value = checked,
+                interactionSource = null,
+                indication = FocusHaloRipple,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
             .heightIn(min = 56.dp)
             .padding(start = if (indented) 34.dp else 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),

@@ -44,6 +44,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -234,6 +239,10 @@ fun HomeScreen() {
     val configuration = LocalConfiguration.current
     val sideButtons = isTabletUi() && configuration.screenWidthDp > configuration.screenHeightDp
     val isTelevision = rememberIsTelevision()
+    // AniTenshi: with a remote control or a keyboard, up and down stay in the page beside the buttons. A list drawn
+    // under its top bar does not count as below it, so from the search bar the arrow down went to a round button.
+    // Without them it finds nothing, and MainActivity.dispatchKeyEvent goes on to the first element of the list.
+    var movingInPage by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -251,6 +260,7 @@ fun HomeScreen() {
                     mangaBadge = if (showUpdatesCount) newMangaUpdates else 0,
                     onClick = onClickNav,
                     vertical = true,
+                    canTakeFocus = { !movingInPage },
                     modifier = Modifier
                         .fillMaxHeight()
                         .windowInsetsPadding(
@@ -267,7 +277,12 @@ fun HomeScreen() {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .onPreviewKeyEvent {
+                    movingInPage = it.type == KeyEventType.KeyDown &&
+                        (it.key == Key.DirectionUp || it.key == Key.DirectionDown)
+                    false
+                },
         ) {
             CompositionLocalProvider(
                 LocalBottomNavPadding provides if (sideButtons) {

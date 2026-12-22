@@ -61,6 +61,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloOnly
 import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.plus
 
@@ -318,59 +319,61 @@ private fun SettingsCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        // AniTenshi: the focus halo (remote control, keyboard), inside the card
-        modifier = modifier.focusHaloInside(RoundedCornerShape(20.dp)),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceContainer,
-        border = BorderStroke(1.5.dp, colors.secondary),
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+    FocusHaloOnly {
+        Surface(
+            onClick = onClick,
+            // AniTenshi: the focus halo (remote control, keyboard), inside the card
+            modifier = modifier.focusHaloInside(RoundedCornerShape(20.dp)),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surfaceContainer,
+            border = BorderStroke(1.5.dp, colors.secondary),
         ) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.secondary),
-                contentAlignment = Alignment.Center,
+                    .heightIn(min = 72.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.secondary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Settings,
+                        contentDescription = null,
+                        tint = colors.onSecondary,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(MR.strings.label_settings),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(TLMR.strings.anitenshi_more_settings_summary),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Settings,
+                    imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = colors.onSecondary,
+                    tint = colors.secondary,
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(MR.strings.label_settings),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(TLMR.strings.anitenshi_more_settings_summary),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Icon(
-                imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colors.secondary,
-            )
         }
     }
 }

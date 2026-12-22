@@ -72,6 +72,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: one tab of the "Downloaded" page, anime or manga: what it shows and what it does.
@@ -319,6 +320,7 @@ private fun DeleteDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+        iconContentColor = MaterialTheme.colorScheme.secondaryInk,
         title = {
             Text(
                 text = pluralStringResource(

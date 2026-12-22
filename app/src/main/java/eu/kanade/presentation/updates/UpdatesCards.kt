@@ -38,6 +38,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /*
  * AniTenshi: the look of the "Updates" screens, anime and manga. The latest title not yet watched or read is
@@ -153,7 +154,7 @@ fun UpdatesDayHeader(
                 text = relativeDateText(date),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.secondaryInk,
             )
             if (newCount > 0) {
                 Text(
@@ -265,7 +266,7 @@ fun UpdatesNextCard(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.8.sp,
-                        color = colors.secondary,
+                        color = colors.secondaryInk,
                     )
                     Text(
                         text = title,

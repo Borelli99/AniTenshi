@@ -34,6 +34,7 @@ import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.random.Random
+import tachiyomi.presentation.core.theme.secondaryInk
 
 @Composable
 fun HistoryDeleteDialog(
@@ -123,7 +124,7 @@ fun HistoryDeleteAllDialog(
                         imageVector = Icons.Outlined.BarChart,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
-                        tint = colors.secondary,
+                        tint = colors.secondaryInk,
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(

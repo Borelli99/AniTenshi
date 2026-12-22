@@ -104,6 +104,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
+import tachiyomi.presentation.core.theme.secondaryInk
 
 @Composable
 fun DownloadQueueList(
@@ -391,7 +392,7 @@ private fun ReorderableCollectionItemScope.DownloadQueueHeader(
                         text = buildAnnotatedString {
                             append(first.sourceName)
                             append(" · ")
-                            withStyle(SpanStyle(color = colors.secondary, fontWeight = FontWeight.Medium)) {
+                            withStyle(SpanStyle(color = colors.secondaryInk, fontWeight = FontWeight.Medium)) {
                                 append(countText)
                             }
                         },
@@ -547,7 +548,7 @@ private fun DownloadStateLine(download: DownloadQueueEntry, state: DownloadRowSt
             IconLabel(
                 icon = Icons.Outlined.WifiOff,
                 text = stringResource(TLMR.strings.anitenshi_downloads_state_waiting_network),
-                color = colors.secondary,
+                color = colors.secondaryInk,
             )
             val progress = state.progress
             val fraction = progress?.fraction
@@ -676,7 +677,7 @@ private fun DownloadingLabel(text: String, timeLeft: String? = null) {
     val colors = MaterialTheme.colorScheme
     Text(
         text = buildAnnotatedString {
-            withStyle(SpanStyle(color = colors.secondary, fontWeight = FontWeight.Medium)) {
+            withStyle(SpanStyle(color = colors.secondaryInk, fontWeight = FontWeight.Medium)) {
                 append(text)
             }
             if (timeLeft != null) {

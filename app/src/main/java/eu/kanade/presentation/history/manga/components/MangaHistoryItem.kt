@@ -41,6 +41,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: the last title read, first in the history, with a button to go on from where it was left.
@@ -143,7 +144,7 @@ fun MangaHistoryItem(
                 Icon(
                     imageVector = MaterialSymbols.Rounded.Favorite,
                     contentDescription = stringResource(MR.strings.add_to_library),
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = MaterialTheme.colorScheme.secondaryInk,
                 )
             }
         }

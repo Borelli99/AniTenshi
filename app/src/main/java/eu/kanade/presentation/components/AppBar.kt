@@ -71,6 +71,7 @@ import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -581,7 +582,7 @@ fun settingsOverflowAction(title: String, onClick: () -> Unit): AppBar.OverflowA
         title = title,
         onClick = onClick,
         icon = MaterialSymbols.Rounded.Settings,
-        iconTint = MaterialTheme.colorScheme.secondary,
+        iconTint = MaterialTheme.colorScheme.secondaryInk,
         dividerBefore = true,
     )
 }

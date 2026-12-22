@@ -48,6 +48,7 @@ import java.text.NumberFormat
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /*
  * AniTenshi: the look of the "Statistics" screens, anime and manga. Four big numbers in cards, the chart of the
@@ -172,7 +173,7 @@ private fun StatsNumberCard(
                 imageVector = number.icon,
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
-                tint = colors.secondary,
+                tint = colors.secondaryInk,
             )
             Text(
                 text = number.value,
@@ -224,7 +225,7 @@ private fun StatsSectionCard(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.5.sp,
-                    color = colors.secondary,
+                    color = colors.secondaryInk,
                 )
                 if (trailing != null) {
                     Text(

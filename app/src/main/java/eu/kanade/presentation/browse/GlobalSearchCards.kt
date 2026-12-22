@@ -96,6 +96,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.FocusHaloOnly
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.plus
@@ -257,7 +258,7 @@ fun GlobalSearchField(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = { searchAndClearFocus() },
         lineLimits = TextFieldLineLimits.SingleLine,
-        cursorBrush = SolidColor(colors.secondary),
+        cursorBrush = SolidColor(colors.secondaryInk),
         decorator = { innerTextField ->
             Row(
                 modifier = Modifier
@@ -272,7 +273,7 @@ fun GlobalSearchField(
                 Icon(
                     imageVector = MaterialSymbols.Rounded.Search,
                     contentDescription = null,
-                    tint = colors.secondary,
+                    tint = colors.secondaryInk,
                     modifier = Modifier.size(22.dp),
                 )
                 Box(
@@ -555,7 +556,7 @@ private fun GlobalSearchMessageBlock(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colors.secondary,
+                tint = colors.secondaryInk,
                 modifier = Modifier.size(40.dp),
             )
         }
@@ -686,7 +687,7 @@ private fun GlobalSearchSourceName(
             Icon(
                 imageVector = MaterialSymbols.RoundedFilled.PushPin,
                 contentDescription = stringResource(TLMR.strings.anitenshi_global_search_pinned_source),
-                tint = colors.secondary,
+                tint = colors.secondaryInk,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -900,7 +901,7 @@ private fun GlobalSearchChip(
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(14.dp),
-                color = colors.secondary,
+                color = colors.secondaryInk,
                 trackColor = colors.outlineVariant,
                 strokeWidth = 2.dp,
             )

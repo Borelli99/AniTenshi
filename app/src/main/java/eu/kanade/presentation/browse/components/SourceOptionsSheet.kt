@@ -38,6 +38,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: what a long press on a source opens, anime or manga: a panel from the bottom with its icon and name,
@@ -140,8 +141,8 @@ fun SourceOptionsSheet(
                         .weight(1f)
                         .heightIn(min = 52.dp),
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.5.dp, colors.secondary),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.secondary),
+                    border = BorderStroke(1.5.dp, colors.secondaryInk),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.secondaryInk),
                 ) {
                     Text(
                         text = stringResource(MR.strings.latest),

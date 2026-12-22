@@ -57,6 +57,7 @@ import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.FocusHaloOnly
 
 /*
@@ -203,7 +204,7 @@ fun LibrarySearchExtensionsHeader(
                 .semantics { heading() },
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = colors.secondary,
+            color = colors.secondaryInk,
         )
         if (sourceCount == 0) {
             NoSourcesHelp(isManga = isManga) { help ->
@@ -238,7 +239,7 @@ fun LibrarySearchExtensionsHeader(
                 Box(modifier = Modifier.padding(6.dp)) {
                     LibrarySearchRow(
                         icon = MaterialSymbols.Rounded.TravelExplore,
-                        iconTint = colors.secondary,
+                        iconTint = colors.secondaryInk,
                         text = stringResource(TLMR.strings.anitenshi_library_search_extensions, query),
                         textColor = colors.onSurface,
                         onClick = onSearchNow,
@@ -387,7 +388,7 @@ private fun LibrarySearchMessageCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = colors.secondary,
+                    tint = colors.secondaryInk,
                     modifier = Modifier.size(28.dp),
                 )
             }

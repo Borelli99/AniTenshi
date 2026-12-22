@@ -27,6 +27,7 @@ import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.collectAsState
 
 // AniTenshi: the colors of the red, green and blue bars of the color filter
@@ -64,7 +65,7 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
                     Icon(
                         imageVector = Icons.Outlined.BrightnessHigh,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = MaterialTheme.colorScheme.secondaryInk,
                     )
                 },
                 markAt = 0,

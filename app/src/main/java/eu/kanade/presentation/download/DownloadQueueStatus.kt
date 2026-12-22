@@ -40,6 +40,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: the top of the download queue. Says whether downloads are going or paused (or waiting for the
@@ -118,7 +119,7 @@ fun DownloadQueueStatusCard(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (icon == Icons.Outlined.Pause) colors.onSurfaceVariant else colors.secondary,
+                            tint = if (icon == Icons.Outlined.Pause) colors.onSurfaceVariant else colors.secondaryInk,
                         )
                     }
                     Column(

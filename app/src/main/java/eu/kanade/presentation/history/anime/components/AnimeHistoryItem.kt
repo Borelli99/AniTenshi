@@ -49,6 +49,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: how far an episode got, as watched and total milliseconds; null when it was not started or was
@@ -177,7 +178,7 @@ fun AnimeHistoryItem(
                 Icon(
                     imageVector = Icons.Outlined.FavoriteBorder,
                     contentDescription = stringResource(MR.strings.add_to_library),
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = MaterialTheme.colorScheme.secondaryInk,
                 )
             }
         }

@@ -73,6 +73,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.focusHalo
@@ -156,7 +157,7 @@ internal fun ReaderSettingsGroupTitle(text: String) {
             .semantics { heading() },
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.secondary,
+        color = MaterialTheme.colorScheme.secondaryInk,
     )
 }
 
@@ -558,7 +559,7 @@ internal fun ReaderMoreOptionsCard(
             Icon(
                 imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 contentDescription = null,
-                tint = if (expanded) colors.secondary else colors.onSurfaceVariant,
+                tint = if (expanded) colors.secondaryInk else colors.onSurfaceVariant,
             )
         }
         androidx.compose.animation.AnimatedVisibility(visible = expanded) {

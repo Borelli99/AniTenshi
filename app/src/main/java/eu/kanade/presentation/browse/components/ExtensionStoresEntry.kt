@@ -42,6 +42,7 @@ import tachiyomi.presentation.core.components.AniTenshiMark
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * Always-visible entry at the top of the Extensions tab that leads to the extension repos.
@@ -121,7 +122,7 @@ private fun EntryCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = MaterialTheme.colorScheme.secondaryInk,
                     )
                 }
             }

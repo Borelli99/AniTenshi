@@ -31,6 +31,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: which of the quick choices matches the sources ticked on the migration screen.
@@ -132,7 +133,7 @@ private fun MigrationSourcesChip(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = MaterialTheme.colorScheme.secondaryInk,
                 modifier = Modifier.size(FilterChipDefaults.IconSize),
             )
         },
@@ -157,7 +158,7 @@ fun MigrationSourceName(name: String, isPinned: Boolean) {
             Icon(
                 imageVector = MaterialSymbols.RoundedFilled.PushPin,
                 contentDescription = stringResource(MR.strings.pinned_sources),
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = MaterialTheme.colorScheme.secondaryInk,
                 modifier = Modifier.size(16.dp),
             )
         }

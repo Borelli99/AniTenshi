@@ -69,6 +69,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.collectAsState
 
 /** One failed title as the screen shows it. */
@@ -417,7 +418,7 @@ private fun EntryRow(
                     },
                 ),
                 tint = if (entry.muted) {
-                    MaterialTheme.colorScheme.secondary
+                    MaterialTheme.colorScheme.secondaryInk
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },

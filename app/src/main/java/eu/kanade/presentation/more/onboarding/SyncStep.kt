@@ -48,6 +48,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
 /**
@@ -166,14 +167,14 @@ private fun DriveCard(
                     Icon(
                         imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = MaterialTheme.colorScheme.secondaryInk,
                     )
                 }
             } else {
                 OutlinedButton(
                     onClick = onConnect,
                     shape = CircleShape,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondaryInk),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp)
@@ -182,12 +183,12 @@ private fun DriveCard(
                     Icon(
                         imageVector = Icons.Outlined.Cloud,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = MaterialTheme.colorScheme.secondaryInk,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = stringResource(TLMR.strings.anitenshi_onboarding_sync_connect),
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = MaterialTheme.colorScheme.secondaryInk,
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.padding(start = 8.dp),
                     )
@@ -240,18 +241,18 @@ private fun BackupCard(
             when {
                 running -> CircularProgressIndicator(
                     strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.secondary,
+                    color = MaterialTheme.colorScheme.secondaryInk,
                     modifier = Modifier.size(22.dp),
                 )
                 done -> Icon(
                     imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = MaterialTheme.colorScheme.secondaryInk,
                 )
                 else -> Icon(
                     imageVector = Icons.Outlined.Restore,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = MaterialTheme.colorScheme.secondaryInk,
                 )
             }
         }
@@ -267,7 +268,7 @@ private fun Bullet(icon: ImageVector, text: String) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = MaterialTheme.colorScheme.secondaryInk,
             modifier = Modifier.size(18.dp),
         )
         Text(

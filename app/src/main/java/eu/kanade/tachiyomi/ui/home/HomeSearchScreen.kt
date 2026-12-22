@@ -48,6 +48,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: the "Search" page that the field of Home opens (Angelo, 4 December 2026: choices 8 and 14 A). It is the
@@ -192,7 +193,7 @@ private fun SearchStart(contentPadding: PaddingValues) {
         Icon(
             imageVector = MaterialSymbols.Rounded.Search,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = MaterialTheme.colorScheme.secondaryInk,
             modifier = Modifier.size(40.dp),
         )
         Text(

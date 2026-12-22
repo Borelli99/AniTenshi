@@ -85,6 +85,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: the calendar with the real air dates (AniList) of the library: on phones a strip of the next seven days
@@ -219,7 +220,7 @@ private fun DateHeading(
                 text = airingDayTitle(date),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.secondaryInk,
             )
             if (animeCount > 0) {
                 Text(
@@ -298,12 +299,12 @@ private fun SeasonMoreRow(hidden: Int, expanded: Boolean, onClick: () -> Unit) {
             },
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = colors.secondary,
+            color = colors.secondaryInk,
         )
         Icon(
             imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
             contentDescription = null,
-            tint = colors.secondary,
+            tint = colors.secondaryInk,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -591,7 +592,7 @@ private fun WeekHeader(
         ) {
             Text(
                 text = stringResource(TLMR.strings.anitenshi_upcoming_today),
-                color = colors.secondary,
+                color = colors.secondaryInk,
             )
         }
     }
@@ -640,7 +641,7 @@ private fun WeekStrip(
                 )
                 DayDots(
                     dots = dayDots,
-                    filled = if (isToday) colors.onSecondary else colors.secondary,
+                    filled = if (isToday) colors.onSecondary else colors.secondaryInk,
                     ring = if (isToday) colors.onSecondary else colors.onSurfaceVariant,
                 )
             }

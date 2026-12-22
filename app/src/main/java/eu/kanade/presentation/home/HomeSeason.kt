@@ -73,6 +73,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /*
  * AniTenshi: "Seasonal anime" in Home, from AniList (Angelo, 4 December 2026: choices 10–15 A). On phones it has five
@@ -624,7 +625,7 @@ internal fun SeasonSheet(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.6.sp,
-                    color = colors.secondary,
+                    color = colors.secondaryInk,
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
                 )
                 Text(

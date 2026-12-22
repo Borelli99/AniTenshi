@@ -27,6 +27,7 @@ import mihon.icons.materialsymbols.roundedfilled.PushPin
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 @Composable
 fun GlobalSearchResultItem(
@@ -65,7 +66,7 @@ fun GlobalSearchResultItem(
                         Icon(
                             imageVector = MaterialSymbols.RoundedFilled.PushPin,
                             contentDescription = stringResource(MR.strings.pinned_sources),
-                            tint = MaterialTheme.colorScheme.secondary,
+                            tint = MaterialTheme.colorScheme.secondaryInk,
                             modifier = Modifier.size(16.dp),
                         )
                     }

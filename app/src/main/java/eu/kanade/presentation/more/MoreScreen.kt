@@ -61,6 +61,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.FocusHaloOnly
 import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.plus
@@ -371,7 +372,7 @@ private fun SettingsCard(
                 Icon(
                     imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = colors.secondary,
+                    tint = colors.secondaryInk,
                 )
             }
         }

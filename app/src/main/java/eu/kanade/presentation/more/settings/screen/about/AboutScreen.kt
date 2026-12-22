@@ -78,6 +78,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
 import kotlin.time.Instant
@@ -336,7 +337,7 @@ private fun VersionCard(
                 TextButton(
                     onClick = onWhatsNew,
                     modifier = Modifier.padding(top = 4.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.secondary),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryInk),
                 ) {
                     Text(
                         text = stringResource(TLMR.strings.anitenshi_about_whats_new),

@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.ui.entries.MissingExtensionState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.clickableNoIndication
 
 /** Key of the missing-extension card in the entry screens' lists. */
@@ -107,7 +108,7 @@ fun MissingExtensionCard(
                         Icon(
                             imageVector = Icons.Outlined.Extension,
                             contentDescription = null,
-                            tint = colors.secondary,
+                            tint = colors.secondaryInk,
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -191,7 +192,7 @@ fun MissingExtensionDialog(
             Icon(
                 imageVector = Icons.Outlined.Extension,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = MaterialTheme.colorScheme.secondaryInk,
             )
         },
         title = { Text(text = stringResource(TLMR.strings.anitenshi_extension_missing_title)) },

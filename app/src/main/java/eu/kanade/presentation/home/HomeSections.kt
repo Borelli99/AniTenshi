@@ -62,6 +62,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.FocusHaloOnly
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -307,7 +308,7 @@ private fun FirstStep(
                     .size(StepNumberSize)
                     .then(
                         when (state) {
-                            FirstStepState.Done -> Modifier.border(2.dp, colors.secondary, CircleShape)
+                            FirstStepState.Done -> Modifier.border(2.dp, colors.secondaryInk, CircleShape)
 
                             FirstStepState.Now -> Modifier.background(colors.secondary, CircleShape)
 

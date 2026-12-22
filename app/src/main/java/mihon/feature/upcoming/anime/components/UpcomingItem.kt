@@ -40,6 +40,7 @@ import eu.kanade.tachiyomi.data.season.WeekAiring
 import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /**
  * AniTenshi: one episode of the "Upcoming" calendar: cover, title, episode and time (from AniList), and how it's
@@ -91,7 +92,7 @@ fun UpcomingItem(
                 AiringEntry.State.AVAILABLE -> IconLine(
                     icon = Icons.Outlined.Check,
                     text = stringResource(TLMR.strings.anitenshi_upcoming_on_source, entry.sourceName.orEmpty()),
-                    color = colors.secondary,
+                    color = colors.secondaryInk,
                     bold = true,
                 )
                 AiringEntry.State.WAITING -> IconLine(
@@ -135,7 +136,7 @@ fun UpcomingItem(
                 color = colors.onSurfaceVariant,
             )
             entry.state == AiringEntry.State.UPCOMING -> airingTimeUntil(entry.airingAt)?.let {
-                Pill(text = it, color = colors.secondary)
+                Pill(text = it, color = colors.secondaryInk)
             }
         }
     }

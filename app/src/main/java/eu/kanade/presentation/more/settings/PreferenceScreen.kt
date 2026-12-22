@@ -34,6 +34,7 @@ import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
 import kotlinx.coroutines.delay
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.plus
 import kotlin.time.Duration.Companion.seconds
 
@@ -154,7 +155,7 @@ private fun PreferenceSectionCard(
                     .semantics { heading() },
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.secondaryInk,
             )
         }
         Surface(

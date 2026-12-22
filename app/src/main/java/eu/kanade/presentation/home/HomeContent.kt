@@ -127,6 +127,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.FocusHaloDefaults
 import tachiyomi.presentation.core.util.FocusHaloOnly
 import tachiyomi.presentation.core.util.FocusHaloRipple
@@ -1338,8 +1339,8 @@ private fun HiddenEntriesSheet(
                     OutlinedButton(
                         onClick = { onShow(entry) },
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, colors.secondary),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.secondary),
+                        border = BorderStroke(1.dp, colors.secondaryInk),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.secondaryInk),
                         contentPadding = PaddingValues(horizontal = 14.dp),
                     ) {
                         Icon(

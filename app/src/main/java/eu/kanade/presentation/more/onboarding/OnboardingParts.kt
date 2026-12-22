@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.AniTenshiPalette
+import tachiyomi.presentation.core.theme.secondaryInk
 
 /** AniTenshi: the dots at the top of the first-launch screens (the current one is a gold dash). */
 @Composable
@@ -91,7 +92,7 @@ internal fun OnboardingIcon(icon: ImageVector) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = MaterialTheme.colorScheme.secondaryInk,
             modifier = Modifier.size(42.dp),
         )
     }

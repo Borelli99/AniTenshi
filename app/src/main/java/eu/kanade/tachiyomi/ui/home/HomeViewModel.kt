@@ -143,7 +143,7 @@ class HomeViewModel(
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), replay = 1)
 
     init {
-        // Continue watching: library anime with episodes left, unless hidden by the user.
+        // Continue watching: library anime already started with episodes left, unless hidden by the user.
         // An anime leaves the row when everything is watched and comes back with a new episode.
         viewModelScope.launch {
             combine(

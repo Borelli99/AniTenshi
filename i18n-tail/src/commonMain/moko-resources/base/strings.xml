@@ -455,8 +455,8 @@
     <string name="anitenshi_continue_reading">Continue reading</string>
     <string name="anitenshi_latest_anime">Latest anime</string>
     <string name="anitenshi_latest_manga">Latest manga</string>
-    <string name="anitenshi_nothing_to_continue_anime">Anime in your library with episodes left to watch will show up here</string>
-    <string name="anitenshi_nothing_to_continue_manga">Manga in your library with chapters left to read will show up here</string>
+    <string name="anitenshi_nothing_to_continue_anime">Anime you started, with episodes left to watch, will show up here</string>
+    <string name="anitenshi_nothing_to_continue_manga">Manga you started, with chapters left to read, will show up here</string>
     <string name="anitenshi_home_pin_hint">Pin a source to see its latest releases here</string>
     <string name="anitenshi_home_pick_source">Choose a source</string>
     <string name="anitenshi_home_no_anime_extensions">Install an anime extension and pin one of its sources to see its latest releases here</string>

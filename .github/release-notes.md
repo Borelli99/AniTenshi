@@ -6,3 +6,4 @@
 - **First steps**: with nothing installed yet, Home shows the two steps to get started: add a repo, then install an extension. A search without sources tells what is missing too.
 - **Fire TV**: a larger icon in the app list.
 - **Small fixes**: the clock and battery stay readable when a panel is open, and the permission to install extensions has its own card.
+- **Continue watching and reading**: only titles you've started, no longer the ones just added to the library.

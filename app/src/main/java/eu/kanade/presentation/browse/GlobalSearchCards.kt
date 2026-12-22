@@ -78,6 +78,7 @@ import eu.kanade.presentation.browse.components.FilterPill
 import eu.kanade.presentation.components.CardEntryArrow
 import eu.kanade.presentation.components.CardGroup
 import eu.kanade.presentation.components.UpIcon
+import eu.kanade.presentation.components.goldButtonHalo
 import eu.kanade.presentation.updates.UpdatesProgress
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.InstalledSourceIcon
@@ -95,6 +96,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloOnly
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.plus
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
@@ -477,10 +479,14 @@ fun GlobalSearchGrid(
     }
 }
 
-/** The message of a page without results, with the gold "Search all sources" when only the pinned ones were. */
+/**
+ * The message of a page without results, with the gold "Search all sources" when only the pinned ones were, or the
+ * button to what is missing when there is no source ([NoSourcesHelp]).
+ */
 @Composable
 fun GlobalSearchPageMessage(
     message: GlobalSearchMessage,
+    isManga: Boolean,
     searchedQuery: String?,
     onSearchAll: () -> Unit,
     modifier: Modifier = Modifier,
@@ -493,12 +499,17 @@ fun GlobalSearchPageMessage(
             text = stringResource(TLMR.strings.anitenshi_global_search_start_text),
             modifier = modifier,
         )
-        GlobalSearchMessage.NoSources -> GlobalSearchMessageBlock(
-            icon = MaterialSymbols.Rounded.Explore,
-            title = stringResource(TLMR.strings.anitenshi_global_search_no_sources_title),
-            text = stringResource(TLMR.strings.anitenshi_global_search_no_sources_text),
-            modifier = modifier,
-        )
+        GlobalSearchMessage.NoSources -> NoSourcesHelp(isManga = isManga) { help ->
+            GlobalSearchMessageBlock(
+                icon = MaterialSymbols.Rounded.Explore,
+                title = stringResource(TLMR.strings.anitenshi_global_search_no_sources_title),
+                text = help.text,
+                buttonText = help.buttonText,
+                buttonIcon = help.buttonIcon,
+                onClickButton = help.onClick,
+                modifier = modifier,
+            )
+        }
         GlobalSearchMessage.NothingFound, GlobalSearchMessage.NothingFoundInPinned -> {
             val inPinned = message == GlobalSearchMessage.NothingFoundInPinned
             GlobalSearchMessageBlock(
@@ -521,6 +532,7 @@ private fun GlobalSearchMessageBlock(
     text: String?,
     modifier: Modifier = Modifier,
     buttonText: String? = null,
+    buttonIcon: ImageVector = MaterialSymbols.Rounded.Search,
     onClickButton: () -> Unit = {},
     tip: String? = null,
 ) {
@@ -568,31 +580,34 @@ private fun GlobalSearchMessageBlock(
             )
         }
         if (buttonText != null) {
-            Button(
-                onClick = onClickButton,
-                modifier = Modifier
-                    .padding(top = 12.dp)
-                    .heightIn(min = 48.dp),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.secondary,
-                    contentColor = colors.onSecondary,
-                ),
-                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-            ) {
-                Icon(
-                    imageVector = MaterialSymbols.Rounded.Search,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = buttonText,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
+            FocusHaloOnly {
+                Button(
+                    onClick = onClickButton,
+                    modifier = Modifier
+                        .padding(top = 12.dp)
+                        .heightIn(min = 48.dp)
+                        .goldButtonHalo(CircleShape),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.secondary,
+                        contentColor = colors.onSecondary,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+                ) {
+                    Icon(
+                        imageVector = buttonIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = buttonText,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
         if (tip != null) {

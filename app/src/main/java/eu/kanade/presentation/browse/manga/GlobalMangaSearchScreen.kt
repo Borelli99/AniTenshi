@@ -119,6 +119,7 @@ internal fun GlobalSearchContent(
             item(key = "message", span = { GridItemSpan(maxLineSpan) }) {
                 GlobalSearchPageMessage(
                     message = message,
+                    isManga = true,
                     searchedQuery = searchedQuery,
                     onSearchAll = onSearchAll,
                 )

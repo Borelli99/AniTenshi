@@ -19,29 +19,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import logcat.LogPriority
-import mihon.data.extension.service.ExtensionStoreKindChecker
-import mihon.domain.extension.anime.interactor.AddAnimeExtensionStore
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
 import mihon.domain.extension.anime.interactor.RemoveAnimeExtensionStore
-import mihon.domain.extension.manga.interactor.AddMangaExtensionStore
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStores
 import mihon.domain.extension.manga.interactor.RemoveMangaExtensionStore
 import mihon.domain.extension.model.ExtensionStore
 import tachiyomi.core.common.util.lang.launchIO
-import tachiyomi.core.common.util.system.logcat
 
 /**
  * AniTenshi: adds the first anime and manga repos from the first-launch screens, and removes them again.
  * A repo of the other kind (a manga repo pasted among the anime ones, or the opposite) is not added where it
- * would show no extension: the screen offers to add it to the right list.
+ * would show no extension: the screen offers to add it to the right list ([ExtensionRepoAdder]).
  */
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class OnboardingReposViewModel(
-    private val addAnimeExtensionStore: AddAnimeExtensionStore,
-    private val addMangaExtensionStore: AddMangaExtensionStore,
+    private val repoAdder: ExtensionRepoAdder,
     private val removeAnimeExtensionStore: RemoveAnimeExtensionStore,
     private val removeMangaExtensionStore: RemoveMangaExtensionStore,
     getAnimeExtensionStores: GetAnimeExtensionStores,
@@ -49,7 +43,6 @@ class OnboardingReposViewModel(
     private val animeExtensionManager: AnimeExtensionManager,
     private val mangaExtensionManager: MangaExtensionManager,
     private val sourcePreferences: SourcePreferences,
-    private val kindChecker: ExtensionStoreKindChecker,
 ) : ViewModel() {
 
     val animeStores: StateFlow<List<ExtensionStore>> = getAnimeExtensionStores.subscribe()
@@ -73,21 +66,8 @@ class OnboardingReposViewModel(
         if (url.isBlank() || state.value.processing) return
         viewModelScope.launch {
             state.update { AddState(processing = true) }
-            val otherList = kindChecker.otherListFor(url, isManga)
-            if (otherList != null) {
-                val otherStores = if (isManga) animeStores.value else mangaStores.value
-                state.update {
-                    AddState(
-                        wrongList = ExtensionStoreWrongList(
-                            url = url,
-                            isMangaRepo = !isManga,
-                            alreadyAdded = otherStores.any { it.indexUrl == otherList.indexUrl || it.indexUrl == url },
-                        ),
-                    )
-                }
-                return@launch
-            }
-            insert(url, isManga)
+            val result = repoAdder.add(url, isManga)
+            state.update { result.toAddState() }
         }
     }
 
@@ -100,7 +80,8 @@ class OnboardingReposViewModel(
         from.update { AddState() }
         viewModelScope.launch {
             to.update { AddState(processing = true) }
-            insert(url, isManga = !fromManga)
+            val result = repoAdder.addUnchecked(url, isManga = !fromManga)
+            to.update { result.toAddState() }
         }
     }
 
@@ -125,23 +106,10 @@ class OnboardingReposViewModel(
         }
     }
 
-    private suspend fun insert(url: String, isManga: Boolean) {
-        val state = state(isManga)
-        val result = if (isManga) addMangaExtensionStore(url) else addAnimeExtensionStore(url)
-        result
-            .onSuccess {
-                if (isManga) {
-                    mangaExtensionManager.findAvailableExtensions()
-                } else {
-                    animeExtensionManager.findAvailableExtensions()
-                }
-                state.update { AddState() }
-            }
-            .onFailure { error ->
-                // The technical message goes to the log; the field shows a plain sentence, as in Settings.
-                logcat(LogPriority.WARN, error) { "Unable to add the extension repo" }
-                state.update { AddState(failed = true) }
-            }
+    private fun ExtensionRepoAdder.Result.toAddState() = when (this) {
+        ExtensionRepoAdder.Result.Added -> AddState()
+        ExtensionRepoAdder.Result.Failed -> AddState(failed = true)
+        is ExtensionRepoAdder.Result.WrongList -> AddState(wrongList = wrongList)
     }
 
     private fun state(isManga: Boolean) = if (isManga) _manga else _anime

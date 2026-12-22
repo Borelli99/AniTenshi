@@ -57,6 +57,14 @@ class GlobalMangaSearchViewModel(
                 search()
             }
         }
+        whenSourcesAppear {
+            readSourcePreferences()
+            val sources = withContext(Dispatchers.IO) { allEnabledSources() }
+            countSources(sources)
+            if (state.value.allSourceCount == 0) return@whenSourcesAppear
+            clearSearch()
+            search()
+        }
     }
 
     override suspend fun getEnabledSources(): List<CatalogueSource> {

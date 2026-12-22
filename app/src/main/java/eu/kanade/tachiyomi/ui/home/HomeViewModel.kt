@@ -43,7 +43,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -77,8 +76,6 @@ import tachiyomi.domain.library.manga.LibraryManga
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.upcoming.service.UpcomingPreferences
-import tachiyomi.source.local.entries.anime.LocalAnimeSource
-import tachiyomi.source.local.entries.manga.LocalMangaSource
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -117,6 +114,8 @@ class HomeViewModel(
     private val aniListSeason: AniListSeason,
     // AniTenshi: the last rows of "Latest anime" / "Latest manga", for offline (choices 34–37 A)
     private val latestStore: HomeLatestStore,
+    // AniTenshi: which repos and extensions there are, for the guide of a new user
+    private val extensionSetup: ExtensionSetup,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -208,6 +207,7 @@ class HomeViewModel(
                 .distinctUntilChanged()
                 .collectLatest { count -> _state.update { it.copy(calendarBadge = count) } }
         }
+        observeExtensionSetup()
         observeLatestAnime()
         observeLatestManga()
         observeWeek()
@@ -359,17 +359,33 @@ class HomeViewModel(
     }
 
     /**
+     * AniTenshi: whether there are repos and extensions, for the card on top of Home ([homeTopCard]) and for "Latest
+     * anime" / "Latest manga", which without an extension offer to install one (choice 30 A).
+     */
+    private fun observeExtensionSetup() {
+        viewModelScope.launch {
+            extensionSetup.hasExtension(isManga = false)
+                .collectLatest { has -> _state.update { it.copy(hasAnimeSources = has) } }
+        }
+        viewModelScope.launch {
+            extensionSetup.hasExtension(isManga = true)
+                .collectLatest { has -> _state.update { it.copy(hasMangaSources = has) } }
+        }
+        viewModelScope.launch {
+            extensionSetup.hasRepo(isManga = false)
+                .collectLatest { has -> _state.update { it.copy(hasAnimeRepo = has) } }
+        }
+        viewModelScope.launch {
+            extensionSetup.hasRepo(isManga = true)
+                .collectLatest { has -> _state.update { it.copy(hasMangaRepo = has) } }
+        }
+    }
+
+    /**
      * AniTenshi: the pinned anime sources, one pill each (choice 5 A): only the chosen one loads, the first one at
      * the start. A row loaded once stays until the refresh button; a row that failed loads again when chosen again.
      */
     private fun observeLatestAnime() {
-        // AniTenshi: without any anime extension, "Latest anime" offers to install one (choice 30 A)
-        viewModelScope.launch {
-            animeSourceManager.sources
-                .map { sources -> sources.any { it is AnimeCatalogueSource && it.id != LocalAnimeSource.ID } }
-                .distinctUntilChanged()
-                .collectLatest { has -> _state.update { it.copy(hasAnimeSources = has) } }
-        }
         viewModelScope.launch {
             combine(
                 animeSourceManager.isInitialized,
@@ -423,13 +439,6 @@ class HomeViewModel(
 
     /** AniTenshi: the same pills for the pinned manga sources. */
     private fun observeLatestManga() {
-        // AniTenshi: without any manga extension, "Latest manga" offers to install one (choice 30 A)
-        viewModelScope.launch {
-            mangaSourceManager.catalogueSources
-                .map { sources -> sources.any { it.id != LocalMangaSource.ID } }
-                .distinctUntilChanged()
-                .collectLatest { has -> _state.update { it.copy(hasMangaSources = has) } }
-        }
         viewModelScope.launch {
             combine(
                 mangaSourceManager.catalogueSources,
@@ -652,9 +661,12 @@ data class HomeState(
     /** The source chosen with the pills of "Latest anime" (the only one loaded). */
     val selectedAnimeSource: Long? = null,
     val selectedMangaSource: Long? = null,
-    /** Whether an anime / manga extension is installed (the local source doesn't count). */
-    val hasAnimeSources: Boolean = true,
-    val hasMangaSources: Boolean = true,
+    /** Whether an anime / manga extension is installed (the local source doesn't count); null until known. */
+    val hasAnimeSources: Boolean? = null,
+    val hasMangaSources: Boolean? = null,
+    /** Whether there is an anime / manga repo; null until known. */
+    val hasAnimeRepo: Boolean? = null,
+    val hasMangaRepo: Boolean? = null,
     /** Whether the library has anime / manga; null until known. */
     val hasAnimeLibrary: Boolean? = null,
     val hasMangaLibrary: Boolean? = null,
@@ -663,9 +675,27 @@ data class HomeState(
     /** "Seasonal anime", from AniList. */
     val season: SeasonState = SeasonState(),
 ) {
-    /** Nothing in the library at all: Home shows a welcome card on top. */
-    val isLibraryEmpty: Boolean
-        get() = hasAnimeLibrary == false && hasMangaLibrary == false
+    /** Nothing in the library at all; null until known. */
+    private val isLibraryEmpty: Boolean?
+        get() = when {
+            hasAnimeLibrary == true || hasMangaLibrary == true -> false
+            hasAnimeLibrary == null || hasMangaLibrary == null -> null
+            else -> true
+        }
+
+    /** With an empty library, Home shows the guide of the first steps or a welcome card on top. */
+    val topCard: HomeTopCard
+        get() = homeTopCard(
+            isLibraryEmpty = isLibraryEmpty,
+            hasAnimeExtension = hasAnimeSources,
+            hasMangaExtension = hasMangaSources,
+            hasAnimeRepo = hasAnimeRepo,
+            hasMangaRepo = hasMangaRepo,
+        )
+
+    /** "Latest anime" and "Latest manga" would only repeat the guide while it shows (choice 3A). */
+    val showLatest: Boolean
+        get() = !topCard.isGuide && topCard != HomeTopCard.Waiting
 }
 
 /** AniTenshi: a day of "This week": up to two covers and how many episodes air that day. */

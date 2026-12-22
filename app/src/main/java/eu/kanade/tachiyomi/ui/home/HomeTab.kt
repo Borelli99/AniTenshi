@@ -136,6 +136,7 @@ fun HomeTab() {
         onClickSearch = { navigator.push(HomeSearchRoute()) },
         onClickWeekDay = { day -> navigator.push(UpcomingAnimeDayRoute(day.date.toEpochDays())) },
         onFindAnime = { navigator.push(AnimeBrowseRoute()) },
+        onFindManga = { navigator.push(MangaBrowseRoute()) },
         onPickAnimeSource = { navigator.push(AnimeBrowseRoute()) },
         onPickMangaSource = { navigator.push(MangaBrowseRoute()) },
         onSelectAnimeSource = viewModel::selectAnimeSource,

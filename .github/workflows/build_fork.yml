@@ -74,6 +74,8 @@ jobs:
           --tests "eu.kanade.tachiyomi.data.sync.service.GoogleBrowserAuthTest"
           --tests "eu.kanade.tachiyomi.data.sync.service.LoopbackRedirectTest"
           --tests "eu.kanade.tachiyomi.ui.home.ContinueSelectionTest"
+          --tests "eu.kanade.tachiyomi.ui.home.AddRepoViewModelTest"
+          --tests "eu.kanade.tachiyomi.ui.home.FirstStepsTest"
           :presentation-widget:testDebugUnitTest
           --tests "tachiyomi.presentation.widget.entries.continuing.ContinueWidgetLayoutTest"
 

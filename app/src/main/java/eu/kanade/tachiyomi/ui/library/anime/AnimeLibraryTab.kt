@@ -287,7 +287,6 @@ fun AnimeLibraryTab() {
                     onChangeSearchFilter = searchViewModel::setSourceFilter,
                     onToggleResults = searchViewModel::toggleFilterResults,
                     onSearchNow = searchViewModel::searchNow,
-                    onAddSources = { navigator.push(AnimeBrowseRoute()) },
                     onClickSource = { navigator.push(BrowseAnimeSourceRoute(it.id, searchState.searchedQuery)) },
                     onClickSourceAnime = { navigator.push(AnimeRoute(it.id, true)) },
                     onRetrySource = searchViewModel::retrySource,

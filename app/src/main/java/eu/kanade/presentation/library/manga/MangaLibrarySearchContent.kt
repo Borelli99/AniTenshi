@@ -45,7 +45,6 @@ fun MangaLibrarySearchContent(
     onChangeSearchFilter: (MangaSourceFilter) -> Unit,
     onToggleResults: () -> Unit,
     onSearchNow: () -> Unit,
-    onAddSources: () -> Unit,
     onClickSource: (CatalogueSource) -> Unit,
     onClickSourceManga: (Manga) -> Unit,
     onRetrySource: (CatalogueSource) -> Unit,
@@ -90,7 +89,7 @@ fun MangaLibrarySearchContent(
                 found = found,
                 onSearchNow = onSearchNow,
                 onSearchAll = { onChangeSearchFilter(MangaSourceFilter.All) },
-                onAddSources = onAddSources,
+                isManga = true,
                 modifier = Modifier.animateItem(),
             )
         }

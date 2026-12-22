@@ -44,10 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.GlobalSearchFilterPills
 import eu.kanade.presentation.browse.GlobalSearchStatus
+import eu.kanade.presentation.browse.NoSourcesHelp
 import eu.kanade.presentation.components.CardEntryArrow
 import eu.kanade.presentation.components.CardGroup
+import eu.kanade.presentation.components.goldButtonHalo
 import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
 import mihon.icons.materialsymbols.rounded.ExpandLess
 import mihon.icons.materialsymbols.rounded.ExpandMore
 import mihon.icons.materialsymbols.rounded.Explore
@@ -56,6 +57,7 @@ import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloOnly
 
 /*
  * AniTenshi: the pieces of the library's search, which looks in the library and in the installed extensions on one
@@ -186,7 +188,7 @@ fun LibrarySearchExtensionsHeader(
     found: Int,
     onSearchNow: () -> Unit,
     onSearchAll: () -> Unit,
-    onAddSources: () -> Unit,
+    isManga: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -204,19 +206,13 @@ fun LibrarySearchExtensionsHeader(
             color = colors.secondary,
         )
         if (sourceCount == 0) {
-            LibrarySearchMessageCard(
-                icon = MaterialSymbols.Rounded.Explore,
-                title = stringResource(TLMR.strings.anitenshi_global_search_no_sources_title),
-                text = stringResource(TLMR.strings.anitenshi_global_search_no_sources_text),
-            ) {
-                TextButton(onClick = onAddSources) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(text = stringResource(TLMR.strings.anitenshi_add_entries))
+            NoSourcesHelp(isManga = isManga) { help ->
+                LibrarySearchMessageCard(
+                    icon = MaterialSymbols.Rounded.Explore,
+                    title = stringResource(TLMR.strings.anitenshi_global_search_no_sources_title),
+                    text = help.text,
+                ) {
+                    LibrarySearchButton(icon = help.buttonIcon, text = help.buttonText, onClick = help.onClick)
                 }
             }
             return@Column
@@ -265,33 +261,52 @@ fun LibrarySearchExtensionsHeader(
                 tip = stringResource(TLMR.strings.anitenshi_global_search_tip),
             ) {
                 if (pinnedOnly) {
-                    // The page's only filled gold button: the library's + is hidden while searching
-                    Button(
+                    LibrarySearchButton(
+                        icon = MaterialSymbols.Rounded.Search,
+                        text = stringResource(TLMR.strings.anitenshi_global_search_search_all),
                         onClick = onSearchAll,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.secondary,
-                            contentColor = colors.onSecondary,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(TLMR.strings.anitenshi_global_search_search_all),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    )
                 }
             }
+        }
+    }
+}
+
+/** The page's only filled gold button: the library's + is hidden while searching. */
+@Composable
+private fun LibrarySearchButton(
+    icon: ImageVector,
+    text: String,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    FocusHaloOnly {
+        Button(
+            onClick = onClick,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .heightIn(min = 48.dp)
+                .goldButtonHalo(CircleShape),
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.secondary,
+                contentColor = colors.onSecondary,
+            ),
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

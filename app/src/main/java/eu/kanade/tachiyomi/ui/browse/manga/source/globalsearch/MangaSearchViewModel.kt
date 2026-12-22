@@ -19,6 +19,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -162,6 +163,24 @@ abstract class MangaSearchViewModel(
                     currentState.sourceFilter
                 },
             )
+        }
+    }
+
+    /**
+     * AniTenshi: with no source to search, the page offers to add a repo, install an extension or turn on a source.
+     * Once there is a source, [searchAgain] runs: back on the page, the search goes on by itself instead of still
+     * saying that there is nothing to search.
+     */
+    protected fun whenSourcesAppear(searchAgain: suspend () -> Unit) {
+        viewModelScope.launch {
+            combine(
+                sourceManager.catalogueSources,
+                preferences.enabledLanguages.changes(),
+                preferences.disabledMangaSources.changes(),
+            ) { _, _, _ -> }
+                .collectLatest {
+                    if (state.value.allSourceCount == 0) searchAgain()
+                }
         }
     }
 

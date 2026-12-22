@@ -17,13 +17,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -46,11 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreDeleteDialog
-import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreWrongList
-import eu.kanade.presentation.more.settings.screen.browse.components.addToOtherListLabel
+import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreWrongListNotice
 import eu.kanade.tachiyomi.ui.more.OnboardingReposViewModel
 import mihon.domain.extension.model.ExtensionStore
-import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -199,7 +194,7 @@ private fun RepoField(
             modifier = Modifier.fillMaxWidth(),
         )
         state.wrongList?.let {
-            WrongListNotice(
+            ExtensionStoreWrongListNotice(
                 wrongList = it,
                 onAddToOtherList = onAddToOtherList,
                 onDismiss = onDismissWrongList,
@@ -256,100 +251,6 @@ private fun AddedRepo(store: ExtensionStore, onRemove: () -> Unit) {
                     contentDescription = stringResource(TLMR.strings.anitenshi_onboarding_repo_remove),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-        }
-    }
-}
-
-/**
- * AniTenshi: under the field, when the pasted repo is of the other kind. It was not added: one tap adds it to the
- * right list, or, when that list has it already, the notice only says so.
- */
-@Composable
-private fun WrongListNotice(
-    wrongList: ExtensionStoreWrongList,
-    onAddToOtherList: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(start = 14.dp, top = 14.dp, end = 8.dp, bottom = 6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp),
-                )
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 6.dp),
-                ) {
-                    if (wrongList.alreadyAdded) {
-                        Text(
-                            text = stringResource(
-                                if (wrongList.isMangaRepo) {
-                                    TLMR.strings.anitenshi_repo_already_in_manga
-                                } else {
-                                    TLMR.strings.anitenshi_repo_already_in_anime
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(
-                                if (wrongList.isMangaRepo) {
-                                    TLMR.strings.anitenshi_repo_is_manga
-                                } else {
-                                    TLMR.strings.anitenshi_repo_is_anime
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Text(
-                            text = stringResource(
-                                if (wrongList.isMangaRepo) {
-                                    TLMR.strings.anitenshi_repo_only_manga
-                                } else {
-                                    TLMR.strings.anitenshi_repo_only_anime
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-            ) {
-                if (wrongList.alreadyAdded) {
-                    TextButton(onClick = onDismiss) {
-                        Text(text = stringResource(MR.strings.action_ok))
-                    }
-                } else {
-                    TextButton(onClick = onDismiss) {
-                        Text(text = stringResource(MR.strings.action_cancel))
-                    }
-                    // Outlined: the only filled gold button of the screen is "Next"
-                    OutlinedButton(
-                        onClick = onAddToOtherList,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                    ) {
-                        Text(text = stringResource(wrongList.addToOtherListLabel()))
-                    }
-                }
             }
         }
     }

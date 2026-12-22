@@ -66,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +111,7 @@ import eu.kanade.tachiyomi.data.home.LatestProblem
 import eu.kanade.tachiyomi.data.season.SeasonMedia
 import eu.kanade.tachiyomi.ui.home.ContinueEntry
 import eu.kanade.tachiyomi.ui.home.HomeState
+import eu.kanade.tachiyomi.ui.home.HomeTopCard
 import eu.kanade.tachiyomi.ui.home.LatestRow
 import eu.kanade.tachiyomi.ui.home.LocalBottomNavPadding
 import eu.kanade.tachiyomi.ui.home.WeekDay
@@ -188,7 +190,9 @@ fun HomeContent(
     // AniTenshi: the new Home
     onClickSearch: () -> Unit,
     onClickWeekDay: (WeekDay) -> Unit,
+    // AniTenshi: the welcome card: Browse of the anime, or of the manga with manga extensions only
     onFindAnime: () -> Unit,
+    onFindManga: () -> Unit,
     // AniTenshi: "Latest anime" / "Latest manga" without a pinned source open the sources page of that kind
     onPickAnimeSource: () -> Unit,
     onPickMangaSource: () -> Unit,
@@ -202,6 +206,8 @@ fun HomeContent(
     onSearchExtensions: (SeasonMedia) -> Unit,
 ) {
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
+    // AniTenshi: the "Add a repo" panel of the guide; it stays, with what was typed, when the screen is turned
+    var addingRepo by rememberSaveable { mutableStateOf(false) }
     val tablet = isTabletUi()
 
     // AniTenshi: the search field under the bar slides away while Home scrolls down and comes back when it scrolls up
@@ -336,9 +342,26 @@ fun HomeContent(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
-        // AniTenshi: the welcome of an empty library, on top
+        // AniTenshi: on top, the first steps of who has no extension yet, or the welcome of an empty library
+        val topCard = state.topCard
+        val firstSteps: @Composable () -> Unit = {
+            if (topCard.isGuide) {
+                FirstStepsCard(
+                    hasRepo = topCard != HomeTopCard.AddRepo,
+                    onAddRepo = { addingRepo = true },
+                    onPickExtension = if (topCard == HomeTopCard.PickMangaExtension) {
+                        onPickMangaSource
+                    } else {
+                        onPickAnimeSource
+                    },
+                )
+            }
+        }
         val welcome: @Composable () -> Unit = {
-            if (state.isLibraryEmpty) WelcomeCard(onFindAnime = onFindAnime)
+            if (topCard == HomeTopCard.FindAnime || topCard == HomeTopCard.FindManga) {
+                val isManga = topCard == HomeTopCard.FindManga
+                WelcomeCard(isManga = isManga, onFind = if (isManga) onFindManga else onFindAnime)
+            }
         }
         // AniTenshi: an empty continue row is hidden, title included, unless titles were hidden by hand: its
         // "Hidden (N)" brings them back (Angelo, 5 December 2026: choice 21 A)
@@ -394,17 +417,19 @@ fun HomeContent(
                 )
             }
         }
-        val latestAnime: @Composable () -> Unit = {
+        val latestAnime: @Composable () -> Unit = latest@{
+            if (!state.showLatest) return@latest
+            val hasAnimeSources = state.hasAnimeSources != false
             LatestSection(
                 title = stringResource(TLMR.strings.anitenshi_latest_anime),
                 noSourceText = stringResource(
-                    if (state.hasAnimeSources) {
+                    if (hasAnimeSources) {
                         TLMR.strings.anitenshi_home_pin_hint
                     } else {
                         TLMR.strings.anitenshi_home_no_anime_extensions
                     },
                 ),
-                hasSources = state.hasAnimeSources,
+                hasSources = hasAnimeSources,
                 onPickSource = onPickAnimeSource,
                 rows = state.latestAnime,
                 selectedSourceId = state.selectedAnimeSource,
@@ -426,17 +451,19 @@ fun HomeContent(
                 }
             }
         }
-        val latestManga: @Composable () -> Unit = {
+        val latestManga: @Composable () -> Unit = latest@{
+            if (!state.showLatest) return@latest
+            val hasMangaSources = state.hasMangaSources != false
             LatestSection(
                 title = stringResource(TLMR.strings.anitenshi_latest_manga),
                 noSourceText = stringResource(
-                    if (state.hasMangaSources) {
+                    if (hasMangaSources) {
                         TLMR.strings.anitenshi_home_pin_hint
                     } else {
                         TLMR.strings.anitenshi_home_no_manga_extensions
                     },
                 ),
-                hasSources = state.hasMangaSources,
+                hasSources = hasMangaSources,
                 onPickSource = onPickMangaSource,
                 rows = state.latestManga,
                 selectedSourceId = state.selectedMangaSource,
@@ -469,6 +496,8 @@ fun HomeContent(
                 .padding(bottom = LocalBottomNavPadding.current + MaterialTheme.padding.medium),
         ) {
             if (tablet) {
+                // The two steps side by side take the whole width, as the continue rows that would be here
+                firstSteps()
                 // Tablet (choice 20 A): the two continue rows side by side on top; alone, one takes the whole width
                 if (showContinueAnime && showContinueManga) {
                     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
@@ -497,6 +526,7 @@ fun HomeContent(
                     }
                 }
             } else {
+                firstSteps()
                 welcome()
                 // Choice 19 A: anime before manga, both above the week
                 continueAnime()
@@ -508,6 +538,10 @@ fun HomeContent(
                 latestManga()
             }
         }
+    }
+
+    if (addingRepo) {
+        AddRepoSheet(isManga = false, onDismissRequest = { addingRepo = false })
     }
 
     when (val current = dialog) {

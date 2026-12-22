@@ -53,6 +53,18 @@ class LibraryMangaSearchViewModel(
     private var libraryQuery: String? = null
     private var startJob: Job? = null
 
+    init {
+        whenSourcesAppear {
+            val query = libraryQuery
+            if (query.isNullOrBlank()) return@whenSourcesAppear
+            countSources()
+            if (state.value.allSourceCount == 0) return@whenSourcesAppear
+            if (query.trim().length < AUTO_SEARCH_MIN_LENGTH) return@whenSourcesAppear
+            clearSearch()
+            search()
+        }
+    }
+
     /** Follows the text typed in the library's lens, or set from elsewhere (a genre tapped on an entry). */
     fun onLibraryQueryChange(query: String?) {
         // Back from an entry the library tells the same text again: the results stay

@@ -53,6 +53,13 @@ class GlobalAnimeSearchViewModel(
                 search()
             }
         }
+        whenSourcesAppear {
+            readSourcePreferences()
+            countSources(allEnabledSources())
+            if (state.value.allSourceCount == 0) return@whenSourcesAppear
+            clearSearch()
+            search()
+        }
     }
 
     override fun getEnabledSources(): List<AnimeSource> {

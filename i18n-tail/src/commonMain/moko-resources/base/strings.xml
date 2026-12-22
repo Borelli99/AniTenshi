@@ -880,7 +880,6 @@
     <string name="anitenshi_global_search_start_title">Search your sources for a title</string>
     <string name="anitenshi_global_search_start_text">Results come in one source at a time; the ones that find something go to the top.</string>
     <string name="anitenshi_global_search_no_sources_title">No sources to search</string>
-    <string name="anitenshi_global_search_no_sources_text">Install an extension from Browse, then try again.</string>
     <string name="anitenshi_global_search_current">Current</string>
     <!-- AniTenshi: reader settings panel -->
     <string name="anitenshi_reader_settings_tab_reading">Reading</string>
@@ -1690,4 +1689,17 @@
     <string name="anitenshi_google_drive_no_answer">No sign-in within 10 minutes. Try again.</string>
     <string name="anitenshi_google_drive_page_done">You\'re signed in. Go back to AniTenshi.</string>
     <string name="anitenshi_google_drive_page_refused">Sign-in not completed. Go back to AniTenshi.</string>
+    <string name="anitenshi_first_steps_title">Two steps to get started</string>
+    <string name="anitenshi_first_steps_repo_text">It\'s the address extensions come from. AniTenshi has none of its own.</string>
+    <string name="anitenshi_first_steps_repo_done">Repo added</string>
+    <string name="anitenshi_first_steps_extension_text">It lets you search and open the titles of a site.</string>
+    <string name="anitenshi_pick_extension">Choose an extension</string>
+    <string name="anitenshi_home_empty_action_manga">Find a manga</string>
+    <string name="anitenshi_add_repo_text">Paste the address: you\'ll find it on the site of whoever makes the extensions.</string>
+    <string name="anitenshi_action_paste">Paste</string>
+    <string name="anitenshi_paste_empty">There\'s no text to paste</string>
+    <string name="anitenshi_no_sources_add_repo">To search you need an extension, and extensions come from a repo.</string>
+    <string name="anitenshi_no_sources_pick_extension">To search you need an extension.</string>
+    <string name="anitenshi_no_sources_turned_off">The sources of your extensions are turned off.</string>
+    <string name="anitenshi_no_sources_turn_on">Turn on a source</string>
 </resources>

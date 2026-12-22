@@ -36,12 +36,10 @@ import eu.kanade.presentation.library.anime.AnimeLibrarySearchContent
 import eu.kanade.presentation.library.manga.MangaLibrarySearchContent
 import eu.kanade.tachiyomi.ui.library.anime.LibraryAnimeSearchViewModel
 import eu.kanade.tachiyomi.ui.library.manga.LibraryMangaSearchViewModel
-import mihon.core.navigation.AnimeBrowseRoute
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.BrowseMangaSourceRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.core.navigation.MangaBrowseRoute
 import mihon.core.navigation.MangaRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Search
@@ -151,7 +149,6 @@ fun HomeSearchScreen(initialQuery: String, initialManga: Boolean?) {
                 onChangeSearchFilter = mangaSearch::setSourceFilter,
                 onToggleResults = mangaSearch::toggleFilterResults,
                 onSearchNow = mangaSearch::searchNow,
-                onAddSources = { navigator.push(MangaBrowseRoute()) },
                 onClickSource = { navigator.push(BrowseMangaSourceRoute(it.id, mangaState.searchedQuery)) },
                 onClickSourceManga = { navigator.push(MangaRoute(it.id, true)) },
                 onRetrySource = mangaSearch::retrySource,
@@ -172,7 +169,6 @@ fun HomeSearchScreen(initialQuery: String, initialManga: Boolean?) {
                 onChangeSearchFilter = animeSearch::setSourceFilter,
                 onToggleResults = animeSearch::toggleFilterResults,
                 onSearchNow = animeSearch::searchNow,
-                onAddSources = { navigator.push(AnimeBrowseRoute()) },
                 onClickSource = { navigator.push(BrowseAnimeSourceRoute(it.id, animeState.searchedQuery)) },
                 onClickSourceAnime = { navigator.push(AnimeRoute(it.id, true)) },
                 onRetrySource = animeSearch::retrySource,

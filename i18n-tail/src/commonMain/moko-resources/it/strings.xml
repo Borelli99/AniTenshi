@@ -791,7 +791,6 @@
   <string name="anitenshi_global_search_start_title">Cerca un titolo nelle tue fonti</string>
   <string name="anitenshi_global_search_start_text">I risultati arrivano una fonte alla volta; quelle che trovano qualcosa vanno in cima.</string>
   <string name="anitenshi_global_search_no_sources_title">Nessuna fonte da cercare</string>
-  <string name="anitenshi_global_search_no_sources_text">Installa un\'estensione da Sfoglia, poi riprova.</string>
   <string name="anitenshi_global_search_current">Attuale</string>
   <!-- AniTenshi: pannello impostazioni del lettore -->
   <string name="anitenshi_reader_settings_tab_reading">Lettura</string>
@@ -1598,4 +1597,17 @@
   <string name="anitenshi_google_drive_no_answer">Nessun accesso entro 10 minuti. Riprova.</string>
   <string name="anitenshi_google_drive_page_done">Accesso fatto. Torna su AniTenshi.</string>
   <string name="anitenshi_google_drive_page_refused">Accesso non completato. Torna su AniTenshi.</string>
+  <string name="anitenshi_first_steps_title">Due passi per cominciare</string>
+  <string name="anitenshi_first_steps_repo_text">È l\'indirizzo da cui arrivano le estensioni. AniTenshi non ne ha di sue.</string>
+  <string name="anitenshi_first_steps_repo_done">Repo aggiunta</string>
+  <string name="anitenshi_first_steps_extension_text">Ti fa cercare e aprire i titoli di un sito.</string>
+  <string name="anitenshi_pick_extension">Scegli un\'estensione</string>
+  <string name="anitenshi_home_empty_action_manga">Cerca un manga</string>
+  <string name="anitenshi_add_repo_text">Incolla l\'indirizzo: lo trovi sul sito di chi fa le estensioni.</string>
+  <string name="anitenshi_action_paste">Incolla</string>
+  <string name="anitenshi_paste_empty">Non c\'è nessun testo da incollare</string>
+  <string name="anitenshi_no_sources_add_repo">Per cercare serve un\'estensione, e le estensioni arrivano da una repo.</string>
+  <string name="anitenshi_no_sources_pick_extension">Per cercare serve un\'estensione.</string>
+  <string name="anitenshi_no_sources_turned_off">Le fonti delle tue estensioni sono spente.</string>
+  <string name="anitenshi_no_sources_turn_on">Accendi una fonte</string>
 </resources>

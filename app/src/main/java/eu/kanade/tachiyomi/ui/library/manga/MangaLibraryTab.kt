@@ -291,7 +291,6 @@ fun MangaLibraryTab() {
                     onChangeSearchFilter = searchViewModel::setSourceFilter,
                     onToggleResults = searchViewModel::toggleFilterResults,
                     onSearchNow = searchViewModel::searchNow,
-                    onAddSources = { navigator.push(MangaBrowseRoute()) },
                     onClickSource = { navigator.push(BrowseMangaSourceRoute(it.id, searchState.searchedQuery)) },
                     onClickSourceManga = { navigator.push(MangaRoute(it.id, true)) },
                     onRetrySource = searchViewModel::retrySource,

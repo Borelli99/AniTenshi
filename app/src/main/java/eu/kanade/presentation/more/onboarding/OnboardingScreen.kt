@@ -23,19 +23,29 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+
+private const val NEXT_FOCUS_WAIT_MS = 1000L
 
 /**
  * AniTenshi: first launch in six steps: welcome and theme, storage folder, permissions, sync with Google Drive
@@ -64,6 +74,17 @@ fun OnboardingScreen(
 
     BackHandler(enabled = currentStep != 0, onBack = { currentStep-- })
 
+    // AniTenshi: with a remote control every step starts from "Next". Until the repos that came with the sync are read
+    // the button is off, and the selection went from it to the bin of the first repo.
+    val nextFocus = remember { FocusRequester() }
+    if (rememberIsTelevision()) {
+        LaunchedEffect(currentStep) {
+            withTimeoutOrNull(NEXT_FOCUS_WAIT_MS) { snapshotFlow { step.isComplete }.first { it } } ?: return@LaunchedEffect
+            withFrameNanos { }
+            nextFocus.requestFocus()
+        }
+    }
+
     Scaffold(
         bottomBar = {
             Column(
@@ -90,7 +111,8 @@ fun OnboardingScreen(
                     modifier = Modifier
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp),
+                        .heightIn(min = 56.dp)
+                        .focusRequester(nextFocus),
                 ) {
                     Text(
                         text = stringResource(

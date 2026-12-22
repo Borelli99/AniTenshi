@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
@@ -31,10 +33,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.components.rememberRemoteTextField
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreDeleteDialog
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreWrongListNotice
 import eu.kanade.tachiyomi.ui.more.OnboardingReposViewModel
@@ -142,12 +145,14 @@ private fun RepoField(
     onAddToOtherList: () -> Unit,
     onDismissWrongList: () -> Unit,
 ) {
-    var url by rememberSaveable { mutableStateOf("") }
-    val canAdd = url.isNotBlank() && !state.processing
+    val url = rememberTextFieldState()
+    val remote = rememberRemoteTextField(url)
+    val keyboard = LocalSoftwareKeyboardController.current
+    val canAdd = url.text.isNotBlank() && !state.processing
     val submit = {
         if (canAdd) {
-            onAdd(url)
-            url = ""
+            onAdd(url.text.toString())
+            url.clearText()
         }
     }
 
@@ -159,10 +164,9 @@ private fun RepoField(
         )
         stores.forEach { store -> AddedRepo(store, onRemove = { onRemove(store) }) }
         OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
+            state = url,
             placeholder = { Text(text = "https://…/index.min.json", maxLines = 1) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             shape = RoundedCornerShape(14.dp),
             isError = state.failed,
             // AniTenshi: a plain sentence, as in Settings, instead of the technical message (often in English)
@@ -171,8 +175,16 @@ private fun RepoField(
             } else {
                 null
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Done,
+                showKeyboardOnFocus = remote.keyboardAsked,
+            ),
+            // AniTenshi: with nothing typed it closes the keyboard, that on a TV covers the page
+            onKeyboardAction = {
+                keyboard?.hide()
+                submit()
+            },
             trailingIcon = {
                 if (state.processing) {
                     CircularProgressIndicator(
@@ -183,15 +195,22 @@ private fun RepoField(
                     )
                 } else {
                     TextButton(
-                        onClick = submit,
+                        onClick = {
+                            remote.leaveButton()
+                            submit()
+                        },
                         enabled = canAdd,
-                        modifier = Modifier.padding(end = 4.dp),
+                        modifier = Modifier
+                            .padding(end = 4.dp)
+                            .then(remote.button()),
                     ) {
                         Text(text = stringResource(TLMR.strings.anitenshi_onboarding_repo_add))
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(remote.field(buttonEnabled = canAdd)),
         )
         state.wrongList?.let {
             ExtensionStoreWrongListNotice(

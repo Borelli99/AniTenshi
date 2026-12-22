@@ -27,28 +27,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AniTenshiSheet
 import eu.kanade.presentation.components.goldButtonHalo
+import eu.kanade.presentation.components.rememberRemoteTextField
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreWrongListNotice
 import eu.kanade.tachiyomi.ui.home.AddRepoViewModel
 import eu.kanade.tachiyomi.util.system.toast
@@ -135,7 +124,6 @@ private fun AddRepoContent(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
-    val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     // With a remote control or a keyboard the gold border has to tell the field in focus from the others
@@ -154,11 +142,8 @@ private fun AddRepoContent(
             onAdd(address)
         }
     }
-    var fieldFocused by remember { mutableStateOf(false) }
-    var keyboardAsked by remember { mutableStateOf(false) }
+    val remote = rememberRemoteTextField(field)
     val kindFocus = remember { FocusRequester() }
-    val fieldFocus = remember { FocusRequester() }
-    val pasteFocus = remember { FocusRequester() }
     val addFocus = remember { FocusRequester() }
     // With a remote control the panel opens on the kind, not on its handle or on the field
     LaunchedEffect(Unit) {
@@ -225,32 +210,7 @@ private fun AddRepoContent(
                 .fillMaxWidth()
                 .padding(top = 12.dp)
                 .semantics { contentDescription = addressLabel }
-                // "Paste" is inside the field, where the arrows would not find it: it is on the right of the text
-                .focusRequester(fieldFocus)
-                .focusProperties { right = pasteFocus }
-                .onFocusChanged {
-                    fieldFocused = it.isFocused
-                    if (!it.isFocused) keyboardAsked = false
-                }
-                .onPreviewKeyEvent { event ->
-                    if (!fieldFocused || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    val atEnd = field.selection.collapsed && field.selection.end == field.text.length
-                    when {
-                        event.key == Key.DirectionRight && atEnd -> {
-                            pasteFocus.requestFocus()
-                            true
-                        }
-
-                        // OK on the remote control opens the keyboard, which does not come up with the focus alone
-                        event.key == Key.DirectionCenter -> {
-                            keyboardAsked = true
-                            keyboard?.show()
-                            true
-                        }
-
-                        else -> false
-                    }
-                },
+                .then(remote.field()),
             textStyle = MaterialTheme.typography.bodyLarge,
             placeholder = { Text(text = "https://…", maxLines = 1) },
             trailingIcon = {
@@ -268,18 +228,7 @@ private fun AddRepoContent(
                         },
                         modifier = Modifier
                             .padding(end = 8.dp)
-                            .focusRequester(pasteFocus)
-                            // The arrows would move the cursor of the field around it, and never leave this button
-                            .onKeyEvent { event ->
-                                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                                when (event.key) {
-                                    Key.DirectionLeft -> fieldFocus.requestFocus()
-                                    Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
-                                    Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
-                                    else -> return@onKeyEvent false
-                                }
-                                true
-                            }
+                            .then(remote.button())
                             .focusHalo(shape = ButtonDefaults.textShape, scale = 1f, strokeWidth = 3.dp, gap = 0.dp),
                     ) {
                         Text(
@@ -299,7 +248,7 @@ private fun AddRepoContent(
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Done,
-                showKeyboardOnFocus = keyboardAsked,
+                showKeyboardOnFocus = remote.keyboardAsked,
             ),
             onKeyboardAction = { submit() },
             lineLimits = TextFieldLineLimits.SingleLine,

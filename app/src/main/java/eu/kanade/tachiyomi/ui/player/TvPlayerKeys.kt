@@ -34,7 +34,7 @@ enum class TvPlayerAction {
  * - Controls hidden: OK pauses and shows the controls, up and down show them, left and right do the double-tap
  *   action (seek 10 seconds by default).
  * - Controls shown: an arrow at the edge of the buttons does nothing (it must not seek), OK plays or pauses.
- * - A panel or a dialog open: everything goes to it.
+ * - A panel or a dialog open: it takes the arrows and OK first, and what it leaves does nothing.
  */
 object TvPlayerKeys {
 
@@ -45,10 +45,13 @@ object TvPlayerKeys {
         paused: Boolean,
         repeatCount: Int = 0,
     ): TvPlayerAction {
-        if (overlayOpen) return TvPlayerAction.PassThrough
         val isOk = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
             keyCode == KeyEvent.KEYCODE_ENTER ||
             keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+        // The panel had the key already: past its last row the arrow down reached mpv, which went back a minute
+        if (overlayOpen) {
+            return if (isOk || keyCode.isArrow()) TvPlayerAction.Consume else TvPlayerAction.PassThrough
+        }
         // Holding OK repeats the key: only the first press counts
         if (isOk && repeatCount > 0) return TvPlayerAction.Consume
         return if (controlsShown) {

@@ -62,16 +62,18 @@ class TvPlayerKeysTest {
     }
 
     @Test
-    fun `an open panel gets every key`() {
+    fun `what an open panel leaves never reaches the video`() {
         listOf(
             KeyEvent.KEYCODE_DPAD_CENTER,
             KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_DPAD_UP,
-            KeyEvent.KEYCODE_BACK,
+            KeyEvent.KEYCODE_DPAD_DOWN,
         ).forEach {
-            action(it, overlayOpen = true) shouldBe TvPlayerAction.PassThrough
-            action(it, controlsShown = true, overlayOpen = true) shouldBe TvPlayerAction.PassThrough
+            action(it, overlayOpen = true) shouldBe TvPlayerAction.Consume
+            action(it, controlsShown = true, overlayOpen = true) shouldBe TvPlayerAction.Consume
         }
+        action(KeyEvent.KEYCODE_BACK, overlayOpen = true) shouldBe TvPlayerAction.PassThrough
     }
 
     @Test

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- AniTenshi: the app icon on a TV: the A with its halo, large and without a background. Fire OS puts the
      icon of a sideloaded app in a square, in the middle of a wide grey tile: with no background the A
-     stands on the tile itself. Same mark as ic_anitenshi_foreground, cropped to its edges. -->
+     stands on the tile itself, and its night blue edge sets it off from the grey (Angelo, 22 December 2026).
+     Same mark as ic_anitenshi_foreground, cropped to its edges. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="160dp"
     android:height="160dp"
@@ -14,6 +15,13 @@
             android:pathData="M39,52 A15,4.6 0,0 1,69 52"
             android:strokeWidth="3.6"
             android:strokeColor="#F2C14E" />
+        <!-- The edge: the same A in night blue, 2.2 wider on each side -->
+        <path
+            android:pathData="M38,77 L54,33 L70,77"
+            android:strokeWidth="11.9"
+            android:strokeColor="#1B1446"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
         <path
             android:pathData="M38,77 L54,33 L70,77"
             android:strokeWidth="7.5"

@@ -37,8 +37,10 @@ abstract class PageLoader {
 
     /**
      * Called when [page] becomes the one being read, so loading can prioritise it.
+     *
+     * @param hasExtraPage AniTenshi: whether the next page is shown beside it, as double pages do.
      */
-    open fun onPageSelected(page: ReaderPage) {}
+    open fun onPageSelected(page: ReaderPage, hasExtraPage: Boolean = false) {}
 
     /**
      * Recycles this loader. Implementations must override this method to clean up any active

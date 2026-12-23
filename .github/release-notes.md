@@ -17,3 +17,6 @@
 - **Kitsu**: anime added before the site changed its API update again, and an expired login now says so (from Animetail).
 - **Simkl**: updating the progress keeps the dates of the episodes you had already watched (from Animetail).
 - **Trackers**: an entry shows as completed in the app right after the last episode or chapter (from Mihon).
+- **Manga reader**: the page you open or jump to loads first and shows sooner, instead of waiting for the others; the pages you skipped stop downloading right away (from Mihon).
+- **Auto-scroll in the reader** now follows the seconds you type and remembers them, also with a comma, and it works with the high quality reader (from Animetail).
+- **Long strip zoom**: pinching back close to the page width snaps to it, so the page no longer moves sideways while scrolling (from Animetail).

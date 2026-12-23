@@ -91,7 +91,7 @@ internal class HttpPageLoader(
         }
     }
 
-    override fun onPageSelected(page: ReaderPage) {
+    override fun onPageSelected(page: ReaderPage, hasExtraPage: Boolean) {
         selectedIndex = page.index
         scope.launch {
             requeueIfNeeded(page)
@@ -100,8 +100,10 @@ internal class HttpPageLoader(
                 if (page.index != selectedIndex) return@launch
                 // Planning the chunks walks the whole chapter, so don't make the page being read wait on it
                 launchLoadOnce(page)
-                // Alone in the first chunk, so it has the connection to itself and shows sooner
-                chapter.pages.orEmpty().loadByRollingChunked(page.index, 1, 5) { chunks ->
+                // Alone in the first chunk, so it has the connection to itself and shows sooner.
+                // AniTenshi: double pages show both at once, so the second one goes along with it
+                val shownPages = if (hasExtraPage) 2 else 1
+                chapter.pages.orEmpty().loadByRollingChunked(page.index, shownPages, 5) { chunks ->
                     val continueLoading = chunks.take(3).flatten().map { it.index }.toSet()
                     // Not removed: a cancelled download keeps its page's status until it ends, so a new one queues
                     // behind it

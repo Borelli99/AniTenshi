@@ -587,7 +587,7 @@ class ReaderViewModel(
 
         val selectedChapter = page.chapter
         val pages = selectedChapter.pages ?: return
-        selectedChapter.pageLoader?.onPageSelected(page)
+        selectedChapter.pageLoader?.onPageSelected(page, hasExtraPage)
 
         // Save last page read and mark as read if needed
         updateChapterProgress(selectedChapter, page)
@@ -1061,7 +1061,8 @@ class ReaderViewModel(
     }
 
     fun setAutoScrollFrequency(frequency: String) {
-        val seconds = frequency.toFloatOrNull()?.takeIf { it > 0f }
+        // AniTenshi: some keyboards, such as the Italian ones, write the decimals after a comma
+        val seconds = frequency.replace(',', '.').toFloatOrNull()?.takeIf { it > 0f }
         // The reader's scroll loop restarts from this preference, so the typed value must be saved here.
         seconds?.let(readerPreferences.autoscrollInterval::set)
         mutableState.update {

@@ -799,6 +799,8 @@ class AnimeDownloader(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             video.status = Video.State.ERROR
+            // AniTenshi: without the port of the extension's local server, which stops now (see freshVideo)
+            download.video = video
             // AniTenshi: not when the network went away: the episode waits for it and tries again
             if (isOnline()) {
                 notifier.onError(e.message, download.episode.name, download.anime.title, download.anime.id)

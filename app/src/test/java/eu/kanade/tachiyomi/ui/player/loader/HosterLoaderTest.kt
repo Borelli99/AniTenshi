@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.player.loader
 
+import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -70,7 +71,7 @@ class HosterLoaderTest {
             video("dub-1080"),
             states = listOf(Video.State.ERROR, Video.State.QUEUE, Video.State.QUEUE),
         )
-        val states = listOf(HosterLoader.withUntriedFailed(hls), ready("HD-1 Download", video("mkv")))
+        val states = listOf(HosterLoader.withUntriedFailed(hls, failedIdx = 0), ready("HD-1 Download", video("mkv")))
 
         assertEquals(true, HosterLoader.failsWholeHoster("unrecognized file format"))
         assertEquals(false, HosterLoader.failsWholeHoster("loading failed: HTTP error 403 Forbidden"))
@@ -78,6 +79,41 @@ class HosterLoaderTest {
         assertEquals(false, HosterLoader.isRateLimited("Failed to open http://localhost:42912/_kp/1/video.m3u8"))
         assertEquals(true, HosterLoader.isRateLimited("http: HTTP error 429"))
         assertEquals(1 to 0, HosterLoader.selectNextInOrder(states))
+    }
+
+    @Test
+    fun `without hosters only the videos of the failed server are left`() {
+        val mixed = ready(
+            Hoster.NO_HOSTER_LIST,
+            video("Voe - 1080p"),
+            video("Voe - 720p"),
+            video("Okru:1080p"),
+            video("voe:480p"),
+            states = listOf(Video.State.ERROR, Video.State.QUEUE, Video.State.QUEUE, Video.State.READY),
+        )
+
+        val left = HosterLoader.withUntriedFailed(mixed, failedIdx = 0)
+
+        assertEquals(
+            listOf(Video.State.ERROR, Video.State.ERROR, Video.State.QUEUE, Video.State.ERROR),
+            left.videoState,
+        )
+        assertEquals(0 to 2, HosterLoader.selectNextInOrder(listOf(left)))
+    }
+
+    @Test
+    fun `the video that was playing before the pick that failed stays playable`() {
+        val hoster = ready(
+            "HD-1",
+            video("sub-1080"),
+            video("sub-720"),
+            video("sub-480"),
+            states = listOf(Video.State.READY, Video.State.ERROR, Video.State.QUEUE),
+        )
+
+        val left = HosterLoader.withUntriedFailed(hoster, failedIdx = 1, playedIdx = 0)
+
+        assertEquals(listOf(Video.State.READY, Video.State.ERROR, Video.State.ERROR), left.videoState)
     }
 
     @Test

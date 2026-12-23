@@ -113,18 +113,24 @@ class HosterLoader {
         // A bare "429" also shows up in the ports and URLs of the failing link
         private val RATE_LIMITED = Regex("""\bHTTP error 429\b""", RegexOption.IGNORE_CASE)
 
-        /** [state] with every video not tried yet marked as failed, so the next hoster is picked. */
-        fun withUntriedFailed(state: HosterState.Ready): HosterState.Ready = state.copy(
-            videoState = state.videoState.map { videoState ->
-                if (videoState == Video.State.QUEUE ||
-                    videoState == Video.State.READY
-                ) {
-                    Video.State.ERROR
-                } else {
-                    videoState
-                }
-            },
-        )
+        /**
+         * [state] with every video not tried yet marked as failed, so the next hoster is picked.
+         *
+         * AniTenshi: an extension without hosters lists the videos of all its servers together, so there only the ones
+         * of the server of the video at [failedIdx] fail with it. The video at [playedIdx], which was playing until the
+         * user picked the failed one, is kept to go back to.
+         */
+        fun withUntriedFailed(state: HosterState.Ready, failedIdx: Int, playedIdx: Int? = null): HosterState.Ready {
+            fun serverOf(idx: Int) = HosterPriority.serverName(state.videoList[idx].videoTitle).lowercase()
+            val failedServer = if (state.name == Hoster.NO_HOSTER_LIST) serverOf(failedIdx) else null
+            return state.copy(
+                videoState = state.videoState.mapIndexed { idx, videoState ->
+                    val untried = videoState == Video.State.QUEUE || videoState == Video.State.READY
+                    val failsToo = failedServer == null || serverOf(idx) == failedServer
+                    if (untried && failsToo && idx != playedIdx) Video.State.ERROR else videoState
+                },
+            )
+        }
 
         private fun HosterState.Ready.indexOfFirstPlayable(predicate: (Video) -> Boolean): Int {
             return videoList.indices.firstOrNull { idx ->

@@ -168,6 +168,7 @@ class PlayerActivity : BaseActivity() {
     private var restoreAudioFocus: () -> Unit = {}
 
     private var pipRect: Rect? = null
+    private var videoHandedToPlayer: Video? = null
 
     // AniTenshi: Android TV, Google TV or Fire TV: the remote control drives the player (TvPlayerKeys)
     private val isTelevisionDevice by lazy { isTelevision() }
@@ -941,7 +942,9 @@ class PlayerActivity : BaseActivity() {
     // The cache is only a speedup: a broken block or a host the proxy can't handle must never stop
     // a video that plays fine on its own.
     private fun retryWithoutVideoCache() {
-        val video = viewModel.currentVideo.value ?: return
+        // AniTenshi: as the source gave it. The current one may have the port of the extension's local server, which
+        // setVideo stops and starts again.
+        val video = videoHandedToPlayer ?: viewModel.currentVideo.value ?: return
         // While the episode is still opening, setVideo picks the saved resume position itself.
         val position = if (viewModel.isLoadingEpisode.value) null else (viewModel.pos.value * 1000).toLong()
         logcat(LogPriority.WARN) { "Retrying ${video.videoTitle} without the video cache" }
@@ -1347,6 +1350,7 @@ class PlayerActivity : BaseActivity() {
     fun setVideo(video: Video?, position: Long? = null, useVideoCache: Boolean = true) {
         if (player.isExiting) return
         if (video == null) return
+        videoHandedToPlayer = video
         val playbackId = viewModel.onVideoHandedToPlayer()
         // Taking the server for the next video releases this one's, without restarting a shared one
         if (!video.usesHttpServer()) SourceServerLeases.release(viewModel)

@@ -2034,12 +2034,7 @@ class PlayerViewModel(
         return hoster.videoState.getOrNull(index.second) == Video.State.QUEUE
     }
 
-    /**
-     * Plays the video at [start], falling back to the next one in hoster order every time a video
-     * can't be resolved, and extracting pending hosters when nothing else is left. Stops early
-     * when the next candidate depends on a hoster still loading; that hoster resumes the search
-     * once it finishes.
-     */
+    /** Goes back to the video that was playing when the user picked one that failed, if it can still play. */
     private suspend fun returnToVideoBeforeManualPick(source: AnimeSource): Boolean {
         val (hosterIdx, videoIdx) = videoBeforeManualPick ?: return false
         videoBeforeManualPick = null
@@ -2048,6 +2043,12 @@ class PlayerViewModel(
         return loadVideo(source, hosterIdx, videoIdx)
     }
 
+    /**
+     * Plays the video at [start], falling back to the next one in hoster order every time a video
+     * can't be resolved, and extracting pending hosters when nothing else is left. Stops early
+     * when the next candidate depends on a hoster still loading; that hoster resumes the search
+     * once it finishes.
+     */
     private suspend fun playInOrder(source: AnimeSource, start: Pair<Int, Int>) {
         var next: Pair<Int, Int>? = start
         while (next != null) {
@@ -2104,8 +2105,10 @@ class PlayerViewModel(
         thumbnailJob = viewModelScope.launchIO {
             // Seek previews often come from the video's host, which may rate limit the video itself
             // if both are asked for while it opens.
+            // AniTenshi: another video or episode cancels this. Comparing with currentVideo would leave out the videos
+            // of extensions' local servers, which are replaced with a copy that has the server's port.
             isLoadingEpisode.first { !it }
-            if (currentVideo.value === resolvedVideo) loadThumbnails(resolvedVideo, source)
+            loadThumbnails(resolvedVideo, source)
         }
 
         eventChannel.trySend(Event.SetVideo(resolvedVideo))
@@ -2272,7 +2275,8 @@ class PlayerViewModel(
         }
         if (failedVideo != null && HosterLoader.failsWholeHoster(message)) {
             (_hosterState.value.getOrNull(hosterIdx) as? HosterState.Ready)?.let { state ->
-                _hosterState.updateAt(hosterIdx, HosterLoader.withUntriedFailed(state))
+                val playedIdx = videoBeforeManualPick?.takeIf { it.first == hosterIdx }?.second
+                _hosterState.updateAt(hosterIdx, HosterLoader.withUntriedFailed(state, videoIdx, playedIdx))
             }
         }
 
@@ -2534,6 +2538,7 @@ class PlayerViewModel(
 
     suspend fun loadEpisode(episodeId: Long?): EpisodeLoadResult? {
         videoBeforeManualPick = null
+        thumbnailJob?.cancel()
         // Segments listed for the episode being left aren't needed anymore.
         VideoCacheProxy.stopPrefetching()
         val anime = currentAnime.value ?: return null

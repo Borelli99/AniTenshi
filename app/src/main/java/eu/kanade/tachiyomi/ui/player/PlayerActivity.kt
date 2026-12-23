@@ -918,13 +918,15 @@ class PlayerActivity : BaseActivity() {
     private fun onFileFailed(playbackId: Int, errorMessage: String) {
         logcat(LogPriority.ERROR) { errorMessage }
         // A rate-limited host isn't the cache's fault, and asking it again keeps the limit going.
-        val cacheMayBeAtFault = !HosterLoader.isRateLimited(errorMessage)
+        // AniTenshi: nor is a server that never answered, which would keep the player waiting as long again.
+        val neverAnswered = viewModel.serverNeverAnswered()
+        val cacheMayBeAtFault = !HosterLoader.isRateLimited(errorMessage) && !neverAnswered
         if (playbackId == viewModel.videoCachePlaybackId && playbackId == viewModel.playbackId && cacheMayBeAtFault) {
             viewModel.videoCachePlaybackId = -1
             retryWithoutVideoCache()
             return
         }
-        viewModel.onPlaybackError(playbackId, errorMessage)
+        viewModel.onPlaybackError(playbackId, errorMessage, stalled = neverAnswered)
     }
 
     /**

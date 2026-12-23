@@ -28,6 +28,24 @@ class PlaybackStallDetectorTest {
         override fun toString() = description
     }
 
+    @Test
+    fun `a server that stays silent is told apart from one that sent something`() {
+        val detector = PlaybackStallDetector(timeoutSeconds = 30)
+        detector.start()
+        repeat(27) { detector.tick(pausedByUser = false) }
+        assertFalse(detector.isAlmostStalledOpening)
+        detector.tick(pausedByUser = false)
+        assertTrue(detector.isAlmostStalledOpening)
+
+        detector.onLoadingProgress()
+        assertFalse(detector.isAlmostStalledOpening)
+
+        repeat(29) { detector.tick(pausedByUser = false) }
+        assertTrue(detector.isAlmostStalledOpening)
+        detector.onPlaybackRestart(0f)
+        assertFalse(detector.isAlmostStalledOpening)
+    }
+
     @ParameterizedTest
     @MethodSource("cases")
     fun `stall detection`(case: Case) {

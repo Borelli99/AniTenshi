@@ -21,6 +21,13 @@ class PlaybackStallDetector(private val timeoutSeconds: Int) {
     val isActive: Boolean
         @Synchronized get() = active
 
+    /**
+     * AniTenshi: whether the current video is about to count as stalled while still opening. Its server hasn't sent
+     * anything for about as long as mpv waits for an answer, so an error now is most likely mpv giving up on it.
+     */
+    val isAlmostStalledOpening: Boolean
+        @Synchronized get() = active && restartPosition == null && stalledSeconds >= timeoutSeconds - ALMOST_SECONDS
+
     /** A new video was handed to mpv. */
     @Synchronized
     fun start() {
@@ -98,5 +105,8 @@ class PlaybackStallDetector(private val timeoutSeconds: Int) {
         const val PROGRESS_SECONDS = 1f
 
         const val MAX_LOADING_TIMEOUTS = 4
+
+        /** The ticks start a little after mpv does. */
+        const val ALMOST_SECONDS = 2
     }
 }

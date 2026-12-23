@@ -6,3 +6,7 @@
 - **Playback**: when a server fails for a moment, the player waits and gets the missing part instead of jumping ahead (from Animetail). A server that's down is still left for the next one after a few seconds. Settings › Anime player › Internal player › Advanced.
 - **Expired links**: a download whose link expired asks the same server for a new one before trying another server (from Animetail).
 - **Servers sheet**: a server that never answers no longer keeps it loading; after 30 seconds it shows as failed (from Animetail).
+- **More sources play and download**: videos that an extension serves from the device itself, and streams whose parts are disguised as web pages or fonts (from Animetail).
+- **Stuck videos**: when a video shows no progress for 30 seconds while it starts, the player moves on to the next one (from Animetail).
+- **Failed servers**: when a server sends something that isn't a video, or limits the requests, its other videos are skipped too instead of being tried one by one (from Animetail).
+- **Server names with a comma** keep their place in the server priority (from Animetail).

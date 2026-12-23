@@ -2218,6 +2218,7 @@ class PlayerViewModel(
                         onPlaybackError(
                             playbackId,
                             context.stringResource(TLMR.strings.player_video_stalled, STALL_TIMEOUT_SECONDS),
+                            stalled = true,
                         )
                     }
                 }
@@ -2231,6 +2232,9 @@ class PlayerViewModel(
             stallDetector.stop()
         }
     }
+
+    /** AniTenshi: whether the server of the video being opened has been silent for as long as the player waits. */
+    fun serverNeverAnswered(): Boolean = stallDetector.isAlmostStalledOpening
 
     /** The player went to the background (not picture-in-picture), where mpv is paused. */
     fun suspendStallWatchdog() {
@@ -2257,7 +2261,7 @@ class PlayerViewModel(
      * handled: it's marked as failed, its cached links are dropped and, if enabled, playback
      * continues with the next video in order.
      */
-    fun onPlaybackError(playbackId: Int, message: String) {
+    fun onPlaybackError(playbackId: Int, message: String, stalled: Boolean = false) {
         if (playbackId != this.playbackId || playbackId == failedPlaybackId) return
         failedPlaybackId = playbackId
         stopStallWatchdog()
@@ -2293,7 +2297,7 @@ class PlayerViewModel(
                 _selectedHosterVideoIndex.update { _ -> Pair(-1, -1) }
                 val freshLinksMayHelp = !HosterLoader.isRateLimited(message)
                 if (failedVideo != null && cachedHosterIndices.remove(hosterIdx) && freshLinksMayHelp) {
-                    if (retryWithFreshLinks(source, hosterIdx, failedVideo)) return@launchIO
+                    if (retryWithFreshLinks(source, hosterIdx, failedVideo, stalled)) return@launchIO
                 }
                 if (returnToVideoBeforeManualPick(source)) return@launchIO
                 val next = HosterLoader.selectNextInOrder(_hosterState.value) ?: return@launchIO
@@ -2308,7 +2312,12 @@ class PlayerViewModel(
         }
     }
 
-    private suspend fun retryWithFreshLinks(source: AnimeSource, hosterIdx: Int, failedVideo: Video): Boolean {
+    private suspend fun retryWithFreshLinks(
+        source: AnimeSource,
+        hosterIdx: Int,
+        failedVideo: Video,
+        stalled: Boolean,
+    ): Boolean {
         val cachedHoster = hosterList.value.getOrNull(hosterIdx) ?: return false
         val hoster = if (cachedHoster.videoList != null) {
             refetchedHoster(source, cachedHoster) ?: return false
@@ -2319,10 +2328,16 @@ class PlayerViewModel(
         val refreshed = EpisodeLoader.loadHosterVideos(context, source, hoster, force = true, useCache = false)
         _hosterState.updateAt(hosterIdx, refreshed)
 
-        val videoIdx = (refreshed as? HosterState.Ready)
-            ?.videoList?.indexOfFirst { it.videoTitle == failedVideo.videoTitle }
-            ?: -1
-        return videoIdx != -1 && loadVideo(source, hosterIdx, videoIdx)
+        val freshVideos = (refreshed as? HosterState.Ready)?.videoList.orEmpty()
+        val videoIdx = freshVideos.indexOfFirst { it.videoTitle == failedVideo.videoTitle }
+        if (videoIdx == -1) return false
+        // AniTenshi: the same link of a server that doesn't answer would only keep the player waiting as long again
+        val freshVideo = freshVideos[videoIdx]
+        if (stalled && freshVideo.videoUrl.isNotEmpty() && freshVideo.videoUrl == failedVideo.videoUrl) {
+            updateVideoState(hosterIdx, videoIdx, freshVideo, Video.State.ERROR)
+            return false
+        }
+        return loadVideo(source, hosterIdx, videoIdx)
     }
 
     // Videos sent with the hosters only get new links by fetching the episode's hosters again.

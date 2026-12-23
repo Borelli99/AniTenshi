@@ -2,6 +2,7 @@ package eu.kanade.domain.track.anime.interactor
 
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.track.anime.model.toDbTrack
+import eu.kanade.domain.track.anime.model.toDomainTrack
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import logcat.LogPriority
@@ -40,12 +41,13 @@ class SyncEpisodeProgressWithTrack(
         // only take into account continuous watching
         val localLastSeen = sortedEpisodes.takeWhile { it.seen }.lastOrNull()?.episodeNumber ?: 0F
         val lastSeen = max(remoteTrack.lastEpisodeSeen, localLastSeen.toDouble())
-        val updatedTrack = remoteTrack.copy(lastEpisodeSeen = lastSeen)
+        val updatedTrack = remoteTrack.copy(lastEpisodeSeen = lastSeen).toDbTrack()
 
         try {
-            service.update(updatedTrack.toDbTrack())
+            // Trackers apply changes such as the status to this track; some return a search result
+            service.update(updatedTrack)
             updateEpisode.awaitAll(episodeUpdates)
-            insertTrack.await(updatedTrack)
+            insertTrack.await(updatedTrack.toDomainTrack(idRequired = false)!!)
         } catch (e: Throwable) {
             logcat(LogPriority.WARN, e)
         }

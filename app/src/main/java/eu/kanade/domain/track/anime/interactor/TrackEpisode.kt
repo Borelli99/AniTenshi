@@ -41,8 +41,10 @@ class TrackEpisode(
                             val updatedTrack = service.animeService.refresh(track.toDbTrack())
                                 .toDomainTrack(idRequired = true)!!
                                 .copy(lastEpisodeSeen = episodeNumber)
-                            service.animeService.update(updatedTrack.toDbTrack(), true)
-                            insertTrack.await(updatedTrack)
+                                .toDbTrack()
+                            // Trackers apply changes such as the status to this track; some return a search result
+                            service.animeService.update(updatedTrack, true)
+                            insertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
                             delayedTrackingStore.removeAnimeItem(track.id)
                         } else {
                             delayedTrackingStore.addAnime(track.id, episodeNumber)

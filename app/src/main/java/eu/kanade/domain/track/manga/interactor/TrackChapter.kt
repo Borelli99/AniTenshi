@@ -42,8 +42,10 @@ class TrackChapter(
                             val updatedTrack = service.mangaService.refresh(track.toDbTrack())
                                 .toDomainTrack(idRequired = true)!!
                                 .copy(lastChapterRead = chapterNumber)
-                            service.mangaService.update(updatedTrack.toDbTrack(), true)
-                            insertTrack.await(updatedTrack)
+                                .toDbTrack()
+                            // Trackers apply changes such as the status to this track; some return a search result
+                            service.mangaService.update(updatedTrack, true)
+                            insertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
                             delayedTrackingStore.removeMangaItem(track.id)
                         } catch (e: Exception) {
                             delayedTrackingStore.addManga(track.id, chapterNumber)

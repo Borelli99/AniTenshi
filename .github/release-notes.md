@@ -14,3 +14,6 @@
 - **Changing episode** with the servers sheet open no longer mixes the servers of the two episodes or closes the app (from Animetail).
 - **Closing the player** right after a video starts no longer risks closing the whole app (from Animetail).
 - **Downloads in sync**: the audio of some downloaded videos no longer ends up seconds out of sync (from Animetail).
+- **Kitsu**: anime added before the site changed its API update again, and an expired login now says so (from Animetail).
+- **Simkl**: updating the progress keeps the dates of the episodes you had already watched (from Animetail).
+- **Trackers**: an entry shows as completed in the app right after the last episode or chapter (from Mihon).

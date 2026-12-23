@@ -2,6 +2,7 @@ package eu.kanade.domain.track.manga.interactor
 
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.track.manga.model.toDbTrack
+import eu.kanade.domain.track.manga.model.toDomainTrack
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
 import logcat.LogPriority
@@ -40,12 +41,13 @@ class SyncChapterProgressWithTrack(
         // only take into account continuous reading
         val localLastRead = sortedChapters.takeWhile { it.read }.lastOrNull()?.chapterNumber ?: 0F
         val lastRead = max(remoteTrack.lastChapterRead, localLastRead.toDouble())
-        val updatedTrack = remoteTrack.copy(lastChapterRead = lastRead)
+        val updatedTrack = remoteTrack.copy(lastChapterRead = lastRead).toDbTrack()
 
         try {
-            tracker.update(updatedTrack.toDbTrack())
+            // Trackers apply changes such as the status to this track; some return a search result
+            tracker.update(updatedTrack)
             updateChapter.awaitAll(chapterUpdates)
-            insertTrack.await(updatedTrack)
+            insertTrack.await(updatedTrack.toDomainTrack(idRequired = false)!!)
         } catch (e: Throwable) {
             logcat(LogPriority.WARN, e)
         }

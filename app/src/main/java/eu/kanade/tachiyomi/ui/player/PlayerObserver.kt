@@ -38,10 +38,15 @@ class PlayerObserver(val activity: PlayerActivity, private val viewModel: Player
     override fun event(eventId: Int, data: MPVNode) {
         // Read on mpv's thread: by the time the UI thread runs, a newer video may have been loaded.
         val playbackId = viewModel.playbackId
+        if (eventId == MPV.mpvEvent.MPV_EVENT_FILE_LOADED) openedPlaybackId = playbackId
         activity.runOnUiThread { activity.event(eventId, data, playbackId) }
     }
 
     var httpError: String? = null
+
+    /** AniTenshi: the last video that opened; until the current one does, a failing server isn't waited for long. */
+    @Volatile
+    private var openedPlaybackId = -1
 
     override fun logMessage(prefix: String, level: Int, text: String) {
         if (level == MPV.mpvLogLevel.MPV_LOG_LEVEL_ERROR) {
@@ -58,10 +63,26 @@ class PlayerObserver(val activity: PlayerActivity, private val viewModel: Player
             else -> LogPriority.VERBOSE
         }
         if (text.contains("HTTP error")) httpError = text.removePrefix("http: ")
+        val playbackId = viewModel.playbackId
+        if (playbackId != openedPlaybackId && isLongReconnect(text)) {
+            activity.runOnUiThread { activity.onServerFailingToOpen(playbackId) }
+        }
         logcat.logcat("mpv/$prefix", logPriority) { text }
     }
 
     companion object {
         const val TRACK_LOAD_FAILURE = "Can not open external file "
+
+        private val RECONNECT = Regex("""Will reconnect at \d+ in (\d+) second""")
+        private const val MAX_OPENING_WAIT_SECONDS = 5
+
+        /**
+         * AniTenshi: whether [text] is FFmpeg saying that it will wait longer than a video that is still opening
+         * should. It asks a failing server again after 0, 1, 3, 7 and 15 seconds.
+         */
+        internal fun isLongReconnect(text: String): Boolean {
+            val seconds = RECONNECT.find(text)?.groupValues?.get(1)?.toIntOrNull() ?: return false
+            return seconds > MAX_OPENING_WAIT_SECONDS
+        }
     }
 }

@@ -2055,6 +2055,8 @@ class PlayerViewModel(
     }
 
     private fun onNoAvailableVideos() {
+        // AniTenshi: a failing server may still be opening (PlayerActivity.onServerFailingToOpen)
+        mpv.command("stop")
         updateIsLoadingEpisode(false)
         eventChannel.trySend(Event.ShowToast(context.stringResource(AYMR.strings.no_available_videos)))
     }
@@ -2189,6 +2191,8 @@ class PlayerViewModel(
         if (!playerPreferences.switchOnFailure().get()) {
             updateIsLoadingEpisode(false)
             setIsStopped(true)
+            // AniTenshi: a failing server may still be opening (PlayerActivity.onServerFailingToOpen)
+            viewModelScope.launchIO { mpv.command("stop") }
             return
         }
 

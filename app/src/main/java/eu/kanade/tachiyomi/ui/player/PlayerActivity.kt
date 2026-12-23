@@ -899,15 +899,31 @@ class PlayerActivity : BaseActivity() {
                     playerObserver.httpError = null
                 }
 
-                logcat(LogPriority.ERROR) { errorMessage }
-                if (playbackId == viewModel.videoCachePlaybackId && playbackId == viewModel.playbackId) {
-                    viewModel.videoCachePlaybackId = -1
-                    retryWithoutVideoCache()
-                    return
-                }
-                viewModel.onPlaybackError(playbackId, errorMessage)
+                onFileFailed(playbackId, errorMessage)
             }
         }
+    }
+
+    private fun onFileFailed(playbackId: Int, errorMessage: String) {
+        logcat(LogPriority.ERROR) { errorMessage }
+        if (playbackId == viewModel.videoCachePlaybackId && playbackId == viewModel.playbackId) {
+            viewModel.videoCachePlaybackId = -1
+            retryWithoutVideoCache()
+            return
+        }
+        viewModel.onPlaybackError(playbackId, errorMessage)
+    }
+
+    /**
+     * AniTenshi: the server of a video that is still opening keeps failing. FFmpeg would wait for each part of it for
+     * minutes (see retryFailedVideoParts), right while watching but not here: the player moves on, as it does when a
+     * video can't be opened.
+     */
+    internal fun onServerFailingToOpen(playbackId: Int) {
+        if (player.isExiting || playbackId != viewModel.playbackId) return
+        val httpError = playerObserver.httpError
+        playerObserver.httpError = null
+        onFileFailed(playbackId, listOfNotNull("loading failed", httpError).joinToString(": "))
     }
 
     // The cache is only a speedup: a broken block or a host the proxy can't handle must never stop

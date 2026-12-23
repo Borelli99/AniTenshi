@@ -36,6 +36,7 @@ import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.util.storage.DiskUtil
@@ -49,7 +50,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -533,7 +536,8 @@ class AnimeDownloader(
             // episode again picks one anew. Before, the picked video was kept and every retry reused it.
             val canSwitchVideo = download.chosenVideo == null
             val failedVideos = mutableSetOf<Pair<String, String>>()
-            var hosterName = ""
+            // The server of the video being downloaded; null while there's none and for a video chosen by the user
+            var currentHoster: Hoster? = null
             // AniTenshi: why the last video couldn't be downloaded, shown instead of "No videos found"
             // once no other video is left.
             var lastDownloadError: Exception? = null
@@ -543,7 +547,7 @@ class AnimeDownloader(
                 } catch (e: NoVideoFoundException) {
                     throw lastDownloadError ?: e
                 }
-                hosterName = hoster.hosterName
+                currentHoster = hoster
                 download.video = video
             }
             // AniTenshi: the chosen video as it was (an attempt may have pointed it to its local server)
@@ -553,15 +557,38 @@ class AnimeDownloader(
                 getOrDownloadVideoFile(download, tmpDir)
             }
 
+            // AniTenshi: the servers that already got a new link (see freshVideo)
+            val refreshedHosters = mutableSetOf<String>()
             while (canSwitchVideo && !isDownloadSuccessful(download, tmpDir)) {
                 // AniTenshi: the network went away: wait for it instead of skipping a video that works
                 if (!isOnline()) throw NetworkLostException(lastDownloadError)
                 // AniTenshi: the episode is downloaded and only saving it failed (the storage is full, say): another
                 // video would fail the same way. It's kept, so the next attempt only has to save it.
-                val saveError = lastDownloadError
-                if (saveError != null && ffmpegOutputCache.finishedFile(download.episode.id) != null) throw saveError
-                failedVideos += hosterName to download.video!!.videoTitle
-                pickNextVideo()
+                val error = lastDownloadError
+                if (error != null && ffmpegOutputCache.finishedFile(download.episode.id) != null) throw error
+                val failedHoster = currentHoster!!
+                val failedVideo = download.video!!
+                // AniTenshi: links expire, and a saved one may already be stale when the episode starts. Each server
+                // gets one new link before the download moves on to another video.
+                val freshVideo = if (
+                    error?.freshLinkMayHelp() == true &&
+                    !isTorrent(failedVideo) &&
+                    refreshedHosters.add(failedHoster.hosterName)
+                ) {
+                    freshVideo(download, failedHoster, failedVideo)
+                } else {
+                    null
+                }
+                if (freshVideo != null) {
+                    logcat(LogPriority.WARN) {
+                        "${download.episode.name}: ${failedHoster.hosterName} - ${failedVideo.videoTitle} failed " +
+                            "(${error?.message}), trying it again with a new link"
+                    }
+                    download.video = freshVideo
+                } else {
+                    failedVideos += failedHoster.hosterName to failedVideo.videoTitle
+                    pickNextVideo()
+                }
                 lastDownloadError = withIOContext {
                     getOrDownloadVideoFile(download, tmpDir)
                 }
@@ -600,6 +627,42 @@ class AnimeDownloader(
                 download.anime.title,
                 download.anime.id,
             )
+        }
+    }
+
+    /**
+     * AniTenshi: asks [hoster] for its videos again, skipping the saved links, and returns the one with the title of
+     * [failedVideo]. Videos that came with the server list only get new links by reading that list again. Null when it
+     * isn't there anymore, when it has the same link as before, or when the source fails: the download then moves on.
+     */
+    private suspend fun freshVideo(download: AnimeDownload, hoster: Hoster, failedVideo: Video): Video? {
+        return try {
+            EpisodeLoader.invalidateCache(context, hoster, download.source)
+            val freshHoster = if (hoster.videoList != null) {
+                EpisodeLoader.getHosters(context, download.episode, download.anime, download.source, useCache = false)
+                    .firstOrNull { it.hosterName == hoster.hosterName }
+                    ?: return null
+            } else {
+                hoster
+            }
+            val state = EpisodeLoader.loadHosterVideos(
+                context,
+                download.source,
+                freshHoster,
+                force = true,
+                useCache = false,
+            )
+            (state as? HosterState.Ready)
+                ?.videoList
+                ?.firstOrNull { it.videoTitle == failedVideo.videoTitle }
+                ?.let { HosterLoader.getResolvedVideo(download.source, it) }
+                ?.takeIf { it.videoUrl.isNotEmpty() }
+                ?.takeIf { it.videoUrl != failedVideo.videoUrl || it.headers != failedVideo.headers }
+        } catch (e: Exception) {
+            // A source's own timeout is a cancellation too: only the download being cancelled goes on
+            currentCoroutineContext().ensureActive()
+            logcat(LogPriority.WARN, e) { "${download.episode.name}: no new link from ${hoster.hosterName}" }
+            null
         }
     }
 

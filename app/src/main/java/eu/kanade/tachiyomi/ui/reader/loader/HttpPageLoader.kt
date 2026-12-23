@@ -237,14 +237,19 @@ internal class HttpPageLoader(
         }
             .filter { it.index in window }
             .rollingChunked(chunkStartSize, chunkEndSize)
-            .also(onNewChunks)
 
         // getPages and selections plan from different threads
         synchronized(chunkProcessLock) {
+            // AniTenshi: the old chain stops before its downloads do, else the end of the one it waits for lets it
+            // start another page next to the selected one
             chunkProcessJob?.cancel()
+            onNewChunks(chunks)
             chunkProcessJob = scope.launch {
                 for (chunk in chunks) {
-                    val jobs = chunk.mapNotNull { page -> launchLoadOnce(page) }
+                    val jobs = synchronized(chunkProcessLock) {
+                        ensureActive()
+                        chunk.mapNotNull { page -> launchLoadOnce(page) }
+                    }
                     jobs.joinAll()
                 }
             }

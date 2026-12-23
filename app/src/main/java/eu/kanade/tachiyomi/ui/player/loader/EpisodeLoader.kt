@@ -112,9 +112,12 @@ class EpisodeLoader {
             useCache: Boolean,
         ): List<Hoster> {
             val hosterCache = HosterCache.shared(context)
+            val invalidations = hosterCache.invalidations
             val cached = if (useCache) hosterCache.getHosters(source.id, episode.url) else null
-            val hosters = cached ?: fetchHosters(episode, source)
-                .also { hosterCache.putHosters(source.id, episode.url, it, persist = !isIncognito(context, source)) }
+            val hosters = cached ?: fetchHosters(episode, source).also {
+                val persist = !isIncognito(context, source)
+                hosterCache.putHosters(source.id, episode.url, it, persist, fetchedSince = invalidations)
+            }
 
             // Applied after the cache so a changed preference takes effect right away.
             val preferences = context.applicationContext.appGraph.playerPreferences
@@ -246,9 +249,13 @@ class EpisodeLoader {
         ): List<Video> {
             val hosterCache = HosterCache.shared(context)
             if (useCache) hosterCache.getVideos(source.id, hoster)?.let { return it }
+            val invalidations = hosterCache.invalidations
             return source.getVideoList(hoster)
                 .parseVideoUrls(source)
-                .also { hosterCache.putVideos(source.id, hoster, it, persist = !isIncognito(context, source)) }
+                .also {
+                    val persist = !isIncognito(context, source)
+                    hosterCache.putVideos(source.id, hoster, it, persist, fetchedSince = invalidations)
+                }
         }
 
         // TODO(1.6): Remove after ext lib bump

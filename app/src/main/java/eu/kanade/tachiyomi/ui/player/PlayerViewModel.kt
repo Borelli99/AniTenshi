@@ -95,6 +95,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.VideoDownloadState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.getChangedAt
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
+import eu.kanade.tachiyomi.ui.player.loader.HosterListVersions
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.loader.HosterStateWriter
@@ -351,7 +352,8 @@ class PlayerViewModel(
     val isLoadingHosters = _isLoadingHosters.asStateFlow()
     private val _hosterState = MutableStateFlow<List<HosterState>>(emptyList())
     val hosterState = _hosterState.asStateFlow()
-    private val hosterStateWriter = HosterStateWriter(hosterList, _hosterState)
+    private val hosterListVersions = HosterListVersions()
+    private val hosterStateWriter = HosterStateWriter(hosterList, _hosterState, hosterListVersions)
     private val _hosterExpandedList = MutableStateFlow<List<Boolean>>(emptyList())
     val hosterExpandedList = _hosterExpandedList.asStateFlow()
     private val _selectedHosterVideoIndex = MutableStateFlow(Pair(-1, -1))
@@ -1931,7 +1933,7 @@ class PlayerViewModel(
     private val videoSelectionMutex = Mutex()
 
     // Hosters not extracted yet, waiting for their turn or left for later; see [loadHosters].
-    private val pendingHosters = PendingHosters()
+    private val pendingHosters = PendingHosters(hosterListVersions)
 
     // Loading hosters count too: they are likely to end up playable.
     private fun hasEnoughCandidates(): Boolean {
@@ -2282,6 +2284,7 @@ class PlayerViewModel(
 
         val (hosterIdx, videoIdx) = _selectedHosterVideoIndex.value
         val source = currentSource.value ?: return
+        val failedEpisodeId = currentEpisode.value?.id
         val failedVideo = (_hosterState.value.getOrNull(hosterIdx) as? HosterState.Ready)
             ?.videoList?.getOrNull(videoIdx)
 
@@ -2311,6 +2314,8 @@ class PlayerViewModel(
                 val freshLinksMayHelp = !HosterLoader.isRateLimited(message)
                 if (failedVideo != null && cachedHosterIndices.remove(hosterIdx) && freshLinksMayHelp) {
                     if (retryWithFreshLinks(source, hosterIdx, failedVideo, stalled)) return@launchIO
+                    // AniTenshi: the episode changed while the links were read again, the new one starts by itself
+                    if (hosterList.value.isEmpty() || currentEpisode.value?.id != failedEpisodeId) return@launchIO
                 }
                 if (returnToVideoBeforeManualPick(source)) return@launchIO
                 val next = HosterLoader.selectNextInOrder(_hosterState.value) ?: return@launchIO
@@ -2331,15 +2336,21 @@ class PlayerViewModel(
         failedVideo: Video,
         stalled: Boolean,
     ): Boolean {
-        val cachedHoster = hosterList.value.getOrNull(hosterIdx) ?: return false
+        val hosters = hosterList.value
+        val cachedHoster = hosters.getOrNull(hosterIdx) ?: return false
         val hoster = if (cachedHoster.videoList != null) {
             refetchedHoster(source, cachedHoster) ?: return false
         } else {
             cachedHoster
         }
-        _hosterList.update { list -> list.toMutableList().also { it[hosterIdx] = hoster } }
+        // AniTenshi: not into the list of an episode opened meanwhile, and without losing the other hosters' work
+        if (hoster !== cachedHoster) {
+            val updated = hosters.toMutableList().also { it[hosterIdx] = hoster }
+            hosterListVersions.add(hosters, updated)
+            if (!_hosterList.compareAndSet(hosters, updated)) return false
+        }
         val refreshed = EpisodeLoader.loadHosterVideos(context, source, hoster, force = true, useCache = false)
-        _hosterState.updateAt(hosterIdx, refreshed)
+        if (!hosterStateWriter.updateAt(hosters, hosterIdx, refreshed)) return false
 
         val freshVideos = (refreshed as? HosterState.Ready)?.videoList.orEmpty()
         val videoIdx = freshVideos.indexOfFirst { it.videoTitle == failedVideo.videoTitle }

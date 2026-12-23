@@ -15,9 +15,10 @@ import kotlinx.coroutines.flow.update
 class HosterStateWriter(
     private val hosterList: StateFlow<List<Hoster>>,
     private val hosterState: MutableStateFlow<List<HosterState>>,
+    private val versions: HosterListVersions = HosterListVersions(),
 ) {
 
-    fun isCurrent(hosters: List<Hoster>): Boolean = hosterList.value === hosters
+    fun isCurrent(hosters: List<Hoster>): Boolean = versions.sameEpisode(hosterList.value, hosters)
 
     /** @return false if [hosters] is no longer the current list. */
     fun updateAt(hosters: List<Hoster>, index: Int, state: HosterState): Boolean = updateFor(hosters) { states ->

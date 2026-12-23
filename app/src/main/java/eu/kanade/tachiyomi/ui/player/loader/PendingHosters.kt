@@ -8,7 +8,7 @@ import eu.kanade.tachiyomi.animesource.model.Hoster
  * The indices belong to a specific hoster list. A claim made for any other list is refused, so an
  * extraction launched for an episode can't take an index of the episode that replaced it.
  */
-class PendingHosters {
+class PendingHosters(private val versions: HosterListVersions = HosterListVersions()) {
 
     private var owner: List<Hoster>? = null
     private val indices = sortedSetOf<Int>()
@@ -27,17 +27,19 @@ class PendingHosters {
     }
 
     @Synchronized
-    fun indicesFor(hosters: List<Hoster>): List<Int> = if (owner === hosters) indices.toList() else emptyList()
+    fun indicesFor(hosters: List<Hoster>): List<Int> = if (isOwner(hosters)) indices.toList() else emptyList()
 
     @Synchronized
-    fun firstFor(hosters: List<Hoster>): Int? = if (owner === hosters) indices.firstOrNull() else null
+    fun firstFor(hosters: List<Hoster>): Int? = if (isOwner(hosters)) indices.firstOrNull() else null
 
     /** @return true if the index was still pending for [hosters], which makes the caller its only extractor. */
     @Synchronized
-    fun claim(hosters: List<Hoster>, index: Int): Boolean = owner === hosters && indices.remove(index)
+    fun claim(hosters: List<Hoster>, index: Int): Boolean = isOwner(hosters) && indices.remove(index)
 
     @Synchronized
     fun remove(index: Int) {
         indices.remove(index)
     }
+
+    private fun isOwner(hosters: List<Hoster>): Boolean = owner?.let { versions.sameEpisode(it, hosters) } == true
 }

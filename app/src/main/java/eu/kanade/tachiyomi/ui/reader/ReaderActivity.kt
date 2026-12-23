@@ -101,6 +101,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.player.ROTATION_TIMEOUT
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.AddToLibraryFirst
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Error
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Success
@@ -135,6 +136,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -203,6 +205,7 @@ class ReaderActivity : BaseActivity() {
     private val hasCutout by lazy { hasDisplayCutout() }
     private var menuToggleToast: Toast? = null
     private var readingModeToast: Toast? = null
+    private var rotationCheckJob: Job? = null
 
     // AniTenshi: pages made to be scrolled that a paged viewer met, by chapter id and page index
     private val stripPagesFound = mutableSetOf<Pair<Long?, Int>>()
@@ -400,6 +403,7 @@ class ReaderActivity : BaseActivity() {
 
                     is ReaderViewModel.Event.SetOrientation -> {
                         setOrientation(event.orientation)
+                        warnIfRotationRefused(ReaderOrientation.fromPreference(event.orientation))
                     }
 
                     is ReaderViewModel.Event.SavedImage -> {
@@ -1360,6 +1364,23 @@ class ReaderActivity : BaseActivity() {
         val newOrientation = ReaderOrientation.fromPreference(orientation)
         if (newOrientation.flag != requestedOrientation) {
             requestedOrientation = newOrientation.flag
+        }
+    }
+
+    /**
+     * AniTenshi: says so when the screen doesn't turn as just chosen, as some tablets don't let apps turn it. A screen
+     * that does turn recreates this activity, which cancels the wait.
+     */
+    private fun warnIfRotationRefused(chosen: ReaderOrientation) {
+        rotationCheckJob?.cancel()
+        rotationCheckJob = lifecycleScope.launch {
+            delay(ROTATION_TIMEOUT)
+            if (!chosen.isShownBy(resources.configuration.orientation)) {
+                // In place of the names of the chosen rotation and reading mode, or it would wait for both
+                menuToggleToast?.cancel()
+                readingModeToast?.cancel()
+                menuToggleToast = toast(TLMR.strings.anitenshi_player_rotation_refused)
+            }
         }
     }
 

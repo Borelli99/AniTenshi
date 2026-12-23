@@ -20,3 +20,6 @@
 - **Manga reader**: the page you open or jump to loads first and shows sooner, instead of waiting for the others; the pages you skipped stop downloading right away (from Mihon).
 - **Auto-scroll in the reader** now follows the seconds you type and remembers them, also with a comma, and it works with the high quality reader (from Animetail).
 - **Long strip zoom**: pinching back close to the page width snaps to it, so the page no longer moves sideways while scrolling (from Animetail).
+- **Reader rotation on tablets**: the rotation you choose in the manga reader works again on tablets with Android 16 or later. If the tablet doesn't let the screen turn, the reader tells you.
+- **Migration**: when you add a title and move the one already in your library into it, the window no longer stays loading (from Animetail).
+- **FlareSolverr** is asked only for real Cloudflare checks, so a refusal by the site itself no longer keeps you waiting (from Animetail).

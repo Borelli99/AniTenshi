@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.setting
 
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.icerock.moko.resources.StringResource
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -60,6 +61,13 @@ enum class ReaderOrientation(
         0x00000030,
     ),
     ;
+
+    /** AniTenshi: whether a screen turned like [screenOrientation] is what this asks for. */
+    fun isShownBy(screenOrientation: Int): Boolean = when (this) {
+        DEFAULT, FREE -> true
+        PORTRAIT, LOCKED_PORTRAIT, REVERSE_PORTRAIT -> screenOrientation == Configuration.ORIENTATION_PORTRAIT
+        LANDSCAPE, LOCKED_LANDSCAPE -> screenOrientation == Configuration.ORIENTATION_LANDSCAPE
+    }
 
     companion object {
         const val MASK = 0x00000038

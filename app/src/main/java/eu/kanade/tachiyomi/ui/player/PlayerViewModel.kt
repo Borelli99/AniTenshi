@@ -1146,17 +1146,17 @@ class PlayerViewModel(
     private val _orientationOverride = MutableStateFlow<PlayerOrientation?>(null)
     val orientationOverride = _orientationOverride.asStateFlow()
 
-    fun cycleScreenRotations() {
-        val current = _orientationOverride.value ?: playerPreferences.defaultPlayerOrientationType().get()
-        val next = when (current) {
-            PlayerOrientation.Landscape,
-            PlayerOrientation.ReverseLandscape,
-            PlayerOrientation.SensorLandscape,
-            -> PlayerOrientation.SensorPortrait
+    fun rotateScreen(screenOrientation: Int) {
+        _orientationOverride.value = rotationAwayFrom(screenOrientation)
+    }
 
-            else -> PlayerOrientation.SensorLandscape
-        }
-        _orientationOverride.value = next
+    /**
+     * The system kept the screen as it was, as Samsung tablets do with the apps they show full screen: without
+     * this the request would stay there and stop the screen from following the device too.
+     */
+    fun onRotationRefused() {
+        _orientationOverride.value = null
+        playerUpdate.update { PlayerUpdates.ShowTextResource(TLMR.strings.anitenshi_player_rotation_refused) }
     }
 
     fun handleLuaInvocation(property: String, value: String) {

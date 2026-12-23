@@ -254,6 +254,7 @@ fun PlayerControls(
                 // buttons go under the title and the bottom ones take two lines (CompactBottomPlayerControls).
                 val compactControls =
                     LocalConfiguration.current.screenWidthDp < COMPACT_PLAYER_CONTROLS_MAX_WIDTH_DP
+                val screenOrientation = LocalConfiguration.current.orientation
                 val compactBottomControls = createRef()
                 val nextEpisodeAlone = createRef()
                 val skipIntroAlone = createRef()
@@ -711,7 +712,7 @@ fun PlayerControls(
                         playbackSpeed,
                         currentChapter = currentChapter?.toSegment(),
                         onLockControls = viewModel::lockControls,
-                        onCycleRotation = viewModel::cycleScreenRotations,
+                        onCycleRotation = { viewModel.rotateScreen(screenOrientation) },
                         onPlaybackSpeedChange = {
                             viewModel.mpv.setPropertyDouble("speed", it.toDouble())
                         },
@@ -735,7 +736,7 @@ fun PlayerControls(
                         playbackSpeed = playbackSpeed,
                         currentChapter = currentChapter?.toSegment(),
                         onLockControls = viewModel::lockControls,
-                        onCycleRotation = viewModel::cycleScreenRotations,
+                        onCycleRotation = { viewModel.rotateScreen(screenOrientation) },
                         onPlaybackSpeedChange = {
                             viewModel.mpv.setPropertyDouble("speed", it.toDouble())
                         },

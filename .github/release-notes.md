@@ -10,7 +10,7 @@
 - **Stuck videos**: when a video shows no progress for 30 seconds while it starts, the player moves on to the next one (from Animetail).
 - **Failed servers**: when a server sends something that isn't a video, or limits the requests, its other videos are skipped too instead of being tried one by one (from Animetail).
 - **Server names with a comma** keep their place in the server priority (from Animetail).
-- **Player rotation on tablets**: the orientation setting and the rotate button work again on tablets with Android 16 or later. The rotate button now lasts only until you close the player and no longer changes the setting (from Animetail).
+- **Player rotation on tablets**: the orientation setting and the rotate button work again on tablets with Android 16 or later. Some tablets, such as Samsung's, may still keep the screen as it is: the rotate button now tells you and no longer stops the screen from turning with the tablet. The button lasts only until you close the player and no longer changes the setting (from Animetail).
 - **Changing episode** with the servers sheet open no longer mixes the servers of the two episodes or closes the app (from Animetail).
 - **Closing the player** right after a video starts no longer risks closing the whole app (from Animetail).
 - **Downloads in sync**: the audio of some downloaded videos no longer ends up seconds out of sync (from Animetail).

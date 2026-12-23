@@ -104,8 +104,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -415,10 +416,17 @@ class PlayerActivity : BaseActivity() {
             }
             .launchIn(lifecycleScope)
 
-        viewModel.orientationOverride
-            .filterNotNull()
-            .onEach { setupPlayerOrientation() }
-            .launchIn(lifecycleScope)
+        lifecycleScope.launch {
+            // The first value is already in place, see setupPlayerOrientation() in onCreate
+            viewModel.orientationOverride.drop(1).collectLatest { requested ->
+                setupPlayerOrientation()
+                if (requested == null) return@collectLatest
+                delay(ROTATION_TIMEOUT)
+                if (!isInPictureInPictureMode && !requested.isShownBy(resources.configuration.orientation)) {
+                    viewModel.onRotationRefused()
+                }
+            }
+        }
 
         viewModel.viewModelScope.launchIO {
             // AM (DISCORD) -->

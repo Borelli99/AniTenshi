@@ -64,9 +64,10 @@
         android:theme="@style/Theme.Tachiyomi"
         android:banner="@drawable/ic_anitenshi_banner">
 
-        <!-- The "Full screen" choice in the system's per-app aspect ratio settings, which Samsung tablets
-             apply on their own, replaces every orientation an activity requests: the player's orientation
-             setting and rotate button did nothing there. Without it the app still fills the screen. -->
+        <!-- The "Full screen" choice in the system's per-app aspect ratio settings replaces every orientation
+             an activity requests, so the player's orientation setting and rotate button did nothing there.
+             Without it the app still fills the screen. Samsung tablets have their own version of that choice
+             and ignore this: there the rotate button gives up, see PlayerViewModel.onRotationRefused. -->
         <property
             android:name="android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE"
             android:value="false" />

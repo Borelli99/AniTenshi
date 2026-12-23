@@ -1008,6 +1008,7 @@
     <string name="anitenshi_player_rotation_video">Like the video</string>
     <string name="anitenshi_player_rotation_sensor_portrait">Portrait (follows the phone)</string>
     <string name="anitenshi_player_rotation_sensor_landscape">Landscape (follows the phone)</string>
+    <string name="anitenshi_player_rotation_refused">The device isn\'t letting the screen turn</string>
     <string name="anitenshi_settings_player_gestures_in_panels">Gestures on the video with a panel open</string>
     <string name="anitenshi_settings_player_gestures_in_panels_summary">When it\'s off, tapping the video closes the panel</string>
     <string name="anitenshi_settings_player_loading_circle">Show the loading circle</string>

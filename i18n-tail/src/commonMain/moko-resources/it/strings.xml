@@ -919,6 +919,7 @@
   <string name="anitenshi_player_rotation_video">Come il video</string>
   <string name="anitenshi_player_rotation_sensor_portrait">Verticale (segue il telefono)</string>
   <string name="anitenshi_player_rotation_sensor_landscape">Orizzontale (segue il telefono)</string>
+  <string name="anitenshi_player_rotation_refused">Il dispositivo non lascia girare lo schermo</string>
   <string name="anitenshi_settings_player_gestures_in_panels">Gesti sul video con un pannello aperto</string>
   <string name="anitenshi_settings_player_gestures_in_panels_summary">Se è spento, toccare il video chiude il pannello</string>
   <string name="anitenshi_settings_player_loading_circle">Mostra il cerchio di caricamento</string>

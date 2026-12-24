@@ -372,6 +372,7 @@ private fun MangaScreenSmallImpl(
     val relatedMangasEnabled by sourcePreferences.relatedAnimes.collectAsState()
     val expandRelatedMangas by uiPreferences.expandRelatedAnimes.collectAsState()
     val showRelatedMangasInOverflow by uiPreferences.relatedAnimesInOverflow.collectAsState()
+    val showChapterTimestamps by uiPreferences.showChapterTimestamps.collectAsState()
     // KMK <--
 
     BackHandler(onBack = {
@@ -631,6 +632,7 @@ private fun MangaScreenSmallImpl(
 
                     sharedChapterItems(
                         manga = state.manga,
+                        showChapterTimestamps = showChapterTimestamps,
                         chapters = listItem,
                         isAnyChapterSelected = chapters.fastAny { it.selected },
                         chapterSwipeStartAction = chapterSwipeStartAction,
@@ -739,6 +741,7 @@ fun MangaScreenLargeImpl(
     val relatedMangasEnabled by sourcePreferences.relatedAnimes.collectAsState()
     val expandRelatedMangas by uiPreferences.expandRelatedAnimes.collectAsState()
     val showRelatedMangasInOverflow by uiPreferences.relatedAnimesInOverflow.collectAsState()
+    val showChapterTimestamps by uiPreferences.showChapterTimestamps.collectAsState()
     // KMK <--
 
     val insetPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues()
@@ -976,6 +979,7 @@ fun MangaScreenLargeImpl(
 
                             sharedChapterItems(
                                 manga = state.manga,
+                                showChapterTimestamps = showChapterTimestamps,
                                 chapters = listItem,
                                 isAnyChapterSelected = chapters.fastAny { it.selected },
                                 chapterSwipeStartAction = chapterSwipeStartAction,
@@ -1043,6 +1047,7 @@ private fun SharedMangaBottomActionMenu(
 
 private fun LazyListScope.sharedChapterItems(
     manga: Manga,
+    showChapterTimestamps: Boolean,
     chapters: List<ChapterList>,
     isAnyChapterSelected: Boolean,
     chapterSwipeStartAction: LibraryPreferences.ChapterSwipeAction,
@@ -1080,12 +1085,16 @@ private fun LazyListScope.sharedChapterItems(
                     } else {
                         item.chapter.name
                     },
-                    // AniTenshi: no date when the source didn't give one (it would say "Now")
-                    date = displayedUploadDate(
-                        dateUpload = item.chapter.dateUpload,
-                        dateUploadOverride = item.chapter.dateUploadOverride,
-                        dateFetch = item.chapter.dateFetch,
-                    )?.let { relativeDateTimeText(it) },
+                    date = if (showChapterTimestamps) {
+                        // AniTenshi: no date when the source didn't give one (it would say "Now")
+                        displayedUploadDate(
+                            dateUpload = item.chapter.dateUpload,
+                            dateUploadOverride = item.chapter.dateUploadOverride,
+                            dateFetch = item.chapter.dateFetch,
+                        )?.let { relativeDateTimeText(it) }
+                    } else {
+                        null
+                    },
                     readProgress = item.chapter.lastPageRead
                         .takeIf { !item.chapter.read && it > 0L }
                         ?.let {

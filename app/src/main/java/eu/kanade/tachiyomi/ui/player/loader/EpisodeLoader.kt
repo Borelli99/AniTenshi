@@ -114,7 +114,11 @@ class EpisodeLoader {
             val hosterCache = HosterCache.shared(context)
             val invalidations = hosterCache.invalidations
             val cached = if (useCache) hosterCache.getHosters(source.id, episode.url) else null
-            val hosters = cached ?: fetchHosters(episode, source).also {
+            val hosters = cached ?: fetchHostersRetrying(HOSTER_LIST_RETRY_DELAYS) {
+                fetchHosters(episode, source)
+            }.also {
+                // Not kept, or opening the episode again would find it empty until the cache expires
+                if (it.hasNoServers()) return@also
                 val persist = !isIncognito(context, source)
                 hosterCache.putHosters(source.id, episode.url, it, persist, fetchedSince = invalidations)
             }

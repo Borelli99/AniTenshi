@@ -903,9 +903,13 @@ class PlayerActivity : BaseActivity() {
         when (property) {
             "speed" -> viewModel.playbackSpeed.update { value.toFloat() }
 
-            "video-params/aspect" -> if (isPipSupportedAndEnabled) {
-                runCatching {
-                    setPictureInPictureParams(createPipParams())
+            "video-params/aspect" -> {
+                // The size is rarely known when the file opens: this is where a video says which way it goes
+                if (!isInPictureInPictureMode) setupPlayerOrientation()
+                if (isPipSupportedAndEnabled) {
+                    runCatching {
+                        setPictureInPictureParams(createPipParams())
+                    }
                 }
             }
         }
@@ -1068,11 +1072,7 @@ class PlayerActivity : BaseActivity() {
         requestedOrientation = when (orientationType) {
             PlayerOrientation.Free -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
 
-            PlayerOrientation.Video -> if ((player.getVideoOutAspect() ?: 0.0) > 1.0) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            }
+            PlayerOrientation.Video -> orientationForVideo(player.getVideoFrameAspect(), requestedOrientation)
 
             PlayerOrientation.Portrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 

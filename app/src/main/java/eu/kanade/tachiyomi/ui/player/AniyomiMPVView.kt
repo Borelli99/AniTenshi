@@ -80,6 +80,16 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         }
     }
 
+    /**
+     * The shape of the video itself, or null until its size is known. Unlike [getVideoOutAspect] it isn't changed by
+     * the aspect the user picked: "Stretch" gives the video the shape of the screen.
+     */
+    fun getVideoFrameAspect(): Double? = frameAspect(
+        width = mpv?.getPropertyInt("video-params/w"),
+        height = mpv?.getPropertyInt("video-params/h"),
+        rotation = mpv?.getPropertyInt("video-params/rotate") ?: 0,
+    )
+
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         super.surfaceChanged(holder, format, width, height)
         // The surface is resized by folding, rotating and the tabletop split; Stretch has to follow it.

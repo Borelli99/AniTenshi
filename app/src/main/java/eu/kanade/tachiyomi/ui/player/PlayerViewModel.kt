@@ -206,6 +206,9 @@ private const val EXTRACTION_PERMITS = 2
 // Video index of a remembered video, resolved by title once its hoster is loaded.
 private const val REMEMBERED_VIDEO = -2
 
+// How long mpv takes at most, on a slow device, to tell that a video isn't paused anymore.
+private const val PAUSE_ECHO_MILLIS = 500L
+
 // AniTenshi: a video of up to 720p plays fine without the video chip, so it is never swapped for a lower quality.
 private const val PIXELS_THE_PROCESSOR_READS = 1280 * 720
 
@@ -2464,6 +2467,8 @@ class PlayerViewModel(
             // The file is still being set up: its tracks and the pause while loading aren't the next video's
             isLoadingEpisode.first { !it }
             pausedState.first { it == null }
+            // mpv still has to tell that it started: heard after the switch, that would start the next video too soon
+            delay(PAUSE_ECHO_MILLIS)
             videoSelectionMutex.withLock {
                 if (playbackId != this@PlayerViewModel.playbackId || isLoadingEpisode.value) return@launchIO
                 val playing = selectedVideo() ?: return@launchIO

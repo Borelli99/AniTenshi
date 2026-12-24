@@ -6,4 +6,5 @@
 - **Web pages** that read barcodes no longer close the app (from Animetail).
 - **Servers**: reloading them no longer brings back the old links (from Animetail).
 - **Mullvad DNS** is gone, since the service was shut down: if you used it, you now have Quad9 (from Animetail).
+- **Videos too big for the device**, like some on a Fire TV Stick HD, no longer stutter: the player moves to a lower quality by itself, unless you picked that one.
 - **TV**: the downloads page no longer calls it a tablet.

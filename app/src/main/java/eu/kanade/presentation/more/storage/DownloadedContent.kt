@@ -83,6 +83,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.rememberIsTelevisionDevice
 import java.util.Calendar
 import java.util.Locale
 
@@ -398,10 +399,11 @@ private fun SummaryCard(page: DownloadedPage) {
             LegendEntry(
                 color = colors.outline,
                 text = stringResource(
-                    if (isTabletUi()) {
-                        TLMR.strings.anitenshi_downloaded_rest_tablet
-                    } else {
-                        TLMR.strings.anitenshi_downloaded_rest_phone
+                    when {
+                        // A TV has the tablet look, but it is no tablet
+                        rememberIsTelevisionDevice() -> TLMR.strings.anitenshi_downloaded_rest_device
+                        isTabletUi() -> TLMR.strings.anitenshi_downloaded_rest_tablet
+                        else -> TLMR.strings.anitenshi_downloaded_rest_phone
                     },
                 ) + " " + formatSize(rest),
             )

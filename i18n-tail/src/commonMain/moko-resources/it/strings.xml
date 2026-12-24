@@ -1500,6 +1500,7 @@
   <string name="anitenshi_downloaded_none">Niente di scaricato</string>
   <string name="anitenshi_downloaded_rest_phone">Resto del telefono</string>
   <string name="anitenshi_downloaded_rest_tablet">Resto del tablet</string>
+  <string name="anitenshi_downloaded_rest_device">Resto del dispositivo</string>
   <string name="anitenshi_downloaded_free">Liberi</string>
   <string name="anitenshi_downloaded_measuring">Calcolo lo spazio…</string>
   <string name="anitenshi_downloaded_sort_size">Spazio</string>

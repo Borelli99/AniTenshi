@@ -1589,6 +1589,7 @@
     <string name="anitenshi_downloaded_none">Nothing downloaded</string>
     <string name="anitenshi_downloaded_rest_phone">Rest of the phone</string>
     <string name="anitenshi_downloaded_rest_tablet">Rest of the tablet</string>
+    <string name="anitenshi_downloaded_rest_device">Rest of the device</string>
     <string name="anitenshi_downloaded_free">Free</string>
     <string name="anitenshi_downloaded_measuring">Measuring the space…</string>
     <string name="anitenshi_downloaded_sort_size">Space</string>

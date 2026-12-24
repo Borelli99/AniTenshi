@@ -106,7 +106,7 @@ class LoopbackRedirectTest {
     }
 
     @Test
-    fun cancellingTheWaitClosesTheServer() = runBlocking {
+    fun cancellingTheWaitClosesTheServer() = runBlocking<Unit> {
         val redirect = LoopbackRedirect.open(pages)
         val port = URI(redirect.redirectUri).port
         val waiting = async(Dispatchers.IO) { redirect.awaitAnswer("s1", timeoutMillis = 60_000) }

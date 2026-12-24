@@ -74,12 +74,13 @@ class PlayerObserver(val activity: PlayerActivity, private val viewModel: Player
     companion object {
         const val TRACK_LOAD_FAILURE = "Can not open external file "
 
-        private val RECONNECT = Regex("""Will reconnect at \d+ in (\d+) second""")
+        private val RECONNECT = Regex("""Will (?:reconnect|retry) at \d+ in (\d+) second""")
         private const val MAX_OPENING_WAIT_SECONDS = 5
 
         /**
          * AniTenshi: whether [text] is FFmpeg saying that it will wait longer than a video that is still opening
-         * should. It asks a failing server again after 0, 1, 3, 7 and 15 seconds.
+         * should. It asks a failing server again after 0, 1, 3, 7 and 15 seconds. Since version 8, FFmpeg says
+         * "retry" instead of "reconnect" in some cases.
          */
         internal fun isLongReconnect(text: String): Boolean {
             val seconds = RECONNECT.find(text)?.groupValues?.get(1)?.toIntOrNull() ?: return false

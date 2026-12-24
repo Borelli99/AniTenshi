@@ -138,6 +138,16 @@ class AnimeDownloadManager(
         startDownloads()
     }
 
+    /**
+     * AniTenshi: puts the failed downloads of [episodeIds] back in the queue. The lists of episodes only started the
+     * downloader, which did nothing while another download was running.
+     */
+    fun retryFailedDownloads(episodeIds: Collection<Long>) {
+        val ids = episodeIds.toSet()
+        queueState.value.filter { it.episode.id in ids }.forEach(downloader::requeueFailed)
+        startDownloads()
+    }
+
     private suspend fun downloadFromEpisodeId(episodeId: Long): AnimeDownload? {
         val episode = getEpisode.await(episodeId) ?: return null
         val anime = getAnime.await(episode.animeId) ?: return null

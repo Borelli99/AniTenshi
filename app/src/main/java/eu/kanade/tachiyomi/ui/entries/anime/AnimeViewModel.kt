@@ -1194,9 +1194,8 @@ class AnimeViewModel(
         when (action) {
             EpisodeDownloadAction.START -> {
                 startDownload(items.map { it.episode }, false)
-                if (items.any { it.downloadState == AnimeDownload.State.ERROR }) {
-                    downloadManager.startDownloads()
-                }
+                val failed = items.filter { it.downloadState == AnimeDownload.State.ERROR }
+                if (failed.isNotEmpty()) downloadManager.retryFailedDownloads(failed.map { it.episode.id })
             }
 
             EpisodeDownloadAction.START_NOW -> {

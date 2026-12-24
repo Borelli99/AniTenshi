@@ -260,9 +260,8 @@ class MangaUpdatesViewModel(
             when (action) {
                 ChapterDownloadAction.START -> {
                     downloadChapters(items)
-                    if (items.any { it.downloadStateProvider() == MangaDownload.State.ERROR }) {
-                        downloadManager.startDownloads()
-                    }
+                    val failed = items.filter { it.downloadStateProvider() == MangaDownload.State.ERROR }
+                    if (failed.isNotEmpty()) downloadManager.retryFailedDownloads(failed.map { it.update.chapterId })
                 }
 
                 ChapterDownloadAction.START_NOW -> {

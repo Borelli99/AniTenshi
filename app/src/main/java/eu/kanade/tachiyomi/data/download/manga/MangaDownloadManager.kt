@@ -112,6 +112,16 @@ class MangaDownloadManager(
         startDownloads()
     }
 
+    /**
+     * AniTenshi: puts the failed downloads of [chapterIds] back in the queue. The lists of chapters only started the
+     * downloader, which did nothing while another download was running.
+     */
+    fun retryFailedDownloads(chapterIds: Collection<Long>) {
+        val ids = chapterIds.toSet()
+        queueState.value.filter { it.chapter.id in ids }.forEach(downloader::requeueFailed)
+        startDownloads()
+    }
+
     private suspend fun downloadFromChapterId(chapterId: Long): MangaDownload? {
         val chapter = getChapter.await(chapterId) ?: return null
         val manga = getManga.await(chapter.mangaId) ?: return null

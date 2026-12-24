@@ -132,6 +132,51 @@ class HosterLoader {
             )
         }
 
+        /**
+         * AniTenshi: the video to play instead of the one at [playingIdx] when that is too big for the device: the same
+         * server's next quality that [fits], or its lowest one. Titles only say how the qualities compare, not their
+         * real size, so [fits] gets how tall a quality is next to the playing one (0.67 for 720p next to 1080p).
+         * Videos that differ by more than the quality, such as a dub, are left out.
+         *
+         * @return null if there is no lower quality left to try.
+         */
+        fun selectLighter(state: HosterState.Ready, playingIdx: Int, fits: (Double) -> Boolean): Int? {
+            val playing = state.videoList.getOrNull(playingIdx) ?: return null
+            val playingQuality = qualityOf(playing) ?: return null
+            val playingTitle = titleWithoutNumbers(playing)
+            val lighter = state.videoList.indices.mapNotNull { idx ->
+                val video = state.videoList[idx]
+                val videoState = state.videoState[idx]
+                val playable = (videoState == Video.State.QUEUE || videoState == Video.State.READY) && video.canPlay()
+                qualityOf(video)
+                    ?.takeIf { playable && it < playingQuality && titleWithoutNumbers(video) == playingTitle }
+                    ?.let { idx to it }
+            }
+            val best = lighter.filter { (_, quality) -> fits(quality.toDouble() / playingQuality) }
+                .maxByOrNull { it.second }
+                ?: lighter.minByOrNull { it.second }
+            return best?.first
+        }
+
+        /** AniTenshi: the lines of a video as its source tells them, like 1080 for "Okru:1080p" or "1920x1080". */
+        fun qualityOf(video: Video): Int? {
+            video.resolution?.takeIf { it > 0 }?.let { return it }
+            val match = QUALITY.find(video.videoTitle) ?: return null
+            return match.groupValues.drop(1).firstOrNull { it.isNotEmpty() }?.toInt() ?: 2160
+        }
+
+        private fun titleWithoutNumbers(video: Video): String =
+            video.videoTitle.lowercase()
+                .replace(QUALITY, " ")
+                .replace(QUALITY_NAMES, " ")
+                .replace(AMOUNT, " ")
+                .filter { it.isLetter() }
+
+        private val QUALITY =
+            Regex("""\b\d{3,4}x(\d{3,4})\b|(?<!\d)(\d{3,4})p(?![a-z])|\b4k\b""", RegexOption.IGNORE_CASE)
+        private val AMOUNT = Regex("""\d+(?:[.,]\d+)?\s*(?:[kmg]i?bp?s?|fps)\b""", RegexOption.IGNORE_CASE)
+        private val QUALITY_NAMES = Regex("""\b(?:full ?hd|fhd|uhd|qhd|hd|sd)\b""", RegexOption.IGNORE_CASE)
+
         private fun HosterState.Ready.indexOfFirstPlayable(predicate: (Video) -> Boolean): Int {
             return videoList.indices.firstOrNull { idx ->
                 val state = videoState[idx]

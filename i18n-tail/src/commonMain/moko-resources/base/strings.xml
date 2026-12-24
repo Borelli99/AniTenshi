@@ -1026,6 +1026,7 @@
     <string name="anitenshi_player_server_priority_empty">Set it from the Qualities panel in the player</string>
     <string name="anitenshi_player_server_priority_info">Servers at the top are tried first. Unchecked ones only load when you tap them in the Qualities panel.</string>
     <string name="anitenshi_player_no_servers">No servers for this episode</string>
+    <string name="anitenshi_player_video_too_big">Video too big for this device, switching to %s</string>
     <string name="anitenshi_settings_player_server_priority_reset">Reset server priority</string>
     <string name="anitenshi_settings_player_camera_area_summary">The video reaches the camera hole or notch</string>
     <string name="anitenshi_settings_player_start_hidden">Open the player without the controls</string>

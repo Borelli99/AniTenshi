@@ -937,6 +937,7 @@ class PlayerActivity : BaseActivity() {
                 player.isExiting = false
                 // Read from mpv: the observed position can still be the previous file's
                 viewModel.onPlaybackRestart(playbackId, mpv.getPropertyDouble("time-pos")?.toFloat() ?: 0f)
+                viewModel.leaveVideoTooBigForChip(playbackId)
             }
 
             MPV.mpvEvent.MPV_EVENT_END_FILE -> {

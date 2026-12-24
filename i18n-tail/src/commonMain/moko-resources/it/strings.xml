@@ -937,6 +937,7 @@
   <string name="anitenshi_player_server_priority_empty">Si imposta dal pannello Qualità nel player</string>
   <string name="anitenshi_player_server_priority_info">I server in alto vengono provati per primi. Quelli senza spunta si caricano solo se li tocchi nel pannello Qualità.</string>
   <string name="anitenshi_player_no_servers">Nessun server per questo episodio</string>
+  <string name="anitenshi_player_video_too_big">Video troppo grande per questo dispositivo, passo a %s</string>
   <string name="anitenshi_settings_player_server_priority_reset">Ripristina la priorità dei server</string>
   <string name="anitenshi_settings_player_camera_area_summary">Il video arriva fino al foro o alla tacca della fotocamera</string>
   <string name="anitenshi_settings_player_start_hidden">Apri il player senza i controlli</string>

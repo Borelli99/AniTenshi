@@ -117,6 +117,7 @@ import eu.kanade.tachiyomi.ui.player.utils.SeekFlags
 import eu.kanade.tachiyomi.ui.player.utils.SubtitleChoice
 import eu.kanade.tachiyomi.ui.player.utils.SubtitlesForAudio
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
+import eu.kanade.tachiyomi.ui.player.utils.VideoChip
 import eu.kanade.tachiyomi.ui.player.utils.applyVideoAspect
 import eu.kanade.tachiyomi.ui.reader.SaveImageNotifier
 import eu.kanade.tachiyomi.util.editBackground
@@ -204,6 +205,9 @@ private const val EXTRACTION_PERMITS = 2
 
 // Video index of a remembered video, resolved by title once its hoster is loaded.
 private const val REMEMBERED_VIDEO = -2
+
+// AniTenshi: a video of up to 720p plays fine without the video chip, so it is never swapped for a lower quality.
+private const val PIXELS_THE_PROCESSOR_READS = 1280 * 720
 
 // Leaves several minutes of a regular episode to get the next one ready.
 private const val PRELOAD_NEXT_EPISODE_PROGRESS = 0.75
@@ -2435,9 +2439,64 @@ class PlayerViewModel(
         }
     }
 
+    // AniTenshi: the video picked by hand for the episode with this id, which plays even when it's too big
+    @Volatile
+    private var pickedByHand: Pair<Long?, LastPlayedVideo>? = null
+    private var sizeCheckedPlaybackId = -1
+
+    /**
+     * AniTenshi: a video too big for the device's video chip is left to the processor, which can't keep up on a Fire TV
+     * Stick: sound and picture drift apart. The same server's next quality is played instead, from the same point,
+     * unless the user picked this one. It can't be told before opening it: a "1080p" can be 1920x1440.
+     */
+    fun leaveVideoTooBigForChip(playbackId: Int) {
+        if (playbackId != this.playbackId || playbackId == sizeCheckedPlaybackId) return
+        if (mpv.getPropertyString("hwdec") == "no") return
+        val decoder = mpv.getPropertyString("hwdec-current") ?: return
+        val codec = mpv.getPropertyString("current-tracks/video/codec") ?: return
+        val width = mpv.getPropertyInt("video-params/w") ?: return
+        val height = mpv.getPropertyInt("video-params/h") ?: return
+        sizeCheckedPlaybackId = playbackId
+        if (decoder != "no" || width * height <= PIXELS_THE_PROCESSOR_READS) return
+
+        viewModelScope.launchIO {
+            if (VideoChip.reads(codec, width, height) != false) return@launchIO
+            // The file is still being set up: its tracks and the pause while loading aren't the next video's
+            isLoadingEpisode.first { !it }
+            pausedState.first { it == null }
+            videoSelectionMutex.withLock {
+                if (playbackId != this@PlayerViewModel.playbackId || isLoadingEpisode.value) return@launchIO
+                val playing = selectedVideo() ?: return@launchIO
+                if (pickedByHand == currentEpisode.value?.id to playing) return@launchIO
+                val (hosterIdx, videoIdx) = _selectedHosterVideoIndex.value
+                val hoster = _hosterState.value.getOrNull(hosterIdx) as? HosterState.Ready ?: return@launchIO
+                val lighterIdx = HosterLoader.selectLighter(hoster, videoIdx) { scale ->
+                    VideoChip.reads(codec, (width * scale).roundToInt(), (height * scale).roundToInt()) == true
+                } ?: return@launchIO
+
+                logcat { "${width}x$height is too big for the video chip, switching to a lower quality" }
+                val quality = HosterLoader.qualityOf(hoster.videoList[lighterIdx])
+                eventChannel.trySend(
+                    Event.ShowToast(
+                        context.stringResource(TLMR.strings.anitenshi_player_video_too_big, "${quality}p"),
+                    ),
+                )
+                // To go back to if the lower quality can't be opened
+                videoBeforeManualPick = hosterIdx to videoIdx
+                if (!loadVideo(currentSource.value, hosterIdx, lighterIdx)) {
+                    videoBeforeManualPick = null
+                    updateIsLoadingEpisode(false)
+                    setPausedState()
+                }
+            }
+        }
+    }
+
     fun onVideoClicked(hosterIndex: Int, videoIndex: Int) {
         val hosterState = _hosterState.value.getOrNull(hosterIndex) as? HosterState.Ready ?: return
         if (videoIndex !in hosterState.videoList.indices) return
+        pickedByHand =
+            currentEpisode.value?.id to LastPlayedVideo(hosterState.name, hosterState.videoList[videoIndex].videoTitle)
 
         val playing = _selectedHosterVideoIndex.value
         videoBeforeManualPick = playing.takeIf {

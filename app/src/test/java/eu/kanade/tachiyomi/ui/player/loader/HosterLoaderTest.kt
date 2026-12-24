@@ -127,6 +127,65 @@ class HosterLoaderTest {
         assertEquals(-1 to -1, HosterLoader.selectNextInOrder(states))
     }
 
+    @Test
+    fun `a video too big for the device gives way to the next quality that fits`() {
+        val hoster = ready("Server", video("360p"), video("2160p"), video("1080p"), video("720p"))
+
+        assertEquals(3, HosterLoader.selectLighter(hoster, playingIdx = 2) { true })
+        // 2160p would really be 2880 lines here, and only a quality up to 1088 lines fits
+        assertEquals(3, HosterLoader.selectLighter(hoster, playingIdx = 1) { scale -> 2880 * scale <= 1088 })
+    }
+
+    @Test
+    fun `the lowest quality is tried when none is known to fit`() {
+        val hoster = ready("Server", video("1080p"), video("720p"), video("480p"))
+
+        assertEquals(2, HosterLoader.selectLighter(hoster, playingIdx = 0) { false })
+    }
+
+    @Test
+    fun `the lowest quality stays, however big it is`() {
+        val hoster = ready("Server", video("1080p"), video("720p"))
+
+        assertNull(HosterLoader.selectLighter(hoster, playingIdx = 1) { true })
+        assertNull(HosterLoader.selectLighter(ready("Server", video("Video"), video("720p")), playingIdx = 0) { true })
+    }
+
+    @Test
+    fun `a lighter video is one of the same server and in the same language`() {
+        val mixed = ready(
+            Hoster.NO_HOSTER_LIST,
+            video("Voe - 1080p (Sub) - 1.2 GB"),
+            video("Voe - 720p (Dub) - 700 MB"),
+            video("Okru - 720p (Sub) - 700 MB"),
+            video("Voe - 480p (Sub) - 300 MB"),
+        )
+
+        assertEquals(3, HosterLoader.selectLighter(mixed, playingIdx = 0) { true })
+    }
+
+    @Test
+    fun `a quality that failed is not tried again`() {
+        val hoster = ready(
+            "Server",
+            video("Full HD 1080p"),
+            video("HD 720p"),
+            video("SD 480p"),
+            states = listOf(Video.State.READY, Video.State.ERROR, Video.State.QUEUE),
+        )
+
+        assertEquals(2, HosterLoader.selectLighter(hoster, playingIdx = 0) { true })
+    }
+
+    @Test
+    fun `the quality is read from the title unless the source gives it`() {
+        assertEquals(1080, HosterLoader.qualityOf(video("Okru:1080p60")))
+        assertEquals(1080, HosterLoader.qualityOf(video("1920x1080 AAC")))
+        assertEquals(2160, HosterLoader.qualityOf(video("4K HEVC")))
+        assertEquals(720, HosterLoader.qualityOf(Video(videoTitle = "Mirror 1080p", resolution = 720)))
+        assertNull(HosterLoader.qualityOf(video("Episode 1080")))
+    }
+
     private fun video(url: String, preferred: Boolean = false) =
         Video(videoUrl = "https://cdn.example/$url", videoTitle = url, preferred = preferred)
 

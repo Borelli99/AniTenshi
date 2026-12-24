@@ -77,6 +77,7 @@ import coil3.compose.AsyncImage
 import eu.kanade.presentation.browse.components.FilterPill
 import eu.kanade.presentation.components.CardEntryArrow
 import eu.kanade.presentation.components.CardGroup
+import eu.kanade.presentation.components.TypedQueries
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.components.goldButtonHalo
 import eu.kanade.presentation.updates.UpdatesProgress
@@ -100,6 +101,7 @@ import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.FocusHaloOnly
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.plus
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.showSoftKeyboard
 
@@ -223,25 +225,36 @@ fun GlobalSearchField(
     val currentOnChangeSearchQuery by rememberUpdatedState(onChangeSearchQuery)
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    // The keyboard opens by itself only on an empty search, as before; null is the migration still loading
+    val openKeyboard = remember { searchQuery?.isEmpty() == true }
+    val television = rememberTelevisionTextField(typeAtOnce = openKeyboard)
 
     // Same two-way link with the query as SearchToolbar
+    val typedQueries = remember { TypedQueries() }
     LaunchedEffect(fieldState) {
         snapshotFlow { fieldState.text.toString() }
             .drop(1)
-            .collect { currentOnChangeSearchQuery(it) }
+            .collect {
+                typedQueries.typed(it)
+                currentOnChangeSearchQuery(it)
+            }
     }
     LaunchedEffect(searchQuery) {
         val query = searchQuery.orEmpty()
-        if (query != fieldState.text.toString()) {
+        if (typedQueries.mustShow(query, text = fieldState.text.toString())) {
             fieldState.setTextAndPlaceCursorAtEnd(query)
         }
     }
 
     val searchAndClearFocus: () -> Unit = f@{
         val query = fieldState.text.toString()
-        if (query.isBlank()) return@f
+        if (query.isBlank()) {
+            // On a TV the keyboard covers the page: its search key closes it even with nothing to search
+            television.stopTyping()
+            return@f
+        }
         onSearch(query)
-        focusManager.clearFocus()
+        if (!television.stopTyping()) focusManager.clearFocus()
         keyboardController?.hide()
     }
 
@@ -249,11 +262,17 @@ fun GlobalSearchField(
     BasicTextField(
         state = fieldState,
         modifier = modifier
+            .then(
+                if (television.isTelevision) {
+                    television.framed(shape, gap = 1.dp)
+                } else {
+                    Modifier
+                        .showSoftKeyboard(openKeyboard)
+                        .clearFocusOnSoftKeyboardHide()
+                },
+            )
             .focusRequester(focusRequester)
-            .runOnEnterKeyPressed(action = searchAndClearFocus)
-            // The keyboard opens by itself only on an empty search, as before; null is the migration still loading
-            .showSoftKeyboard(remember { searchQuery?.isEmpty() == true })
-            .clearFocusOnSoftKeyboardHide(),
+            .runOnEnterKeyPressed(action = searchAndClearFocus),
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = { searchAndClearFocus() },
@@ -296,8 +315,9 @@ fun GlobalSearchField(
                     IconButton(
                         onClick = {
                             fieldState.clearText()
-                            focusRequester.requestFocus()
+                            if (television.isTelevision) television.startTyping() else focusRequester.requestFocus()
                         },
+                        modifier = television.buttonModifier,
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Close,

@@ -19,6 +19,7 @@ import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Composable
 fun RemoveEntryDialog(
@@ -98,11 +99,16 @@ fun SavedSearchCreateDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(text = stringResource(TLMR.strings.save_search)) },
         text = {
+            // On a TV the arrows move past the field, OK writes in it
+            val television = rememberTelevisionTextField()
             OutlinedTextField(
                 value = textFieldValue,
                 onValueChange = { textFieldValue = it },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(television.modifier),
+                interactionSource = television.interactionSource,
                 placeholder = {
                     Text(text = stringResource(TLMR.strings.save_search_hint))
                 },

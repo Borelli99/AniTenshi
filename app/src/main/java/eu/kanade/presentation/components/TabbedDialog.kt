@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
@@ -31,6 +33,10 @@ import mihon.icons.materialsymbols.rounded.MoreVert
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.FocusHaloOnly
+import tachiyomi.presentation.core.util.focusHaloInside
+
+private val TabShape = RoundedCornerShape(20.dp)
 
 object TabbedDialogPaddings {
     val Horizontal = 24.dp
@@ -62,12 +68,18 @@ fun TabbedDialog(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     tabTitles.fastForEachIndexed { index, tab ->
-                        Tab(
-                            selected = pagerState.currentPage == index,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                            text = { TabText(text = tab) },
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurface,
-                        )
+                        // AniTenshi: a round ring for the remote control: the panel's corner cut a square one
+                        FocusHaloOnly {
+                            Tab(
+                                selected = pagerState.currentPage == index,
+                                onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                                modifier = Modifier
+                                    .focusHaloInside(TabShape)
+                                    .clip(TabShape),
+                                text = { TabText(text = tab) },
+                                unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                     }
                 }
 

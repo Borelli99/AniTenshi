@@ -34,6 +34,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Composable
 fun CategoryCreateDialog(
@@ -68,9 +69,13 @@ fun CategoryCreateDialog(
             Text(text = stringResource(MR.strings.action_add_category))
         },
         text = {
+            // On a TV the arrows move past the field, OK writes in it
+            val television = rememberTelevisionTextField()
             OutlinedTextField(
                 modifier = Modifier
-                    .focusRequester(focusRequester),
+                    .focusRequester(focusRequester)
+                    .then(television.modifier),
+                interactionSource = television.interactionSource,
                 value = name,
                 onValueChange = { name = it },
                 label = {
@@ -130,8 +135,12 @@ fun CategoryRenameDialog(
             Text(text = stringResource(MR.strings.action_rename_category))
         },
         text = {
+            val television = rememberTelevisionTextField()
             OutlinedTextField(
-                modifier = Modifier.focusRequester(focusRequester),
+                modifier = Modifier
+                    .focusRequester(focusRequester)
+                    .then(television.modifier),
+                interactionSource = television.interactionSource,
                 value = name,
                 onValueChange = {
                     valueHasChanged = name != it

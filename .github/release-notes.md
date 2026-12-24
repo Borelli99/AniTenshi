@@ -7,4 +7,5 @@
 - **Servers**: reloading them no longer brings back the old links (from Animetail).
 - **Mullvad DNS** is gone, since the service was shut down: if you used it, you now have Quad9 (from Animetail).
 - **Videos too big for the device**, like some on a Fire TV Stick HD, no longer stutter: the player moves to a lower quality by itself, unless you picked that one.
-- **TV**: the downloads page no longer calls it a tablet.
+- **TV**: you can leave a search without typing anything (Back closes the keyboard, OK opens it), the outline of the selected button is no longer cut, and the downloads page no longer calls it a tablet.
+- **Search**: typing fast no longer loses letters.

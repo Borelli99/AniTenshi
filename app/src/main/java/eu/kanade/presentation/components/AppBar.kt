@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -72,7 +73,9 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.secondaryInk
+import tachiyomi.presentation.core.util.TelevisionTextField
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 import tachiyomi.presentation.core.util.showSoftKeyboard
@@ -387,20 +390,28 @@ fun SearchToolbar(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val focusRequester = remember { FocusRequester() }
+    var televisionField by remember { mutableStateOf<TelevisionTextField?>(null) }
     val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
     val currentOnChangeSearchQuery by rememberUpdatedState(onChangeSearchQuery)
     val searchOpen by rememberUpdatedState(searchQuery != null)
 
+    val typedQueries = remember { TypedQueries() }
     LaunchedEffect(searchFieldState) {
         snapshotFlow { searchFieldState.text.toString() }
             .drop(1)
-            .collect { if (searchOpen) currentOnChangeSearchQuery(it) }
+            .collect {
+                if (searchOpen) {
+                    typedQueries.typed(it)
+                    currentOnChangeSearchQuery(it)
+                }
+            }
     }
     LaunchedEffect(searchQuery) {
         when {
             searchQuery == null -> searchFieldState.clearText()
 
-            searchQuery != searchFieldState.text.toString() -> {
+            // AniTenshi: not when the page only answers to what was typed
+            typedQueries.mustShow(searchQuery, text = searchFieldState.text.toString()) -> {
                 searchFieldState.setTextAndPlaceCursorAtEnd(searchQuery)
             }
         }
@@ -411,14 +422,21 @@ fun SearchToolbar(
         titleContent = {
             if (searchQuery == null) return@AppBar titleContent()
 
+            val openKeyboard = remember { searchQuery.isEmpty() }
+            val television = rememberTelevisionTextField(typeAtOnce = openKeyboard)
+            LaunchedEffect(television) { televisionField = television }
             val keyboardController = LocalSoftwareKeyboardController.current
             val focusManager = LocalFocusManager.current
 
             val searchAndClearFocus: () -> Unit = f@{
                 val query = searchFieldState.text.toString()
-                if (query.isBlank()) return@f
+                if (query.isBlank()) {
+                    // On a TV the keyboard covers the page: its search key closes it even with nothing to search
+                    television.stopTyping()
+                    return@f
+                }
                 onSearch(query)
-                focusManager.clearFocus()
+                if (!television.stopTyping()) focusManager.clearFocus()
                 keyboardController?.hide()
             }
 
@@ -426,10 +444,18 @@ fun SearchToolbar(
                 state = searchFieldState,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (television.isTelevision) {
+                            // Almost as tall as the bar: a ring outside it would be cut
+                            television.framed(RoundedCornerShape(12.dp), gap = (-2).dp)
+                        } else {
+                            Modifier
+                                .showSoftKeyboard(openKeyboard)
+                                .clearFocusOnSoftKeyboardHide()
+                        },
+                    )
                     .focusRequester(focusRequester)
-                    .runOnEnterKeyPressed(action = searchAndClearFocus)
-                    .showSoftKeyboard(remember { searchQuery.isEmpty() })
-                    .clearFocusOnSoftKeyboardHide(),
+                    .runOnEnterKeyPressed(action = searchAndClearFocus),
                 textStyle = MaterialTheme.typography.titleMedium.copy(
                     color = MaterialTheme.colorScheme.onBackground,
                     fontWeight = FontWeight.Normal,
@@ -504,7 +530,12 @@ fun SearchToolbar(
                             onClick = {
                                 searchFieldState.clearText()
                                 onClick()
-                                focusRequester.requestFocus()
+                                val television = televisionField
+                                if (television?.isTelevision == true) {
+                                    television.startTyping()
+                                } else {
+                                    focusRequester.requestFocus()
+                                }
                             },
                         ) {
                             Icon(

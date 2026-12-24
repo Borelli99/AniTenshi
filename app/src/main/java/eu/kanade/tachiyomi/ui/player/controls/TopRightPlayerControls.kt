@@ -102,6 +102,7 @@ fun TopRightPlayerControls(
             onLongClick = onSubtitlesLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,
             modifier = Modifier.playerTvFocus(tvFocus, "subtitles"),
+            inPill = true,
         )
         ControlsButton(
             icon = Icons.Default.Audiotrack,
@@ -109,6 +110,7 @@ fun TopRightPlayerControls(
             onLongClick = onAudioLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,
             modifier = Modifier.playerTvFocus(tvFocus, "audio"),
+            inPill = true,
         )
         if (isEpisodeOnline == true) {
             ControlsButton(
@@ -117,6 +119,7 @@ fun TopRightPlayerControls(
                 onLongClick = onQualityClick,
                 horizontalSpacing = MaterialTheme.padding.mediumSmall,
                 modifier = Modifier.playerTvFocus(tvFocus, "quality"),
+                inPill = true,
             )
         }
         ControlsButton(
@@ -125,6 +128,7 @@ fun TopRightPlayerControls(
             onLongClick = onMoreLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,
             modifier = Modifier.playerTvFocus(tvFocus, "more"),
+            inPill = true,
         )
     }
 }

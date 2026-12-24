@@ -85,6 +85,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
@@ -101,9 +102,10 @@ fun AnimeTrackerSearch(
 ) {
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
+    val television = rememberTelevisionTextField()
     val dispatchQueryAndClearFocus: () -> Unit = {
         onDispatchQuery()
-        focusManager.clearFocus()
+        if (!television.stopTyping()) focusManager.clearFocus()
     }
 
     Scaffold(
@@ -124,6 +126,9 @@ fun AnimeTrackerSearch(
                             state = state,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                // Room for the ring, that the edge of the screen would cut
+                                .padding(end = if (television.isTelevision) 8.dp else 0.dp)
+                                .then(television.framed(RoundedCornerShape(12.dp), gap = 8.dp))
                                 .focusRequester(focusRequester)
                                 .runOnEnterKeyPressed(action = dispatchQueryAndClearFocus),
                             textStyle = MaterialTheme.typography.bodyLarge
@@ -149,7 +154,11 @@ fun AnimeTrackerSearch(
                             IconButton(
                                 onClick = {
                                     state.clearText()
-                                    focusRequester.requestFocus()
+                                    if (television.isTelevision) {
+                                        television.startTyping()
+                                    } else {
+                                        focusRequester.requestFocus()
+                                    }
                                 },
                             ) {
                                 Icon(

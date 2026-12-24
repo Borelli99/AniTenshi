@@ -27,6 +27,7 @@ import mihon.icons.materialsymbols.rounded.Cancel
 import mihon.icons.materialsymbols.rounded.Error
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Composable
 fun EditTextPreferenceWidget(
@@ -69,6 +70,8 @@ fun EditTextPreferenceWidget(
                 }
             },
             text = {
+                // On a TV the arrows move past the field, OK writes in it
+                val television = rememberTelevisionTextField()
                 OutlinedTextField(
                     value = textFieldValue,
                     onValueChange = { textFieldValue = it },
@@ -76,7 +79,10 @@ fun EditTextPreferenceWidget(
                         if ((textFieldValue.text.isBlank() && !canBeBlank) || !validate(textFieldValue.text)) {
                             Icon(imageVector = MaterialSymbols.Rounded.Error, contentDescription = null)
                         } else {
-                            IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
+                            IconButton(
+                                onClick = { textFieldValue = TextFieldValue("") },
+                                modifier = television.buttonModifier,
+                            ) {
                                 Icon(imageVector = MaterialSymbols.Rounded.Cancel, contentDescription = null)
                             }
                         }
@@ -89,7 +95,10 @@ fun EditTextPreferenceWidget(
                     keyboardOptions = keyboardOptions,
                     isError = (textFieldValue.text.isBlank() && !canBeBlank) || !validate(textFieldValue.text),
                     singleLine = singleLine,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(television.modifier),
+                    interactionSource = television.interactionSource,
                 )
             },
             properties = DialogProperties(

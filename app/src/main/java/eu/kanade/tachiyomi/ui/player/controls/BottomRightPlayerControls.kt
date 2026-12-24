@@ -120,6 +120,7 @@ fun PlayerPipAspectPill(
                 Icons.Default.PictureInPictureAlt,
                 onClick = onPipClick,
                 horizontalSpacing = buttonSpacing,
+                inPill = true,
             )
         }
 
@@ -127,6 +128,7 @@ fun PlayerPipAspectPill(
             Icons.Default.AspectRatio,
             onClick = onAspectClick,
             horizontalSpacing = buttonSpacing,
+            inPill = true,
         )
     }
 }

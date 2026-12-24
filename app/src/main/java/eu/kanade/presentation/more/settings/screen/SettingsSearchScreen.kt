@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -64,6 +65,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 
 @Composable
@@ -73,6 +75,7 @@ fun SettingsSearchScreen(isPlayer: Boolean = false) {
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
+    val television = rememberTelevisionTextField(typeAtOnce = true)
 
     // Hide keyboard on change screen
     DisposableEffect(Unit) {
@@ -83,17 +86,19 @@ fun SettingsSearchScreen(isPlayer: Boolean = false) {
 
     // Hide keyboard on outside text field is touched
     LaunchedEffect(listState.isScrollInProgress) {
-        if (listState.isScrollInProgress) {
+        // On a TV the list scrolls because the selection moves in it
+        if (listState.isScrollInProgress && !television.isTelevision) {
             focusManager.clearFocus()
         }
     }
 
     // Request text field focus on launch
     LaunchedEffect(focusRequester) {
-        focusRequester.requestFocus()
+        if (!television.isTelevision) focusRequester.requestFocus()
     }
 
     val textFieldState = rememberTextFieldState()
+    val stopTyping: () -> Unit = { if (!television.stopTyping()) focusManager.clearFocus() }
     Scaffold(
         topBar = {
             Column {
@@ -110,13 +115,16 @@ fun SettingsSearchScreen(isPlayer: Boolean = false) {
                             state = textFieldState,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                // Room for the ring, that the edge of the screen would cut
+                                .padding(end = if (television.isTelevision) 8.dp else 0.dp)
+                                .then(television.framed(RoundedCornerShape(12.dp), gap = 8.dp))
                                 .focusRequester(focusRequester)
-                                .runOnEnterKeyPressed(action = focusManager::clearFocus),
+                                .runOnEnterKeyPressed(action = stopTyping),
                             textStyle = MaterialTheme.typography.bodyLarge
                                 .copy(color = MaterialTheme.colorScheme.onSurface),
                             lineLimits = TextFieldLineLimits.SingleLine,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            onKeyboardAction = { focusManager.clearFocus() },
+                            onKeyboardAction = { stopTyping() },
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             decorator = {
                                 if (textFieldState.text.isEmpty()) {

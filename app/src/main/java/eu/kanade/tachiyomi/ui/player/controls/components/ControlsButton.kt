@@ -48,6 +48,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.util.FocusHaloDefaults
 import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHalo
+import tachiyomi.presentation.core.util.focusHaloInBar
 
 @Composable
 fun ControlsButton(
@@ -60,6 +61,8 @@ fun ControlsButton(
     iconSize: Dp = 20.dp,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    /** AniTenshi: one of the buttons of a [playerPill]: its focus ring stays inside the pill. */
+    inPill: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val clickEvent = LocalPlayerButtonsClickEvent.current
@@ -68,7 +71,7 @@ fun ControlsButton(
     Box(
         modifier = modifier
             // AniTenshi: the gold focus halo (remote control, keyboard)
-            .focusHalo(CircleShape)
+            .then(if (inPill) Modifier.focusHaloInBar() else Modifier.focusHalo(CircleShape))
             .combinedClickable(
                 enabled = enabled,
                 onClick = {
@@ -106,6 +109,8 @@ fun ControlsButton(
     onLongClick: () -> Unit = {},
     color: Color = Color.White,
     horizontalSpacing: Dp = MaterialTheme.padding.medium,
+    /** AniTenshi: one of the buttons of a [playerPill]: its focus ring stays inside the pill. */
+    inPill: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -113,7 +118,7 @@ fun ControlsButton(
     Box(
         modifier = modifier
             // AniTenshi: the gold focus halo (remote control, keyboard)
-            .focusHalo(CircleShape)
+            .then(if (inPill) Modifier.focusHaloInBar() else Modifier.focusHalo(CircleShape))
             .combinedClickable(
                 onClick = {
                     clickEvent()

@@ -79,6 +79,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Serializable
 data object SettingsTrackingScreen : SearchableSettings {
@@ -420,10 +421,14 @@ data object SettingsTrackingScreen : SearchableSettings {
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // On a TV the arrows move past the fields, OK writes in them
+                    val usernameTelevision = rememberTelevisionTextField()
                     OutlinedTextField(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .semantics { contentType = ContentType.Username + ContentType.EmailAddress },
+                            .semantics { contentType = ContentType.Username + ContentType.EmailAddress }
+                            .then(usernameTelevision.modifier),
+                        interactionSource = usernameTelevision.interactionSource,
                         state = username,
                         label = { Text(text = stringResource(uNameStringRes)) },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -432,14 +437,20 @@ data object SettingsTrackingScreen : SearchableSettings {
                     )
 
                     var hidePassword by remember { mutableStateOf(true) }
+                    val passwordTelevision = rememberTelevisionTextField()
                     OutlinedSecureTextField(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .semantics { contentType = ContentType.Password },
+                            .semantics { contentType = ContentType.Password }
+                            .then(passwordTelevision.modifier),
+                        interactionSource = passwordTelevision.interactionSource,
                         state = password,
                         label = { Text(text = stringResource(MR.strings.password)) },
                         trailingIcon = {
-                            IconButton(onClick = { hidePassword = !hidePassword }) {
+                            IconButton(
+                                onClick = { hidePassword = !hidePassword },
+                                modifier = passwordTelevision.buttonModifier,
+                            ) {
                                 Icon(
                                     imageVector = if (hidePassword) {
                                         MaterialSymbols.Rounded.Visibility

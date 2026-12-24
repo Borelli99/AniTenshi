@@ -116,11 +116,13 @@ fun PlayerLockRotationSpeedPill(
                 Icons.Default.LockOpen,
                 onClick = onLockControls,
                 horizontalSpacing = buttonSpacing,
+                inPill = true,
             )
             ControlsButton(
                 icon = Icons.Default.ScreenRotation,
                 onClick = onCycleRotation,
                 horizontalSpacing = buttonSpacing,
+                inPill = true,
             )
         }
         // Tap: a slider above the button (Animetail #528); long press: the playback speed sheet, as before
@@ -132,6 +134,7 @@ fun PlayerLockRotationSpeedPill(
                 onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
                 horizontalSpacing = buttonSpacing,
                 modifier = Modifier.playerTvFocus(tvFocus, "speed"),
+                inPill = true,
             )
             PlaybackSpeedDropdown(
                 expanded = speedMenuExpanded,

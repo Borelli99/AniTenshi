@@ -70,7 +70,8 @@ fun Surface(
                 )
                 .combinedClickable(
                     interactionSource = interactionSource,
-                    indication = ripple(),
+                    // AniTenshi: the TV's focus ring follows the shape, or the clip cut its corners away
+                    indication = ripple(focusRingShape = shape),
                     enabled = enabled,
                     role = Role.Button,
                     onLongClick = onLongClick,

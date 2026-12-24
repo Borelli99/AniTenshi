@@ -18,7 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -67,6 +70,16 @@ object FocusHaloDefaults {
     /** Night blue on both sides of the ring, so it stands out on light and yellow pictures too. */
     internal val Edge = Color(0xFF100B2C)
     internal val EdgeWidth = 1.5.dp
+}
+
+/**
+ * How much an element of [width] x [height] is enlarged when [scale] is asked: never more than [room] on each side,
+ * up to the middle of its ring. A button as wide as the page came out of the ring at both ends.
+ */
+internal fun haloScale(scale: Float, width: Float, height: Float, room: Float): Float {
+    val longest = maxOf(width, height)
+    if (scale <= 1f || longest <= 0f) return scale
+    return minOf(scale, 1f + room.coerceAtLeast(0f) * 2f / longest)
 }
 
 /**
@@ -187,14 +200,15 @@ private class FocusHaloNode(
         val areaInset = inset.toPx()
         val areaWidth = size.width - areaInset * 2f
         val areaHeight = if (coverRatio > 0f) areaWidth / coverRatio else size.height - areaInset * 2f
+        // The ring's centre line, as far out as the gap plus half the stroke
+        val grow = gap.toPx() + stroke / 2f
         // Enlarged only as drawn, from the centre of that area. With the size of a layer the element would be larger
         // for the arrows too, and from a cover the arrow down went to the one beside it if its title was longer.
-        scale(1f + (scale - 1f) * visible, pivot = Offset(size.width / 2f, areaInset + areaHeight / 2f)) {
+        val enlarged = haloScale(scale, areaWidth, areaHeight, room = grow)
+        scale(1f + (enlarged - 1f) * visible, pivot = Offset(size.width / 2f, areaInset + areaHeight / 2f)) {
             this@draw.drawContent()
         }
         val area = Size(areaWidth, areaHeight)
-        // The ring's centre line, as far out as the gap plus half the stroke
-        val grow = gap.toPx() + stroke / 2f
         val outline = ringOutline(area, grow)
         translate(areaInset - grow, areaInset - grow) {
             if (fill > 0f) drawOutline(outline, color = color, alpha = visible * fill)
@@ -240,6 +254,31 @@ fun Modifier.focusHaloInside(
     inset = FocusHaloDefaults.Gap + FocusHaloDefaults.StrokeWidth,
     fill = 0.14f,
 )
+
+/**
+ * AniTenshi: the focus halo of a button in a bar as tall as the button (the player's pills): a ring outside it crossed
+ * the edge of the bar. This one stays inside, round for an icon and as long as the text for a text.
+ */
+fun Modifier.focusHaloInBar(color: Color = FocusHaloDefaults.Gold): Modifier = focusHalo(
+    shape = BarRingShape,
+    color = color,
+    scale = 1f,
+    gap = -(FocusHaloDefaults.StrokeWidth + FocusHaloDefaults.EdgeWidth + BarRingMargin),
+)
+
+/** Between the ring of a button and the edge of its bar. */
+private val BarRingMargin = 2.dp
+
+/** Round ends, and never narrower than tall: the buttons of a bar are, and their ring would be an oval. */
+private val BarRingShape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val width = maxOf(size.width, size.height)
+        val left = (size.width - width) / 2f
+        return Outline.Rounded(
+            RoundRect(Rect(left, 0f, left + width, size.height), CornerRadius(size.height / 2f)),
+        )
+    }
+}
 
 /**
  * AniTenshi: the tap ripple alone, for elements with a focus halo: the halo already shows the focus, and the ring of

@@ -34,6 +34,7 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.SettingsDiscordAccountsRoute
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Serializable
 data object SettingsDiscordScreen : SearchableSettings {
@@ -97,13 +98,18 @@ data object SettingsDiscordScreen : SearchableSettings {
                 title = { Text(stringResource(R.string.anitenshi_settings_discord_custom_message)) },
                 text = {
                     Column {
+                        // On a TV the arrows move past the field, OK writes in it
+                        val television = rememberTelevisionTextField()
                         OutlinedTextField(
                             value = tempCustomMessage,
                             onValueChange = { tempCustomMessage = it },
                             label = {
                                 Text(stringResource(R.string.anitenshi_settings_discord_custom_message_summary))
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(television.modifier),
+                            interactionSource = television.interactionSource,
                             singleLine = true,
                         )
                         TextButton(

@@ -221,7 +221,7 @@ class MangaViewModel(
     internal var isFromChangeCategory: Boolean = false
 
     internal val autoOpenTrack: Boolean
-        get() = successState?.trackingAvailable == true && trackPreferences.trackOnAddingToLibrary.get()
+        get() = successState?.hasLoggedInTrackers == true && trackPreferences.trackOnAddingToLibrary.get()
 
     /**
      * Helper function to update the UI state only if it's currently in success state
@@ -1579,9 +1579,6 @@ class MangaViewModel(
 
             val filterActive: Boolean
                 get() = scanlatorFilterActive || manga.chaptersFiltered(downloadedOnly)
-
-            val trackingAvailable: Boolean
-                get() = trackingCount > 0
 
             /**
              * Applies the view filters to the list of chapters obtained from the database.

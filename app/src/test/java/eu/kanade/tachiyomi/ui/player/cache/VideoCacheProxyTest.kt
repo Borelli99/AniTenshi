@@ -119,6 +119,77 @@ class VideoCacheProxyTest {
     }
 
     @Test
+    fun `the start of the picture and of the first language is ready before the player asks for it`() =
+        runBlocking<Unit> {
+            val asked = CopyOnWriteArrayList<String>()
+            val videoProxy = VideoCacheProxy(
+                answering { request ->
+                    val path = request.url.encodedPath
+                    asked += path
+                    when {
+                        path == "/master.m3u8" -> "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nvideo.m3u8\n"
+                        path.endsWith(".m3u8") -> media(path.removeSurrounding("/", ".m3u8"))
+                        else -> "bytes of $path"
+                    }
+                },
+                VideoCacheStore(dir, { Long.MAX_VALUE }, blockSize = 10),
+                // As in incognito mode
+                cachingEnabled = { false },
+            )
+            val url = videoProxy.playlistWithAudio(
+                "https://cdn.example/master.m3u8",
+                listOf("it", "en").map { HlsAudio("https://cdn.example/$it.m3u8", it, it) },
+                headersOf(),
+            )!!
+            val playlist = read(url)
+            val italian = Regex("URI=\"([^\"]+)\"").find(playlist)!!.groupValues[1]
+            val video = playlist.trim().lines().last()
+            fun parts(list: String) = read(list).lines().filter { it.startsWith("http") }
+            asked.clear()
+
+            assertEquals("bytes of /it0.ts", read(parts(italian).first()))
+            assertEquals("bytes of /video0.ts", read(parts(video).first()))
+            assertEquals("of", read(parts(video).first(), range = "bytes=6-7"))
+            assertEquals(emptyList<String>(), asked)
+
+            assertEquals("bytes of /video1.ts", read(parts(video)[1]))
+            assertEquals(listOf("/video1.ts"), asked)
+
+            videoProxy.forgetStart()
+            assertEquals("bytes of /it0.ts", read(parts(italian).first()))
+            assertEquals(listOf("/video1.ts", "/it.m3u8", "/it0.ts"), asked)
+            assertEquals(emptyList<File>(), dir.walk().filter { it.isFile }.toList())
+        }
+
+    @Test
+    fun `the sound isn't made ready alone when the picture can't be`() = runBlocking<Unit> {
+        val asked = CopyOnWriteArrayList<String>()
+        val videoProxy = VideoCacheProxy(
+            answering { request ->
+                val path = request.url.encodedPath
+                asked += path
+                when {
+                    path.endsWith(".m3u8") -> media(path.removeSurrounding("/", ".m3u8"))
+                    path == "/video0.ts" -> null
+                    else -> "bytes of $path"
+                }
+            },
+            VideoCacheStore(dir, { Long.MAX_VALUE }, blockSize = 10),
+            cachingEnabled = { false },
+        )
+        val url = videoProxy.playlistWithAudio(
+            "https://cdn.example/video.m3u8",
+            listOf(HlsAudio("https://cdn.example/it.m3u8", "it", "it")),
+            headersOf(),
+        )!!
+        val italian = Regex("URI=\"([^\"]+)\"").find(read(url))!!.groupValues[1]
+        asked.clear()
+
+        assertEquals("bytes of /it0.ts", read(read(italian).lines().first { it.startsWith("http") }))
+        assertEquals(listOf("/it.m3u8", "/it0.ts"), asked)
+    }
+
+    @Test
     fun `subtitles are served as SubRip, read with the headers of the video`() = runBlocking<Unit> {
         val asked = mutableListOf<String?>()
         val videoProxy = VideoCacheProxy(
@@ -160,8 +231,13 @@ class VideoCacheProxyTest {
         assertEquals("https://cdn.example/a.m3u8", videoProxy.withoutPlaylistName("https://cdn.example/a.m3u8"))
     }
 
-    private fun read(url: String): String =
-        OkHttpClient().newCall(Request.Builder().url(url).build()).execute().use { it.body.string() }
+    private fun read(url: String, range: String? = null): String {
+        val request = Request.Builder().url(url).apply { range?.let { header("Range", it) } }.build()
+        return OkHttpClient().newCall(request).execute().use { it.body.string() }
+    }
+
+    private fun media(name: String) =
+        "#EXTM3U\n#EXTINF:4,\n${name}0.ts\n#EXTINF:4,\n${name}1.ts\n#EXT-X-ENDLIST\n"
 
     // Answers with the text given for a request, or 404 when there's none.
     private fun answering(text: (Request) -> String?): OkHttpClient = OkHttpClient.Builder()

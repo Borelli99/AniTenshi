@@ -7,6 +7,7 @@ import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.app.di.appGraph
@@ -24,6 +25,7 @@ import tachiyomi.core.common.util.system.logcat
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -69,6 +71,15 @@ class VideoCacheProxy(
 
     private class MadeFile(val text: String, val mimeType: String)
 
+    // AniTenshi: the start of the video last given to the player of another app by its URLs, see readStart
+    @Volatile
+    private var videoStart: Map<String, StartPart> = emptyMap()
+
+    private sealed interface StartPart {
+        class Playlist(val playlist: CachedPlaylist) : StartPart
+        class Media(val bytes: ByteArray, val contentType: String?) : StartPart
+    }
+
     // Its own dispatcher, so the downloads ahead can be cancelled: interrupting a thread doesn't
     // stop a blocking read of a running call.
     private val prefetchClient = client.newBuilder().dispatcher(Dispatcher()).build()
@@ -101,19 +112,79 @@ class VideoCacheProxy(
         val (video, playable) = withContext(Dispatchers.IO) {
             val video = async { readPlaylist(videoUrl, requiredHeaders) }
             val playable = audios.map { audio ->
-                async { audio.url.toHttpUrlOrNull()?.let { readPlaylist(it, requiredHeaders) }?.let { audio } }
+                async { audio.url.toHttpUrlOrNull()?.let { readPlaylist(it, requiredHeaders) }?.let { audio to it } }
             }
             video.await() to playable.awaitAll().filterNotNull()
         }
         if (video == null || playable.isEmpty() || HlsPlaylist.listsAudio(video.body)) return null
-        val onlyVideo = HlsPlaylist.highestVariant(video.body, video.url.toHttpUrl()) ?: videoUrl
+        val variant = HlsPlaylist.highestVariant(video.body, video.url.toHttpUrl())
+        val onlyVideo = variant ?: videoUrl
+        val (firstAudio, firstAudioPlaylist) = playable.first()
+        videoStart = withContext(Dispatchers.IO) {
+            readStart(
+                playlists = mapOf(
+                    onlyVideo to if (variant == null) video else readPlaylist(variant, requiredHeaders),
+                    firstAudio.url.toHttpUrl() to firstAudioPlaylist,
+                ),
+                headers = requiredHeaders,
+            )
+        }
         val playlist = HlsPlaylist.withAudio(
             videoUrl = proxyUrl(onlyVideo.toString(), requiredHeaders = requiredHeaders) ?: return null,
-            audios = playable.map { audio ->
+            audios = playable.map { (audio, _) ->
                 audio.copy(url = proxyUrl(audio.url, requiredHeaders = requiredHeaders) ?: return null)
             },
         )
         return serve(MadeFile(playlist, HLS_MIME_TYPE), "index.m3u8")
+    }
+
+    /**
+     * Reads the start of these media [playlists] before the player asks for it. Samsung's player asks for the sound
+     * first, and when the picture isn't there a second later it plays the whole video without it. Kept in memory, as
+     * nothing can be written in incognito mode. Empty when a part is missing: the others alone would only make the
+     * sound come earlier.
+     */
+    private suspend fun readStart(
+        playlists: Map<HttpUrl, CachedPlaylist?>,
+        headers: Headers,
+    ): Map<String, StartPart> = coroutineScope {
+        val urls = playlists.values.map { playlist ->
+            playlist?.let { HlsPlaylist.start(it.body, it.url.toHttpUrl()) }.orEmpty()
+        }
+        if (urls.any { it.isEmpty() }) return@coroutineScope emptyMap()
+        val media = urls.flatten().distinct().map { url -> async { url to readStartPart(url, headers) } }.awaitAll()
+        val start = mutableMapOf<String, StartPart>()
+        media.forEach { (url, part) -> start[url.toString()] = part ?: return@coroutineScope emptyMap() }
+        playlists.forEach { (url, playlist) ->
+            // The list of a live video changes, it has to be asked again
+            if (playlist != null && HlsPlaylist.isStatic(playlist.body)) {
+                start[url.toString()] = StartPart.Playlist(playlist)
+            }
+        }
+        start
+    }
+
+    private fun readStartPart(url: HttpUrl, headers: Headers): StartPart.Media? {
+        val call = client.newCall(upstreamRequest(url, headers, 0))
+        call.timeout().timeout(START_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        return try {
+            call.execute().use { response ->
+                val source = response.body.source()
+                if (response.isSuccessful && !source.request(MAX_START_PART_BYTES + 1)) {
+                    StartPart.Media(source.readByteArray(), response.header("Content-Type"))
+                } else {
+                    null
+                }
+            }
+        } catch (e: IOException) {
+            logcat(LogPriority.WARN, e) { "Couldn't read the start of a video for the external player" }
+            null
+        }
+    }
+
+    /** AniTenshi: frees the memory of the start of the last video given to the player of another app. */
+    fun forgetStart() {
+        videoStart = emptyMap()
     }
 
     /**
@@ -238,11 +309,26 @@ class VideoCacheProxy(
             if (session.method == Method.HEAD) return headResponse(url, session.headers)
 
             return try {
-                serveResource(url, session.headers, cacheKey)
+                serveStart(url, session.headers) ?: serveResource(url, session.headers, cacheKey)
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Video cache proxy failed for $url" }
                 newFixedLengthResponse(BadGateway, MIME_PLAINTEXT, "")
             }
+        }
+
+        private fun serveStart(url: HttpUrl, requestHeaders: Map<String, String>): Response? {
+            val part = when (val part = videoStart[url.toString()] ?: return null) {
+                is StartPart.Playlist -> return playlistResponse(part.playlist, null, url)
+                is StartPart.Media -> part
+            }
+            val range = requestHeaders["range"]?.let { ByteRange.parse(it) ?: return null }
+            val start = range?.start ?: 0L
+            if (start >= part.bytes.size) return null
+            if (cachingEnabled() && prefetchEnabled()) {
+                prefetcher.onSegmentPlayed(url, withRequiredHeaders(url, forwardedHeaders(requestHeaders)))
+            }
+            val stream = part.bytes.inputStream().apply { skip(start) }
+            return rangeResponse(stream, CachedResourceInfo(part.bytes.size.toLong(), part.contentType), start, range)
         }
 
         private fun serveResource(url: HttpUrl, requestHeaders: Map<String, String>, cacheKey: String?): Response {
@@ -368,7 +454,7 @@ class VideoCacheProxy(
         }
 
         private fun rangeResponse(
-            stream: CachedRangeStream,
+            stream: InputStream,
             info: CachedResourceInfo,
             start: Long,
             range: ByteRange?,
@@ -683,6 +769,8 @@ class VideoCacheProxy(
         private const val MADE_FILE = "made"
         private const val MAX_SUBTITLES_BYTES = 8L * 1024 * 1024
         private const val SUBTITLES_TIMEOUT_SECONDS = 10L
+        private const val START_TIMEOUT_SECONDS = 15L
+        private const val MAX_START_PART_BYTES = 32L * 1024 * 1024
         private const val IDENTITY_SAMPLE_BYTES = 4096
         private const val OK = 200
         private const val PARTIAL_CONTENT = 206
@@ -782,6 +870,11 @@ class VideoCacheProxy(
          * with the video cache off too, then nothing is stored.
          */
         fun headerProxy(context: Context): VideoCacheProxy = instance(context)
+
+        /** AniTenshi: frees what was kept for the player of another app, if the proxy was ever started. */
+        fun forgetStart() {
+            sharedInstance?.forgetStart()
+        }
 
         /** Stops downloading ahead, if the proxy was ever started. */
         fun stopPrefetching() {

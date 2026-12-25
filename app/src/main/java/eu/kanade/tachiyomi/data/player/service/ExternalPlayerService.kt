@@ -9,6 +9,7 @@ import android.os.Build
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
@@ -18,7 +19,7 @@ import tachiyomi.i18n.tail.TLMR
 
 /**
  * AniTenshi: keeps the app awake while another player shows a video that goes through the app, see
- * [eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy]. Since Android 15 an app in the background is cut off from
+ * [VideoCacheProxy]. Since Android 15 an app in the background is cut off from
  * the network after a few seconds, and the video stopped there.
  */
 class ExternalPlayerService : Service() {
@@ -28,6 +29,11 @@ class ExternalPlayerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == ACTION_STOP || !showNotification()) stopSelf()
         return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        VideoCacheProxy.forgetStart()
+        super.onDestroy()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {

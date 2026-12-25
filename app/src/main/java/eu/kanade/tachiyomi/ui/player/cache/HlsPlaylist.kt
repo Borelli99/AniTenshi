@@ -62,6 +62,21 @@ object HlsPlaylist {
             .toList()
     }
 
+    /**
+     * AniTenshi: what a player needs to start the media [playlist]: its first segment, with the key and the
+     * initialization section that come before it. Empty when the segments are pieces of a larger file.
+     */
+    fun start(playlist: String, baseUrl: HttpUrl): List<HttpUrl> {
+        if ("#EXT-X-STREAM-INF" in playlist || "BYTERANGE" in playlist) return emptyList()
+        val lines = playlist.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        val first = lines.indexOfFirst { !it.startsWith("#") }
+        if (first == -1) return emptyList()
+        val before = lines.take(first)
+            .filter { it.startsWith(MAP_TAG) || it.startsWith(KEY_TAG) }
+            .mapNotNull { URI_ATTRIBUTE.find(it)?.groupValues?.get(1) }
+        return (before + lines[first]).mapNotNull { baseUrl.resolve(it) }.distinct()
+    }
+
     /** AniTenshi: whether the master [playlist] already lists the audio tracks of its video. */
     fun listsAudio(playlist: String): Boolean =
         playlist.lineSequence().any { it.startsWith(MEDIA_TAG) && "TYPE=AUDIO" in it }
@@ -134,6 +149,7 @@ object HlsPlaylist {
     )
 
     private const val MAP_TAG = "#EXT-X-MAP"
+    private const val KEY_TAG = "#EXT-X-KEY"
     private const val MEDIA_TAG = "#EXT-X-MEDIA"
     private const val AUDIO_GROUP = "audio"
 

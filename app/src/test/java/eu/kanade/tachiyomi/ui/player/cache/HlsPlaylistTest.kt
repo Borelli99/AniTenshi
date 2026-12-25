@@ -135,6 +135,24 @@ class HlsPlaylistTest {
     }
 
     @Test
+    fun `a media playlist starts from its first segment and what comes before it`() {
+        val base = "https://cdn.example/a/index.m3u8".toHttpUrl()
+        fun start(playlist: String) = HlsPlaylist.start(playlist, base).map { it.toString() }
+
+        assertEquals(
+            listOf("https://cdn.example/a/key", "https://cdn.example/a/init.mp4", "https://cdn.example/a/0.m4s"),
+            start(
+                "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n#EXT-X-MAP:URI=\"init.mp4\"\n" +
+                    "#EXTINF:4,\n0.m4s\n#EXT-X-KEY:METHOD=AES-128,URI=\"key2\"\n#EXTINF:4,\n1.m4s\n",
+            ),
+        )
+        // The whole file isn't the start
+        assertEquals(emptyList<String>(), start("#EXTM3U\n#EXTINF:4,\n#EXT-X-BYTERANGE:100@0\nall.ts\n"))
+        assertEquals(emptyList<String>(), start("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8\n"))
+        assertEquals(emptyList<String>(), start("#EXTM3U\n"))
+    }
+
+    @Test
     fun `the video and its languages go in one playlist, the first one being the default`() {
         val playlist = HlsPlaylist.withAudio(
             "http://proxy/video.m3u8",

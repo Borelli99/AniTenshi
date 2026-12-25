@@ -45,6 +45,9 @@ fun AniTenshiSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetMaxWidth = 560.dp,
+        // On a TV the list inside moves to follow the selection: at its top the panel took that for a finger dragging
+        // it down, and its last rows stayed off the screen
+        sheetGesturesEnabled = !isTelevision,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         dragHandle = if (isTelevision) null else ({ BottomSheetDefaults.DragHandle() }),
         properties = ModalBottomSheetProperties(

@@ -1,12 +1,13 @@
 ## What's new in AniTenshi 1.0.34
 
+- **Security**: the app checks the identity of every site again. A site whose certificate is wrong or expired no longer opens.
 - **TV: back where you were**: going back selects the title, button or setting you had opened, instead of the first one on the page.
 - **TV: faster start**: less work before the first screen and a shorter opening animation.
-- **TV**: the panel you open by holding OK starts from its first button, and the selection no longer covers the text when you choose a quality.
+- **TV: download icon**: the right arrow selects it, on episodes and chapters. Hold OK on it to choose the quality of an episode.
+- **TV**: the panel you open by holding OK starts from its first button, and holding OK on an episode no longer moves the selection.
+- **Episodes**: with some selected, Back cancels the selection instead of closing the page.
 - **Downloads**: a reload button where you choose the quality, for links that have expired (from Animetail).
 - **Failed downloads** can be started again from the episode and chapter lists while others are running.
 - **Servers**: an episode that came back without any is asked again to the source, instead of staying empty (from Animetail).
 - **Tracking**: the panel opens when you add a manga that isn't tracked yet, and never opens empty (from Animetail).
-- **Extensions**: the list updates when one is no longer in its store, and the content warning of newer ones is read (from Animetail).
-- **Discord**: logging out forgets the account, and its access keys stay out of the log (from Animetail).
-- **Manga**: chapter dates stay hidden when you turned them off (from Animetail).
+- **Smaller fixes** to extensions, Discord and chapter dates (from Animetail).

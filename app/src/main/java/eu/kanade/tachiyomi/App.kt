@@ -417,9 +417,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             LogcatLogger.loggers += FileLogcatLogger(FileLogcatLogger.currentFile(this), minLogPriority)
         }
 
-        initializeMigrator()
-        // AniTenshi: next-episode dates of the library for the "Upcoming" calendar, every 12 hours
-        AnimeAiringRefreshJob.setupTask(this)
+        // AniTenshi: not in the process of the error page. WorkManager doesn't exist there, and asking for it closed
+        // the page before it could show what had happened
+        if (isMainProcess()) {
+            initializeMigrator()
+            // AniTenshi: next-episode dates of the library for the "Upcoming" calendar, every 12 hours
+            AnimeAiringRefreshJob.setupTask(this)
+        }
         // AniTenshi: the sync on opening moved to onStart: the process also starts in the background
         // (library updates, notifications), and that isn't opening the app
     }

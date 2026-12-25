@@ -958,6 +958,7 @@ class MainActivity : BaseActivity() {
         const val SAVED_STATE_EPISODE_KEY = "saved_state_episode_key"
 
         private var externalPlayerResult: ActivityResultLauncher<Intent>? = null
+        private const val FIRE_TV_NO_PLAYER = "com.amazon.dummy.gallery"
 
         suspend fun startPlayerActivity(
             context: Context,
@@ -1026,6 +1027,9 @@ class MainActivity : BaseActivity() {
             // An update of the chosen player may have renamed the page its videos were sent to
             val samePlayer = intent.component?.let { Intent(intent).setComponent(null).setPackage(it.packageName) }
             val opened = listOfNotNull(intent, samePlayer).any { attempt ->
+                // A Fire TV without a video player answers with an empty page that closes at once
+                val answers = attempt.resolveActivity(context.packageManager)?.packageName
+                if (answers == FIRE_TV_NO_PLAYER) return@any false
                 try {
                     launcher.launch(attempt)
                     true

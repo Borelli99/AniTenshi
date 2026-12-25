@@ -1391,6 +1391,8 @@ private fun SharedAnimeBottomActionMenu(
 ) {
     EntryBottomActionMenu(
         visible = selected.isNotEmpty(),
+        selectedCount = selected.size,
+        selectedName = selected.singleOrNull()?.episode?.name,
         modifier = modifier.fillMaxWidth(fillFraction),
         onBookmarkClicked = {
             onMultiBookmarkClicked.invoke(selected.fastMap { it.episode }, true)

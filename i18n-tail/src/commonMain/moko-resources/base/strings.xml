@@ -1709,4 +1709,26 @@
     <string name="anitenshi_no_sources_pick_extension">To search you need an extension.</string>
     <string name="anitenshi_no_sources_turned_off">The sources of your extensions are turned off.</string>
     <string name="anitenshi_no_sources_turn_on">Turn on a source</string>
+    <!-- AniTenshi: the bar for the selected episodes, chapters and titles: the word under each icon, then the panel «More» -->
+    <string name="anitenshi_selection_bookmark">Bookmark</string>
+    <string name="anitenshi_selection_filler">Filler</string>
+    <string name="anitenshi_selection_date">Date</string>
+    <string name="anitenshi_selection_previous">Previous</string>
+    <string name="anitenshi_selection_player">Other player</string>
+    <string name="anitenshi_selection_play_external">Open in another player</string>
+    <string name="anitenshi_selection_play_external_hint">VLC, for example, or the one of the device</string>
+    <string name="anitenshi_selection_play_internal">Open in AniTenshi\'s player</string>
+    <string name="anitenshi_selection_previous_seen">Mark the previous ones as seen</string>
+    <string name="anitenshi_selection_previous_seen_hint">Every episode before this one</string>
+    <string name="anitenshi_selection_previous_read">Mark the previous ones as read</string>
+    <string name="anitenshi_selection_previous_read_hint">Every chapter before this one</string>
+    <string name="anitenshi_selection_mark_unseen_hint">Also forgets where you were</string>
+    <string name="anitenshi_selection_mark_filler">Mark as filler</string>
+    <string name="anitenshi_selection_mark_filler_hint">An episode that doesn\'t move the story forward</string>
+    <string name="anitenshi_selection_unmark_filler">Not a filler</string>
+    <string name="anitenshi_selection_change_date">Change the release date</string>
+    <string name="anitenshi_selection_delete_downloads">Delete the downloads</string>
+    <string name="anitenshi_selection_migrate_hint">Go on with the title on another source</string>
+    <string name="anitenshi_selection_reset_info_hint">Goes back to the title, author and plot given by the source</string>
+    <string name="anitenshi_selection_delete_title_hint">From the library, the device or both</string>
 </resources>

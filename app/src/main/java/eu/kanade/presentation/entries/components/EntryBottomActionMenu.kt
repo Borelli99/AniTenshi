@@ -1,93 +1,49 @@
 package eu.kanade.presentation.entries.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Input
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.NewLabel
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider
-import androidx.compose.material3.rememberTooltipState
-import androidx.compose.material3.ripple
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.EntryDownloadDropdownMenu
 import eu.kanade.presentation.entries.DownloadAction
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.util.system.rememberIsTelevision
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
-import mihon.icons.materialsymbols.rounded.BookmarkRemove
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.rounded.SwapCalls
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.focusHaloAroundIcon
-import tachiyomi.presentation.core.util.selectionBar
-import kotlin.time.Duration.Companion.seconds
 
+/**
+ * The bar for the selected episodes or chapters. A command that is null has nothing to do on them.
+ *
+ * @param selectedCount how many are selected.
+ * @param selectedName the name of the one selected, null when there are more.
+ */
 @Composable
 fun EntryBottomActionMenu(
     visible: Boolean,
     isManga: Boolean,
+    selectedCount: Int,
+    selectedName: String?,
     modifier: Modifier = Modifier,
     onBookmarkClicked: (() -> Unit)? = null,
     onRemoveBookmarkClicked: (() -> Unit)? = null,
@@ -102,252 +58,132 @@ fun EntryBottomActionMenu(
     onInternalClicked: (() -> Unit)? = null,
     onSetDateClicked: (() -> Unit)? = null,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically(expandFrom = Alignment.Bottom),
-        exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
-    ) {
-        val scope = rememberCoroutineScope()
-        val context = LocalContext.current
-        val playerPreferences = remember(context) { context.appGraph.playerPreferences }
-        Surface(
-            modifier = modifier.selectionBar(visible),
-            shape = MaterialTheme.shapes.large.copy(
-                bottomEnd = ZeroCornerSize,
-                bottomStart = ZeroCornerSize,
+    val context = LocalContext.current
+    val playerPreferences = remember(context) { context.appGraph.playerPreferences }
+    val usesExternalPlayer = playerPreferences.alwaysUseExternalPlayer().get()
+
+    val viewed = onMarkAsViewedClicked?.let { viewedCommand(isManga, selectedCount, it) }
+    val unviewed = onMarkAsUnviewedClicked?.let { unviewedCommand(isManga, selectedCount, it) }
+    val download = onDownloadClicked?.let { onClick ->
+        SelectionCommand(
+            icon = MaterialSymbols.Rounded.Download,
+            name = stringResource(MR.strings.action_download),
+            label = stringResource(MR.strings.action_download),
+            onClick = onClick,
+        )
+    }
+    val delete = onDeleteClicked?.let { onClick ->
+        SelectionCommand(
+            icon = MaterialSymbols.Rounded.Delete,
+            name = stringResource(MR.strings.action_delete),
+            label = stringResource(TLMR.strings.anitenshi_selection_delete_downloads),
+            isDestructive = true,
+            onClick = onClick,
+        )
+    }
+    val bookmark = when {
+        onBookmarkClicked != null -> SelectionCommand(
+            icon = MaterialSymbols.Rounded.BookmarkAdd,
+            name = stringResource(TLMR.strings.anitenshi_selection_bookmark),
+            label = stringResource(MR.strings.action_bookmark),
+            onClick = onBookmarkClicked,
+        )
+        onRemoveBookmarkClicked != null -> SelectionCommand(
+            icon = Icons.Filled.Bookmark,
+            name = stringResource(TLMR.strings.anitenshi_selection_bookmark),
+            label = stringResource(MR.strings.action_remove_bookmark),
+            isOn = true,
+            onClick = onRemoveBookmarkClicked,
+        )
+        else -> null
+    }
+
+    val play = when {
+        isManga -> null
+        onExternalClicked != null && !usesExternalPlayer -> SelectionCommand(
+            icon = Icons.AutoMirrored.Outlined.OpenInNew,
+            name = stringResource(TLMR.strings.anitenshi_selection_player),
+            label = stringResource(TLMR.strings.anitenshi_selection_play_external),
+            hint = stringResource(TLMR.strings.anitenshi_selection_play_external_hint),
+            onClick = onExternalClicked,
+        )
+        onInternalClicked != null && usesExternalPlayer -> SelectionCommand(
+            icon = Icons.AutoMirrored.Outlined.Input,
+            name = stringResource(TLMR.strings.anitenshi_selection_player),
+            label = stringResource(TLMR.strings.anitenshi_selection_play_internal),
+            onClick = onInternalClicked,
+        )
+        else -> null
+    }
+    val previous = onMarkPreviousAsViewedClicked?.let { onClick ->
+        SelectionCommand(
+            icon = ImageVector.vectorResource(R.drawable.ic_done_prev_24dp),
+            name = stringResource(TLMR.strings.anitenshi_selection_previous),
+            label = stringResource(
+                if (isManga) {
+                    TLMR.strings.anitenshi_selection_previous_read
+                } else {
+                    TLMR.strings.anitenshi_selection_previous_seen
+                },
             ),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            val haptic = LocalHapticFeedback.current
-            val confirm = remember {
-                mutableStateListOf(false, false, false, false, false, false, false, false, false, false, false, false)
-            }
-            var resetJob by remember { mutableStateOf<Job?>(null) }
-            val onLongClickItem: (Int) -> Unit = { toConfirmIndex ->
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                confirm.indices.forEach { i -> confirm[i] = i == toConfirmIndex }
-                resetJob?.cancel()
-                resetJob = scope.launch {
-                    delay(1.seconds)
-                    if (isActive) confirm[toConfirmIndex] = false
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .padding(
-                        WindowInsets.navigationBars
-                            .only(WindowInsetsSides.Bottom)
-                            .asPaddingValues(),
-                    )
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            ) {
-                if (onBookmarkClicked != null) {
-                    val bookmark = if (isManga) MR.strings.action_bookmark else AYMR.strings.action_bookmark_episode
-                    Button(
-                        title = stringResource(bookmark),
-                        icon = MaterialSymbols.Rounded.BookmarkAdd,
-                        toConfirm = confirm[0],
-                        onLongClick = { onLongClickItem(0) },
-                        onClick = onBookmarkClicked,
-                    )
-                }
-                if (onRemoveBookmarkClicked != null) {
-                    val removeBookmark = if (isManga) {
-                        MR.strings.action_remove_bookmark
-                    } else {
-                        AYMR.strings.action_remove_bookmark_episode
-                    }
-                    Button(
-                        title = stringResource(removeBookmark),
-                        icon = MaterialSymbols.Rounded.BookmarkRemove,
-                        toConfirm = confirm[1],
-                        onLongClick = { onLongClickItem(1) },
-                        onClick = onRemoveBookmarkClicked,
-                    )
-                }
-                if (onFillermarkClicked != null) {
-                    Button(
-                        title = stringResource(AYMR.strings.action_fillermark_episode),
-                        icon = Icons.Outlined.NewLabel,
-                        toConfirm = confirm[2],
-                        onLongClick = { onLongClickItem(2) },
-                        onClick = onFillermarkClicked,
-                    )
-                }
-                if (onRemoveFillermarkClicked != null) {
-                    Button(
-                        title = stringResource(AYMR.strings.action_remove_fillermark_episode),
-                        icon = Icons.AutoMirrored.Outlined.LabelOff,
-                        toConfirm = confirm[3],
-                        onLongClick = { onLongClickItem(3) },
-                        onClick = onRemoveFillermarkClicked,
-                    )
-                }
-                if (onMarkAsViewedClicked != null) {
-                    val viewed = if (isManga) MR.strings.action_mark_as_read else AYMR.strings.action_mark_as_seen
-                    Button(
-                        title = stringResource(viewed),
-                        icon = MaterialSymbols.Rounded.DoneAll,
-                        toConfirm = confirm[4],
-                        onLongClick = { onLongClickItem(4) },
-                        onClick = onMarkAsViewedClicked,
-                    )
-                }
-                if (onMarkAsUnviewedClicked != null) {
-                    val unviewed = if (isManga) MR.strings.action_mark_as_unread else AYMR.strings.action_mark_as_unseen
-                    Button(
-                        title = stringResource(unviewed),
-                        icon = MaterialSymbols.Rounded.RemoveDone,
-                        toConfirm = confirm[5],
-                        onLongClick = { onLongClickItem(5) },
-                        onClick = onMarkAsUnviewedClicked,
-                    )
-                }
-                if (onMarkPreviousAsViewedClicked != null) {
-                    val previousUnviewed = if (isManga) {
-                        MR.strings.action_mark_previous_as_read
-                    } else {
-                        AYMR.strings.action_mark_previous_as_seen
-                    }
-                    Button(
-                        title = stringResource(previousUnviewed),
-                        icon = ImageVector.vectorResource(R.drawable.ic_done_prev_24dp),
-                        toConfirm = confirm[6],
-                        onLongClick = { onLongClickItem(6) },
-                        onClick = onMarkPreviousAsViewedClicked,
-                    )
-                }
-                if (onDownloadClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_download),
-                        icon = MaterialSymbols.Rounded.Download,
-                        toConfirm = confirm[7],
-                        onLongClick = { onLongClickItem(7) },
-                        onClick = onDownloadClicked,
-                    )
-                }
-                if (onDeleteClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_delete),
-                        icon = MaterialSymbols.Rounded.Delete,
-                        toConfirm = confirm[8],
-                        onLongClick = { onLongClickItem(8) },
-                        onClick = onDeleteClicked,
-                    )
-                }
-                if (onSetDateClicked != null) {
-                    Button(
-                        title = stringResource(TLMR.strings.action_set_date),
-                        icon = Icons.Outlined.EditCalendar,
-                        toConfirm = confirm[9],
-                        onLongClick = { onLongClickItem(9) },
-                        onClick = onSetDateClicked,
-                    )
-                }
-                if (!isManga && onExternalClicked != null && !playerPreferences.alwaysUseExternalPlayer().get()) {
-                    Button(
-                        title = stringResource(AYMR.strings.action_play_externally),
-                        icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                        toConfirm = confirm[10],
-                        onLongClick = { onLongClickItem(10) },
-                        onClick = onExternalClicked,
-                    )
-                }
-                if (!isManga && onInternalClicked != null && playerPreferences.alwaysUseExternalPlayer().get()) {
-                    Button(
-                        title = stringResource(AYMR.strings.action_play_internally),
-                        icon = Icons.AutoMirrored.Outlined.Input,
-                        toConfirm = confirm[11],
-                        onLongClick = { onLongClickItem(11) },
-                        onClick = onInternalClicked,
-                    )
-                }
-            }
-        }
+            hint = stringResource(
+                if (isManga) {
+                    TLMR.strings.anitenshi_selection_previous_read_hint
+                } else {
+                    TLMR.strings.anitenshi_selection_previous_seen_hint
+                },
+            ),
+            onClick = onClick,
+        )
     }
-}
+    val filler = when {
+        onFillermarkClicked != null -> SelectionCommand(
+            icon = Icons.Outlined.NewLabel,
+            name = stringResource(TLMR.strings.anitenshi_selection_filler),
+            label = stringResource(TLMR.strings.anitenshi_selection_mark_filler),
+            hint = stringResource(TLMR.strings.anitenshi_selection_mark_filler_hint),
+            onClick = onFillermarkClicked,
+        )
+        onRemoveFillermarkClicked != null -> SelectionCommand(
+            icon = Icons.AutoMirrored.Outlined.LabelOff,
+            name = stringResource(TLMR.strings.anitenshi_selection_filler),
+            label = stringResource(TLMR.strings.anitenshi_selection_unmark_filler),
+            isOn = true,
+            onClick = onRemoveFillermarkClicked,
+        )
+        else -> null
+    }
+    val date = onSetDateClicked?.let { onClick ->
+        SelectionCommand(
+            icon = Icons.Outlined.EditCalendar,
+            name = stringResource(TLMR.strings.anitenshi_selection_date),
+            label = stringResource(TLMR.strings.anitenshi_selection_change_date),
+            onClick = onClick,
+        )
+    }
 
-@Composable
-private fun RowScope.Button(
-    title: String,
-    icon: ImageVector,
-    toConfirm: Boolean,
-    onLongClick: () -> Unit,
-    onClick: () -> Unit,
-    content: (@Composable () -> Unit)? = null,
-) {
-    val animatedWeight by animateFloatAsState(
-        targetValue = if (toConfirm) 2f else 1f,
-        label = "weight",
+    val main = listOfNotNull(viewed ?: unviewed, download ?: delete, bookmark)
+    SelectionCommandsBar(
+        visible = visible,
+        commands = SelectionCommands.of(
+            title = selectedName ?: pluralStringResource(
+                if (isManga) MR.plurals.manga_num_chapters else AYMR.plurals.anime_num_episodes,
+                selectedCount,
+                selectedCount,
+            ),
+            main = main,
+            others = listOfNotNull(play, previous, unviewed, filler, date, delete) - main.toSet(),
+        ),
+        modifier = modifier,
     )
-    val isTelevision = rememberIsTelevision()
-    CommandName(title, isTelevision, Modifier.weight(animatedWeight)) { modifier ->
-        Column(
-            modifier = modifier
-                .height(48.dp)
-                // AniTenshi: the focus halo (remote control, keyboard)
-                .focusHaloAroundIcon()
-                .combinedClickable(
-                    interactionSource = null,
-                    indication = ripple(bounded = false, enableFocusIndication = false),
-                    onLongClick = onLongClick.takeUnless { isTelevision },
-                    onClick = onClick,
-                ),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-            )
-            AnimatedVisibility(
-                visible = toConfirm,
-                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-            ) {
-                Text(
-                    text = title,
-                    overflow = TextOverflow.Visible,
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-            content?.invoke()
-        }
-    }
 }
 
-/**
- * AniTenshi: on a TV the command that is selected has its name above it, for as long as it is, like the icons of the
- * top bar. With touch the name comes with a long press, as before.
- */
-@Composable
-private fun CommandName(
-    name: String,
-    isTelevision: Boolean,
-    modifier: Modifier,
-    command: @Composable (Modifier) -> Unit,
-) {
-    if (!isTelevision) {
-        command(modifier)
-        return
-    }
-    // The box is what shares the width: TooltipBox gives its modifier to something inside it
-    Box(modifier) {
-        TooltipBox(
-            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above, 8.dp),
-            tooltip = { PlainTooltip { Text(name) } },
-            state = rememberTooltipState(isPersistent = true),
-            focusable = false,
-        ) {
-            command(Modifier.fillMaxWidth())
-        }
-    }
-}
-
+/** The bar for the titles selected in the library, or the one title when [selectedName] isn't null. */
 @Composable
 fun LibraryBottomActionMenu(
     visible: Boolean,
+    selectedCount: Int,
+    selectedName: String?,
     onChangeCategoryClicked: () -> Unit,
     onMarkAsViewedClicked: () -> Unit,
     onMarkAsUnviewedClicked: () -> Unit,
@@ -360,127 +196,94 @@ fun LibraryBottomActionMenu(
     isManga: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically(animationSpec = tween(delayMillis = 300)),
-        exit = shrinkVertically(animationSpec = tween()),
-    ) {
-        val scope = rememberCoroutineScope()
-        Surface(
-            modifier = modifier.selectionBar(visible),
-            shape = MaterialTheme.shapes.large.copy(
-                bottomEnd = ZeroCornerSize,
-                bottomStart = ZeroCornerSize,
-            ),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            val haptic = LocalHapticFeedback.current
-            val confirm = remember { mutableStateListOf(false, false, false, false, false, false, false) }
-            var resetJob by remember { mutableStateOf<Job?>(null) }
-            val onLongClickItem: (Int) -> Unit = { toConfirmIndex ->
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                confirm.indices.forEach { i -> confirm[i] = i == toConfirmIndex }
-                resetJob?.cancel()
-                resetJob = scope.launch {
-                    delay(1.seconds)
-                    if (isActive) confirm[toConfirmIndex] = false
-                }
-            }
-            val showOverflow = true
-            var overflowExpanded by remember { mutableStateOf(false) }
-            Row(
-                modifier = Modifier
-                    .windowInsetsPadding(
-                        WindowInsets.navigationBars
-                            .only(WindowInsetsSides.Bottom),
-                    )
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            ) {
-                Button(
-                    title = stringResource(MR.strings.action_move_category),
-                    icon = MaterialSymbols.AutoMirroredRounded.Label,
-                    toConfirm = confirm[0],
-                    onLongClick = { onLongClickItem(0) },
-                    onClick = onChangeCategoryClicked,
+    val download = onDownloadClicked?.let { onDownload ->
+        SelectionCommand(
+            icon = MaterialSymbols.Rounded.Download,
+            name = stringResource(MR.strings.action_download),
+            label = stringResource(MR.strings.action_download),
+            menu = { expanded, onDismissRequest ->
+                EntryDownloadDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = onDismissRequest,
+                    onDownloadClicked = onDownload,
+                    isManga = isManga,
                 )
-                val viewed = if (isManga) MR.strings.action_mark_as_read else AYMR.strings.action_mark_as_seen
-                Button(
-                    title = stringResource(viewed),
-                    icon = MaterialSymbols.Rounded.DoneAll,
-                    toConfirm = confirm[1],
-                    onLongClick = { onLongClickItem(1) },
-                    onClick = onMarkAsViewedClicked,
-                )
-                val unviewed = if (isManga) MR.strings.action_mark_as_unread else AYMR.strings.action_mark_as_unseen
-                Button(
-                    title = stringResource(unviewed),
-                    icon = MaterialSymbols.Rounded.RemoveDone,
-                    toConfirm = confirm[2],
-                    onLongClick = { onLongClickItem(2) },
-                    onClick = onMarkAsUnviewedClicked,
-                )
-                if (onDownloadClicked != null) {
-                    var downloadExpanded by remember { mutableStateOf(false) }
-                    Button(
-                        title = stringResource(MR.strings.action_download),
-                        icon = MaterialSymbols.Rounded.Download,
-                        toConfirm = confirm[3],
-                        onLongClick = { onLongClickItem(3) },
-                        onClick = { downloadExpanded = !downloadExpanded },
-                    ) {
-                        val onDismissRequest = { downloadExpanded = false }
-                        EntryDownloadDropdownMenu(
-                            expanded = downloadExpanded,
-                            onDismissRequest = onDismissRequest,
-                            onDownloadClicked = onDownloadClicked,
-                            isManga = isManga,
-                        )
-                    }
-                }
-                if (showOverflow) {
-                    Button(
-                        title = stringResource(MR.strings.label_more),
-                        icon = MaterialSymbols.Rounded.MoreVert,
-                        toConfirm = false,
-                        onLongClick = {},
-                        onClick = { overflowExpanded = !overflowExpanded },
-                    ) {
-                        // AniTenshi: the app's menu, in the AniTenshi look like every other
-                        DropdownMenu(
-                            expanded = overflowExpanded,
-                            onDismissRequest = { overflowExpanded = false },
-                        ) {
-                            if (onMigrateClicked != null) {
-                                DropdownMenuItem(
-                                    text = { Text(text = stringResource(MR.strings.action_migrate)) },
-                                    onClick = {
-                                        onMigrateClicked()
-                                        overflowExpanded = false
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(MR.strings.action_delete)) },
-                                onClick = {
-                                    onDeleteClicked()
-                                    overflowExpanded = false
-                                },
-                            )
-                            // SY -->
-                            if (onClickResetInfo != null) {
-                                DropdownMenuItem(
-                                    text = { Text(text = stringResource(TLMR.strings.reset_info)) },
-                                    onClick = {
-                                        onClickResetInfo()
-                                        overflowExpanded = false
-                                    },
-                                )
-                            }
-                            // SY <--
-                        }
-                    }
-                }
-            }
-        }
+            },
+        )
     }
+    val category = SelectionCommand(
+        icon = MaterialSymbols.AutoMirroredRounded.Label,
+        name = stringResource(MR.strings.categories),
+        label = stringResource(MR.strings.action_move_category),
+        onClick = onChangeCategoryClicked,
+    )
+    val migrate = onMigrateClicked?.let { onClick ->
+        SelectionCommand(
+            icon = MaterialSymbols.Rounded.SwapCalls,
+            name = stringResource(MR.strings.action_migrate),
+            label = stringResource(TLMR.strings.anitenshi_failed_updates_migrate),
+            hint = stringResource(TLMR.strings.anitenshi_selection_migrate_hint),
+            onClick = onClick,
+        )
+    }
+    val resetInfo = onClickResetInfo?.let { onClick ->
+        SelectionCommand(
+            icon = Icons.Outlined.Restore,
+            name = stringResource(TLMR.strings.reset_info),
+            label = stringResource(TLMR.strings.reset_info),
+            hint = stringResource(TLMR.strings.anitenshi_selection_reset_info_hint),
+            onClick = onClick,
+        )
+    }
+    val delete = SelectionCommand(
+        icon = MaterialSymbols.Rounded.Delete,
+        name = stringResource(MR.strings.action_delete),
+        label = stringResource(MR.strings.action_delete),
+        hint = stringResource(TLMR.strings.anitenshi_selection_delete_title_hint),
+        isDestructive = true,
+        onClick = onDeleteClicked,
+    )
+
+    SelectionCommandsBar(
+        visible = visible,
+        commands = SelectionCommands.of(
+            title = selectedName
+                ?: pluralStringResource(TLMR.plurals.anitenshi_library_titles, selectedCount, selectedCount),
+            // All the episodes of a title: always more than one
+            main = listOfNotNull(viewedCommand(isManga, 2, onMarkAsViewedClicked), download, category),
+            others = listOfNotNull(
+                unviewedCommand(isManga, 2, onMarkAsUnviewedClicked),
+                migrate,
+                resetInfo,
+                delete,
+            ),
+        ),
+        modifier = modifier,
+    )
 }
+
+@Composable
+private fun viewedCommand(isManga: Boolean, count: Int, onClick: () -> Unit) = SelectionCommand(
+    icon = MaterialSymbols.Rounded.DoneAll,
+    name = pluralStringResource(
+        if (isManga) TLMR.plurals.anitenshi_selection_read else TLMR.plurals.anitenshi_selection_seen,
+        count,
+    ),
+    label = stringResource(if (isManga) MR.strings.action_mark_as_read else AYMR.strings.action_mark_as_seen),
+    onClick = onClick,
+)
+
+@Composable
+private fun unviewedCommand(isManga: Boolean, count: Int, onClick: () -> Unit) = SelectionCommand(
+    icon = MaterialSymbols.Rounded.RemoveDone,
+    name = pluralStringResource(
+        if (isManga) TLMR.plurals.anitenshi_selection_unread else TLMR.plurals.anitenshi_selection_unseen,
+        count,
+    ),
+    label = pluralStringResource(
+        if (isManga) TLMR.plurals.anitenshi_selection_mark_unread else TLMR.plurals.anitenshi_selection_mark_unseen,
+        count,
+    ),
+    hint = stringResource(TLMR.strings.anitenshi_selection_mark_unseen_hint),
+    onClick = onClick,
+)

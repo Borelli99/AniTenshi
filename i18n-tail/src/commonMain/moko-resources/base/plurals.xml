@@ -198,4 +198,28 @@
         <item quantity="one">%d min left</item>
         <item quantity="other">%d min left</item>
     </plurals>
+    <plurals name="anitenshi_selection_seen">
+        <item quantity="one">Seen</item>
+        <item quantity="other">Seen</item>
+    </plurals>
+    <plurals name="anitenshi_selection_unseen">
+        <item quantity="one">Unseen</item>
+        <item quantity="other">Unseen</item>
+    </plurals>
+    <plurals name="anitenshi_selection_read">
+        <item quantity="one">Read</item>
+        <item quantity="other">Read</item>
+    </plurals>
+    <plurals name="anitenshi_selection_unread">
+        <item quantity="one">Unread</item>
+        <item quantity="other">Unread</item>
+    </plurals>
+    <plurals name="anitenshi_selection_mark_unseen">
+        <item quantity="one">Mark as unseen</item>
+        <item quantity="other">Mark as unseen</item>
+    </plurals>
+    <plurals name="anitenshi_selection_mark_unread">
+        <item quantity="one">Mark as unread</item>
+        <item quantity="other">Mark as unread</item>
+    </plurals>
 </resources>

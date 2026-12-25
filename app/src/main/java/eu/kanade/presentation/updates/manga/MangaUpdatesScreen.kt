@@ -131,6 +131,8 @@ private fun MangaUpdatesBottomBar(
 ) {
     EntryBottomActionMenu(
         visible = selected.isNotEmpty(),
+        selectedCount = selected.size,
+        selectedName = selected.singleOrNull()?.update?.chapterName,
         modifier = Modifier.fillMaxWidth(),
         onBookmarkClicked = {
             onMultiBookmarkClicked.invoke(selected, true)

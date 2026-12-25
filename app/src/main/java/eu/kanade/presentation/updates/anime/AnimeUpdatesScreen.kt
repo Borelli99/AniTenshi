@@ -139,6 +139,8 @@ private fun AnimeUpdatesBottomBar(
     val playerPreferences = remember(context) { context.appGraph.playerPreferences }
     EntryBottomActionMenu(
         visible = selected.isNotEmpty(),
+        selectedCount = selected.size,
+        selectedName = selected.singleOrNull()?.update?.episodeName,
         modifier = Modifier.fillMaxWidth(),
         onBookmarkClicked = {
             onMultiBookmarkClicked.invoke(selected, true)

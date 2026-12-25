@@ -1015,6 +1015,8 @@ private fun SharedMangaBottomActionMenu(
 ) {
     EntryBottomActionMenu(
         visible = selected.isNotEmpty(),
+        selectedCount = selected.size,
+        selectedName = selected.singleOrNull()?.chapter?.name,
         modifier = modifier.fillMaxWidth(fillFraction),
         onBookmarkClicked = {
             onMultiBookmarkClicked.invoke(selected.fastMap { it.chapter }, true)

@@ -232,6 +232,8 @@ fun AnimeLibraryTab() {
         bottomBar = {
             LibraryBottomActionMenu(
                 visible = state.selectionMode,
+                selectedCount = state.selection.size,
+                selectedName = state.selection.singleOrNull()?.anime?.title,
                 onChangeCategoryClicked = viewModel::openChangeCategoryDialog,
                 onMarkAsViewedClicked = { viewModel.markSeenSelection(true) },
                 onMarkAsUnviewedClicked = { viewModel.markSeenSelection(false) },

@@ -1617,4 +1617,25 @@
   <string name="anitenshi_no_sources_pick_extension">Per cercare serve un\'estensione.</string>
   <string name="anitenshi_no_sources_turned_off">Le fonti delle tue estensioni sono spente.</string>
   <string name="anitenshi_no_sources_turn_on">Accendi una fonte</string>
+  <string name="anitenshi_selection_bookmark">Segnalibro</string>
+  <string name="anitenshi_selection_filler">Filler</string>
+  <string name="anitenshi_selection_date">Data</string>
+  <string name="anitenshi_selection_previous">Precedenti</string>
+  <string name="anitenshi_selection_player">Altro player</string>
+  <string name="anitenshi_selection_play_external">Apri in un altro player</string>
+  <string name="anitenshi_selection_play_external_hint">Per esempio VLC o quello del dispositivo</string>
+  <string name="anitenshi_selection_play_internal">Apri nel player di AniTenshi</string>
+  <string name="anitenshi_selection_previous_seen">Segna come visti i precedenti</string>
+  <string name="anitenshi_selection_previous_seen_hint">Tutti gli episodi prima di questo</string>
+  <string name="anitenshi_selection_previous_read">Segna come letti i precedenti</string>
+  <string name="anitenshi_selection_previous_read_hint">Tutti i capitoli prima di questo</string>
+  <string name="anitenshi_selection_mark_unseen_hint">Cancella anche il punto in cui eri</string>
+  <string name="anitenshi_selection_mark_filler">Segna come filler</string>
+  <string name="anitenshi_selection_mark_filler_hint">Episodio che non porta avanti la storia</string>
+  <string name="anitenshi_selection_unmark_filler">Non è un filler</string>
+  <string name="anitenshi_selection_change_date">Cambia la data di uscita</string>
+  <string name="anitenshi_selection_delete_downloads">Cancella i download</string>
+  <string name="anitenshi_selection_migrate_hint">Continua il titolo su un\'altra fonte</string>
+  <string name="anitenshi_selection_reset_info_hint">Rimette titolo, autore e trama della fonte</string>
+  <string name="anitenshi_selection_delete_title_hint">Dalla libreria, dal dispositivo o da tutti e due</string>
 </resources>

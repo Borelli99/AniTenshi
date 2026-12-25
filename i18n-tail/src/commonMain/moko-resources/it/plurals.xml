@@ -215,4 +215,28 @@
     <item quantity="many">%d min rimasti</item>
     <item quantity="other">%d min rimasti</item>
   </plurals>
+  <plurals name="anitenshi_selection_seen">
+    <item quantity="one">Visto</item>
+    <item quantity="other">Visti</item>
+  </plurals>
+  <plurals name="anitenshi_selection_unseen">
+    <item quantity="one">Non visto</item>
+    <item quantity="other">Non visti</item>
+  </plurals>
+  <plurals name="anitenshi_selection_read">
+    <item quantity="one">Letto</item>
+    <item quantity="other">Letti</item>
+  </plurals>
+  <plurals name="anitenshi_selection_unread">
+    <item quantity="one">Non letto</item>
+    <item quantity="other">Non letti</item>
+  </plurals>
+  <plurals name="anitenshi_selection_mark_unseen">
+    <item quantity="one">Segna come non visto</item>
+    <item quantity="other">Segna come non visti</item>
+  </plurals>
+  <plurals name="anitenshi_selection_mark_unread">
+    <item quantity="one">Segna come non letto</item>
+    <item quantity="other">Segna come non letti</item>
+  </plurals>
 </resources>

@@ -234,6 +234,8 @@ fun MangaLibraryTab() {
         bottomBar = {
             LibraryBottomActionMenu(
                 visible = state.selectionMode,
+                selectedCount = state.selection.size,
+                selectedName = state.selection.singleOrNull()?.manga?.title,
                 onChangeCategoryClicked = viewModel::openChangeCategoryDialog,
                 onMarkAsViewedClicked = { viewModel.markReadSelection(true) },
                 onMarkAsUnviewedClicked = { viewModel.markReadSelection(false) },

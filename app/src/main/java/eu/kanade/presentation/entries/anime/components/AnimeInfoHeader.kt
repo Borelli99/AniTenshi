@@ -555,15 +555,15 @@ private fun ColumnScope.AnimeContentInfo(
 
     Spacer(modifier = Modifier.height(2.dp))
 
+    // AniTenshi: the transparency is on the texts and not on their row: on Android 9 it cut the ring around them
     Row(
-        modifier = Modifier.secondaryItemAlpha(),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = Icons.Filled.PersonOutline,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.secondaryItemAlpha().size(16.dp),
         )
         Text(
             text = author?.takeIf { it.isNotBlank() }
@@ -580,21 +580,21 @@ private fun ColumnScope.AnimeContentInfo(
                         }
                     },
                     onClick = { if (!author.isNullOrBlank()) doSearch(author, true) },
-                ),
+                )
+                .secondaryItemAlpha(),
             textAlign = textAlign,
         )
     }
 
     if (!artist.isNullOrBlank() && author != artist) {
         Row(
-            modifier = Modifier.secondaryItemAlpha(),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Filled.Brush,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.secondaryItemAlpha().size(16.dp),
             )
             Text(
                 text = artist,
@@ -603,7 +603,8 @@ private fun ColumnScope.AnimeContentInfo(
                     .clickableNoIndication(
                         onLongClick = { context.copyToClipboard(artist, artist) },
                         onClick = { doSearch(artist, true) },
-                    ),
+                    )
+                    .secondaryItemAlpha(),
                 textAlign = textAlign,
             )
         }
@@ -612,7 +613,6 @@ private fun ColumnScope.AnimeContentInfo(
     Spacer(modifier = Modifier.height(2.dp))
 
     Row(
-        modifier = Modifier.secondaryItemAlpha(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -628,6 +628,7 @@ private fun ColumnScope.AnimeContentInfo(
             },
             contentDescription = null,
             modifier = Modifier
+                .secondaryItemAlpha()
                 .padding(end = 4.dp)
                 .size(16.dp),
         )
@@ -643,22 +644,25 @@ private fun ColumnScope.AnimeContentInfo(
                     SAnime.UPCOMING.toLong() -> stringResource(AYMR.strings.upcoming)
                     else -> stringResource(MR.strings.unknown)
                 },
+                modifier = Modifier.secondaryItemAlpha(),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
             )
             // AniTenshi: a source whose extension isn't installed gets a line of its own, below
             if (!isStubSource) {
-                DotSeparatorText()
+                DotSeparatorText(modifier = Modifier.secondaryItemAlpha())
                 val context = LocalContext.current
                 val sourcePreferences = remember { context.appGraph.sourcePreferences }
                 Text(
                     text = source.getNameForAnimeInfo(sourcePreferences),
-                    modifier = Modifier.clickableNoIndication {
-                        doSearch(
-                            source.query(),
-                            false,
-                        )
-                    },
+                    modifier = Modifier
+                        .clickableNoIndication {
+                            doSearch(
+                                source.query(),
+                                false,
+                            )
+                        }
+                        .secondaryItemAlpha(),
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )

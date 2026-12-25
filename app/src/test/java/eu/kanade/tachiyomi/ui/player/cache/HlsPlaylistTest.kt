@@ -133,4 +133,33 @@ class HlsPlaylistTest {
             rewritten,
         )
     }
+
+    @Test
+    fun `the video and its languages go in one playlist, the first one being the default`() {
+        val playlist = HlsPlaylist.withAudio(
+            "http://proxy/video.m3u8",
+            listOf(
+                HlsAudio("http://proxy/it.m3u8", "Italian", "it"),
+                HlsAudio("http://proxy/en.m3u8", "English \"5.1\"\n", "en"),
+                HlsAudio("http://proxy/en2.m3u8", "Italian", null),
+                HlsAudio("http://proxy/x.m3u8", "", null),
+            ),
+        )
+
+        assertEquals(
+            """
+            #EXTM3U
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Italian",LANGUAGE="it",DEFAULT=YES,AUTOSELECT=YES,URI="http://proxy/it.m3u8"
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="English  5.1",LANGUAGE="en",DEFAULT=NO,AUTOSELECT=YES,URI="http://proxy/en.m3u8"
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Italian 2",DEFAULT=NO,AUTOSELECT=YES,URI="http://proxy/en2.m3u8"
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Audio 4",DEFAULT=NO,AUTOSELECT=YES,URI="http://proxy/x.m3u8"
+            #EXT-X-STREAM-INF:BANDWIDTH=5000000,AUDIO="audio"
+            http://proxy/video.m3u8
+
+            """.trimIndent(),
+            playlist,
+        )
+        assertTrue(HlsPlaylist.listsAudio(playlist))
+        assertFalse(HlsPlaylist.listsAudio("#EXTM3U\n#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"s\"\n"))
+    }
 }

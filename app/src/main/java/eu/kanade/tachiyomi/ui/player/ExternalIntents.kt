@@ -26,12 +26,16 @@ import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.anime.isNsfw
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
+import eu.kanade.tachiyomi.ui.player.cache.HlsAudio
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.cache.isLoopbackUrl
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.toast
@@ -104,7 +108,10 @@ class ExternalIntents(context: Context) {
         val selectedVideo = chosenVideo
             ?: HosterLoader.getBestVideo(context, source, hosters)
             ?: throw Exception("Video list is empty")
-        val video = withIOContext { refreshedIfExpired(selectedVideo) }
+        // Resolved here once, its headers and tracks may only be known after that
+        var video = withIOContext {
+            refreshedIfExpired(selectedVideo).let { HosterLoader.getResolvedVideo(source, it) ?: it }
+        }
 
         var videoUrl = getVideoUrl(source, context, video) ?: return null
 
@@ -117,13 +124,16 @@ class ExternalIntents(context: Context) {
                 return null
             }
 
-            videoUrl = getVideoUrl(source, context, video.copyHttpServer(port)) ?: return null
+            video = video.copyHttpServer(port)
+            videoUrl = getVideoUrl(source, context, video) ?: return null
         }
 
         val pkgName = playerPreferences.externalPlayerPreference().get()
         // Web Video Caster reads the headers from the intent and has to see the real link to
         // play it in its own player or cast it.
-        if (pkgName != WEB_VIDEO_CASTER) videoUrl = proxiedWithHeaders(videoUrl, video) ?: videoUrl
+        if (pkgName != WEB_VIDEO_CASTER) {
+            videoUrl = withAudioTracks(videoUrl, video) ?: proxiedWithHeaders(videoUrl, video) ?: videoUrl
+        }
 
         // AM (DISCORD) -->
         withIOContext {
@@ -406,6 +416,25 @@ class ExternalIntents(context: Context) {
         val headers = videoHeaders(video) ?: return null
         val requiredHeaders = Headers.Builder().apply { headers.forEach { (name, value) -> add(name, value) } }.build()
         return VideoCacheProxy.headerProxy(appContext).proxyUrl(url, requiredHeaders = requiredHeaders)?.toUri()
+    }
+
+    // AniTenshi: the players of other apps get a single link: when a video keeps its languages in tracks of their own,
+    // the link is a playlist that lists them, first the one this app's player would pick.
+    private suspend fun withAudioTracks(videoUrl: Uri, video: Video): Uri? {
+        if (video.audioTracks.isEmpty() || videoUrl.scheme !in setOf("http", "https")) return null
+        val tracks = video.audioTracks.mapIndexed { index, track -> VideoTrack(index, track.lang, track.lang) }
+        val preferred = TrackSelect(appGraph.subtitlePreferences, appGraph.audioPreferences).getPreferredTrackIndex(
+            tracks,
+            subtitle = false,
+            audioLanguages = appGraph.getAnimeAudioLanguage.await(anime).languages,
+        )
+        val audios = tracks.sortedByDescending { it == preferred }.map { track ->
+            HlsAudio(video.audioTracks[track.id].url, track.name, LanguageTags.normalize(track.language))
+        }
+        val headers = Headers.Builder()
+            .apply { videoHeaders(video)?.forEach { (name, value) -> add(name, value) } }
+            .build()
+        return VideoCacheProxy.headerProxy(appContext).playlistWithAudio(videoUrl.toString(), audios, headers)?.toUri()
     }
 
     // Extensions may name headers in lower case, as OkHttp accepts, but some players only look

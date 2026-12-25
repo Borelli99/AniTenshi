@@ -92,6 +92,9 @@ object Notifications {
     const val CHANNEL_HTTP_SERVER = "http_server_channel"
     const val ID_HTTP_SERVER = -901
 
+    /** AniTenshi: shown on [CHANNEL_COMMON] while a video that goes through the app is open in another player */
+    const val ID_EXTERNAL_PLAYER = -902
+
     /**
      * Notification channel and ids used for extension updates.
      */

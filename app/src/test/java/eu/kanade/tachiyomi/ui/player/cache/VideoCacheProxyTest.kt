@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.player.cache
 
+import kotlinx.coroutines.runBlocking
+import okhttp3.Headers.Companion.headersOf
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -8,9 +10,14 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 
 class VideoCacheProxyTest {
 
@@ -56,6 +63,76 @@ class VideoCacheProxyTest {
 
         assertArrayEquals(cachedContent, played)
     }
+
+    @Test
+    fun `a video without sound is given together with its languages`() = runBlocking<Unit> {
+        val media = "#EXTM3U\n#EXTINF:4,\npart.ts\n#EXT-X-ENDLIST\n"
+        val asked = CopyOnWriteArrayList<Pair<String, String?>>()
+        val videoProxy = VideoCacheProxy(
+            answering { request ->
+                asked += request.url.encodedPath to request.header("Referer")
+                media.takeUnless { request.url.encodedPath == "/gone.m3u8" }
+            },
+            VideoCacheStore(dir, { Long.MAX_VALUE }, blockSize = 10),
+        )
+
+        val url = videoProxy.playlistWithAudio(
+            "https://cdn.example/video.m3u8",
+            listOf("it", "gone", "en").map { HlsAudio("https://cdn.example/$it.m3u8", it, it) },
+            headersOf("Referer", "https://site.example/"),
+        )!!
+        val playlist = read(url)
+        val audioUrls = Regex("URI=\"([^\"]+)\"").findAll(playlist).map { it.groupValues[1] }.toList()
+
+        assertEquals(listOf("it.m3u8", "en.m3u8"), audioUrls.map { it.substringAfterLast('/') })
+        assertEquals("video.m3u8", playlist.trim().lines().last().substringAfterLast('/'))
+        // What's listed goes through the proxy too, with the headers the host wants
+        assertTrue(read(audioUrls.first()).contains("http://127.0.0.1"))
+        assertEquals(setOf("https://site.example/"), asked.map { it.second }.toSet())
+    }
+
+    @Test
+    fun `a video that can't be joined with its languages is left as it is`() = runBlocking<Unit> {
+        val media = "#EXTM3U\n#EXTINF:4,\npart.ts\n"
+        val withItsOwnAudio = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",NAME=\"x\",URI=\"x.m3u8\"\n" +
+            "#EXT-X-STREAM-INF:BANDWIDTH=1,AUDIO=\"a\"\nv.m3u8\n"
+        val videoProxy = VideoCacheProxy(
+            answering { request ->
+                when (request.url.encodedPath) {
+                    "/film.mp4", "/track.m4a" -> "not a playlist"
+                    "/master.m3u8" -> withItsOwnAudio
+                    else -> media
+                }
+            },
+            VideoCacheStore(dir, { Long.MAX_VALUE }, blockSize = 10),
+        )
+        suspend fun joined(video: String, audio: String) = videoProxy.playlistWithAudio(
+            "https://cdn.example/$video",
+            listOf(HlsAudio("https://cdn.example/$audio", "Italian", "it")),
+            headersOf(),
+        )
+
+        assertNull(joined("film.mp4", "it.m3u8"))
+        assertNull(joined("video.m3u8", "track.m4a"))
+        assertNull(joined("master.m3u8", "it.m3u8"))
+        assertNotNull(joined("video.m3u8", "it.m3u8"))
+    }
+
+    private fun read(url: String): String =
+        OkHttpClient().newCall(Request.Builder().url(url).build()).execute().use { it.body.string() }
+
+    // Answers with the text given for a request, or 404 when there's none.
+    private fun answering(text: (Request) -> String?): OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(
+            Interceptor { chain ->
+                val body = text(chain.request())
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).message("")
+                    .code(if (body == null) 404 else 200)
+                    .body(body.orEmpty().toResponseBody("text/plain".toMediaType()))
+                    .build()
+            },
+        )
+        .build()
 
     // Answers HEAD and range requests for [content] the way video hosts do, without a network.
     private fun upstreamServing(

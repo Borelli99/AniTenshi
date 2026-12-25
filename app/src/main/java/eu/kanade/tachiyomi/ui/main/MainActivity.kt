@@ -95,6 +95,7 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+import eu.kanade.tachiyomi.data.player.service.ExternalPlayerService
 import eu.kanade.tachiyomi.data.player.service.HttpServerService
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
@@ -103,6 +104,7 @@ import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreenType
 import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.player.ExternalIntents
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
+import eu.kanade.tachiyomi.ui.player.cache.isLoopbackUrl
 import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.components.CastBubble
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -921,6 +923,7 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         mpvConfig.copyFiles()
+        ExternalPlayerService.stop(this)
     }
     override fun onDestroy() {
         DiscordRpcManager.detach(this)
@@ -1018,6 +1021,8 @@ class MainActivity : BaseActivity() {
         // AniTenshi: Android throws when no app opens the video, and that closed the app
         private fun launchExternalPlayer(context: Context, intent: Intent) {
             val launcher = externalPlayerResult ?: return
+            val needsApp = intent.dataString?.isLoopbackUrl() == true && !HttpServerService.isRunning.value
+            if (needsApp) ExternalPlayerService.start(context)
             // An update of the chosen player may have renamed the page its videos were sent to
             val samePlayer = intent.component?.let { Intent(intent).setComponent(null).setPackage(it.packageName) }
             val opened = listOfNotNull(intent, samePlayer).any { attempt ->
@@ -1032,7 +1037,10 @@ class MainActivity : BaseActivity() {
                     false
                 }
             }
-            if (!opened) context.toast(TLMR.strings.anitenshi_external_player_missing, Toast.LENGTH_LONG)
+            if (!opened) {
+                ExternalPlayerService.stop(context)
+                context.toast(TLMR.strings.anitenshi_external_player_missing, Toast.LENGTH_LONG)
+            }
         }
 
         suspend fun startHttpServerService(

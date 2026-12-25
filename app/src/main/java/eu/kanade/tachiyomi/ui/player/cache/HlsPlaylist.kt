@@ -2,6 +2,9 @@ package eu.kanade.tachiyomi.ui.player.cache
 
 import okhttp3.HttpUrl
 
+/** AniTenshi: an audio track that a video keeps in a playlist of its own. */
+data class HlsAudio(val url: String, val name: String, val language: String?)
+
 /** Rewrites the URIs of HLS playlists so their segments, keys and variants go through the proxy. */
 object HlsPlaylist {
 
@@ -59,6 +62,31 @@ object HlsPlaylist {
             .toList()
     }
 
+    /** AniTenshi: whether the master [playlist] already lists the audio tracks of its video. */
+    fun listsAudio(playlist: String): Boolean =
+        playlist.lineSequence().any { it.startsWith(MEDIA_TAG) && "TYPE=AUDIO" in it }
+
+    /**
+     * AniTenshi: a master playlist with the video of [videoUrl] and [audios]. The first one is the default: some
+     * players, such as the one of Samsung phones, start from it whatever the playlist says.
+     */
+    fun withAudio(videoUrl: String, audios: List<HlsAudio>): String = buildString {
+        appendLine(HEADER)
+        val names = mutableSetOf<String>()
+        audios.forEachIndexed { index, audio ->
+            val name = audio.name.replace(NOT_IN_QUOTES, " ").trim().ifEmpty { "Audio ${index + 1}" }
+            // Two tracks of a group can't have the same name
+            val uniqueName = generateSequence(1) { it + 1 }
+                .map { if (it == 1) name else "$name $it" }
+                .first(names::add)
+            append("$MEDIA_TAG:TYPE=AUDIO,GROUP-ID=\"$AUDIO_GROUP\",NAME=\"$uniqueName\"")
+            audio.language?.let { append(",LANGUAGE=\"$it\"") }
+            appendLine(",DEFAULT=${if (index == 0) "YES" else "NO"},AUTOSELECT=YES,URI=\"${audio.url}\"")
+        }
+        appendLine("#EXT-X-STREAM-INF:BANDWIDTH=$UNKNOWN_BANDWIDTH,AUDIO=\"$AUDIO_GROUP\"")
+        appendLine(videoUrl)
+    }
+
     // Some hosts serve playlists as text/plain or under misleading extensions.
     fun startsLikePlaylist(start: String): Boolean = start.trimStart('\uFEFF').startsWith(HEADER)
 
@@ -106,4 +134,10 @@ object HlsPlaylist {
     )
 
     private const val MAP_TAG = "#EXT-X-MAP"
+    private const val MEDIA_TAG = "#EXT-X-MEDIA"
+    private const val AUDIO_GROUP = "audio"
+
+    // Required by the format; with a single video there's nothing to choose by it
+    private const val UNKNOWN_BANDWIDTH = 5_000_000
+    private val NOT_IN_QUOTES = Regex("""["\r\n]+""")
 }

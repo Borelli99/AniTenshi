@@ -3,6 +3,10 @@ package eu.kanade.tachiyomi.ui.player.cache
 import android.content.Context
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import fi.iki.elonen.NanoHTTPD
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import okhttp3.Dispatcher
@@ -57,6 +61,11 @@ class VideoCacheProxy(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Headers>) = size > MAX_RESOURCE_OWNERS
     }
 
+    // AniTenshi: the playlists made by playlistWithAudio, by the id in their URL
+    private val madePlaylists = object : LinkedHashMap<String, String>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>) = size > MAX_MADE_PLAYLISTS
+    }
+
     // Its own dispatcher, so the downloads ahead can be cancelled: interrupting a thread doesn't
     // stop a blocking read of a running call.
     private val prefetchClient = client.newBuilder().dispatcher(Dispatcher()).build()
@@ -79,12 +88,55 @@ class VideoCacheProxy(
         return proxyUrl(port, httpUrl, cacheKey)
     }
 
+    /**
+     * AniTenshi: the URL of a playlist with the video of [url] and its [audios], for the players of other apps: they
+     * take a single link, and without the tracks that sit next to it the video had no sound. Null when the video or all
+     * of its audio aren't HLS, and nothing can hold them together.
+     */
+    suspend fun playlistWithAudio(url: String, audios: List<HlsAudio>, requiredHeaders: Headers): String? {
+        val videoUrl = url.toHttpUrlOrNull() ?: return null
+        val (video, playable) = withContext(Dispatchers.IO) {
+            val video = async { readPlaylist(videoUrl, requiredHeaders) }
+            val playable = audios.map { audio ->
+                async { audio.url.toHttpUrlOrNull()?.let { readPlaylist(it, requiredHeaders) }?.let { audio } }
+            }
+            video.await() to playable.awaitAll().filterNotNull()
+        }
+        if (video == null || playable.isEmpty() || HlsPlaylist.listsAudio(video.body)) return null
+        val onlyVideo = HlsPlaylist.highestVariant(video.body, video.url.toHttpUrl()) ?: videoUrl
+        val playlist = HlsPlaylist.withAudio(
+            videoUrl = proxyUrl(onlyVideo.toString(), requiredHeaders = requiredHeaders) ?: return null,
+            audios = playable.map { audio ->
+                audio.copy(url = proxyUrl(audio.url, requiredHeaders = requiredHeaders) ?: return null)
+            },
+        )
+        val id = playlist.encodeUtf8().sha256().hex()
+        synchronized(madePlaylists) { madePlaylists[id] = playlist }
+        return startedPort()?.let { "http://$host:$it/$token/$MADE_PLAYLIST/$id/index.m3u8" }
+    }
+
+    private fun readPlaylist(url: HttpUrl, headers: Headers): CachedPlaylist? = try {
+        client.newCall(upstreamRequest(url, headers, 0)).execute().use { response ->
+            val contentType = response.header("Content-Type")
+            val finalUrl = response.request.url
+            if (response.isSuccessful && isPlaylist(response, contentType, finalUrl)) {
+                CachedPlaylist(finalUrl.toString(), contentType, response.body.string())
+            } else {
+                null
+            }
+        }
+    } catch (e: IOException) {
+        logcat(LogPriority.WARN, e) { "Couldn't read a playlist for the external player" }
+        null
+    }
+
     @Synchronized
     fun stop() {
         server?.stop()
         server = null
     }
 
+    @Synchronized
     private fun startedPort(): Int? {
         server?.let { return it.listeningPort }
         return try {
@@ -139,6 +191,11 @@ class VideoCacheProxy(
             val segments = session.uri.trim('/').split('/')
             if (segments.size < 3 || segments[0] != token) {
                 return newFixedLengthResponse(Response.Status.FORBIDDEN, MIME_PLAINTEXT, "")
+            }
+            if (segments[1] == MADE_PLAYLIST) {
+                val playlist = synchronized(madePlaylists) { madePlaylists[segments[2]] }
+                    ?: return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "")
+                return newFixedLengthResponse(Response.Status.OK, HLS_MIME_TYPE, playlist)
             }
             val url = segments[1].decodeBase64()?.utf8()?.toHttpUrlOrNull()
                 ?: return newFixedLengthResponse(Response.Status.BAD_REQUEST, MIME_PLAINTEXT, "")
@@ -587,6 +644,8 @@ class VideoCacheProxy(
     companion object {
         private const val LOCALHOST = "127.0.0.1"
         private const val MAX_RESOURCE_OWNERS = 5000
+        private const val MAX_MADE_PLAYLISTS = 50
+        private const val MADE_PLAYLIST = "playlist"
         private const val IDENTITY_SAMPLE_BYTES = 4096
         private const val OK = 200
         private const val PARTIAL_CONTENT = 206

@@ -54,6 +54,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.tachiyomi.animesource.model.Credit
 import tachiyomi.presentation.core.theme.secondaryInk
+import tachiyomi.presentation.core.util.focusHalo
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -84,16 +85,12 @@ fun CastRow(
                 label = "elevation",
             )
 
+            val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 16.dp)
             Card(
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = elevation,
                 ),
-                shape = RoundedCornerShape(
-                    topStart = 16.dp,
-                    topEnd = 8.dp,
-                    bottomStart = 8.dp,
-                    bottomEnd = 16.dp,
-                ),
+                shape = shape,
                 colors = CardDefaults.cardColors(
                     containerColor = Color.Transparent,
                 ),
@@ -102,6 +99,8 @@ fun CastRow(
                     .height(160.dp)
                     .scale(scale)
                     .animateItem()
+                    // AniTenshi: the card has no ripple, and with a remote control it didn't show it was selected
+                    .focusHalo(shape, scale = 1f, gap = 2.dp)
                     .border(
                         width = 1.5.dp,
                         brush = Brush.sweepGradient(

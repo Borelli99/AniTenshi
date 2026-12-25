@@ -64,6 +64,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.clickableNoIndication
 
 @Composable
 fun AnimeExtensionDetailsScreen(
@@ -385,7 +386,7 @@ private fun InfoText(
     onClick: (() -> Unit)? = null,
 ) {
     val clickableModifier = if (onClick != null) {
-        Modifier.clickable(interactionSource = null, indication = null, onClick = onClick)
+        Modifier.clickableNoIndication(onClick = onClick)
     } else {
         Modifier
     }

@@ -22,6 +22,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 
 fun Modifier.selectedBackground(isSelected: Boolean): Modifier = if (isSelected) {
@@ -38,15 +39,21 @@ fun Modifier.selectedBackground(isSelected: Boolean): Modifier = if (isSelected)
 
 fun Modifier.secondaryItemAlpha(): Modifier = this.alpha(SECONDARY_ALPHA)
 
+/**
+ * AniTenshi: with no indication the selection of a remote control didn't show either: on a title's page it disappeared
+ * on the name, the author and the plot. The halo shows it, and only with a remote control or a keyboard.
+ */
 fun Modifier.clickableNoIndication(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
-) = this.combinedClickable(
-    interactionSource = null,
-    indication = null,
-    onLongClick = onLongClick,
-    onClick = onClick,
-)
+) = this
+    .focusHalo(TextRingShape, scale = 1f, strokeWidth = 3.dp, gap = 1.dp)
+    .combinedClickable(
+        interactionSource = null,
+        indication = null,
+        onLongClick = onLongClick,
+        onClick = onClick,
+    )
 
 /**
  * For TextField, the provided [action] will be invoked when

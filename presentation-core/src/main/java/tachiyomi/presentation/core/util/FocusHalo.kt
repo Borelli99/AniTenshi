@@ -269,6 +269,15 @@ fun Modifier.focusHaloInBar(color: Color = FocusHaloDefaults.Gold): Modifier = f
 /** Between the ring of a button and the edge of its bar. */
 private val BarRingMargin = 2.dp
 
+/** For the ring around a line of text: more room at its ends, where the letters start, than towards the other lines. */
+internal val TextRingShape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val room = with(density) { 4.dp.toPx() }
+        val corner = with(density) { 9.dp.toPx() }
+        return Outline.Rounded(RoundRect(Rect(-room, 0f, size.width + room, size.height), CornerRadius(corner)))
+    }
+}
+
 /** Round ends, and never narrower than tall: the buttons of a bar are, and their ring would be an oval. */
 private val BarRingShape = object : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {

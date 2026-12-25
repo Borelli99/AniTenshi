@@ -32,6 +32,9 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,6 +49,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
@@ -155,7 +160,7 @@ class HomeViewModel(
                 // AniTenshi: the same choice as the «Continue watching» widget (ContinueSelection.kt)
                 val visible = entries
                     .continueWatching(hidden, MAX_CONTINUE_ITEMS)
-                    .map { it.toContinueEntry(withNext = true) }
+                    .mapTogether { it.toContinueEntry(withNext = true) }
                 val hiddenEntries = entries
                     .filter { it.id.toString() in hidden }
                     .sortedBy { it.anime.title.lowercase() }
@@ -177,7 +182,7 @@ class HomeViewModel(
                 val entries = library.distinctBy { it.id }
                 val visible = entries
                     .continueReading(hidden, MAX_CONTINUE_ITEMS)
-                    .map { it.toContinueEntry(withNext = true) }
+                    .mapTogether { it.toContinueEntry(withNext = true) }
                 val hiddenEntries = entries
                     .filter { it.id.toString() in hidden }
                     .sortedBy { it.manga.title.lowercase() }
@@ -612,6 +617,16 @@ class HomeViewModel(
         uiPreferences.homeHiddenContinueManga.getAndSet { it - mangaId.toString() }
     }
 
+    /**
+     * AniTenshi: a few titles at a time. The next chapter of each comes from the whole list of its chapters: looked up
+     * one title after the other, on a TV stick "Continue reading" came more than a second after the rest of Home.
+     */
+    private suspend fun <T> List<T>.mapTogether(transform: suspend (T) -> ContinueEntry): List<ContinueEntry> =
+        coroutineScope {
+            val slots = Semaphore(CONTINUE_LOOKUPS)
+            map { async { slots.withPermit { transform(it) } } }.awaitAll()
+        }
+
     /** [withNext]: also look up the number of the episode to watch next (only for the visible row). */
     private suspend fun LibraryAnime.toContinueEntry(withNext: Boolean = false): ContinueEntry {
         val next = if (withNext) nextEpisode(id) else null
@@ -637,6 +652,7 @@ class HomeViewModel(
 
     companion object {
         private const val MAX_CONTINUE_ITEMS = 30
+        private const val CONTINUE_LOOKUPS = 4
         private const val WEEK_DAYS = 7
         private const val WEEK_COVERS = 2
         private val SEASON_RETRY_DELAY = 1.minutes

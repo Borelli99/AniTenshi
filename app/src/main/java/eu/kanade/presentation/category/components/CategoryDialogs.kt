@@ -34,6 +34,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.ignoreHeldConfirm
 import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Composable
@@ -224,6 +225,7 @@ fun ChangeCategoryDialog(
     if (initialSelection.isEmpty()) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
+            modifier = Modifier.ignoreHeldConfirm(),
             confirmButton = {
                 tachiyomi.presentation.core.components.material.TextButton(
                     onClick = {
@@ -246,6 +248,7 @@ fun ChangeCategoryDialog(
     var selection by remember { mutableStateOf(initialSelection) }
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        modifier = Modifier.ignoreHeldConfirm(),
         confirmButton = {
             Row {
                 tachiyomi.presentation.core.components.material.TextButton(onClick = {

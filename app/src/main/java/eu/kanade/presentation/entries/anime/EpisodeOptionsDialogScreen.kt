@@ -120,6 +120,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.televisionFirstFocus
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
@@ -596,7 +597,8 @@ private fun VideoList(
         enter = slideInHorizontally(),
         exit = slideOutHorizontally(),
     ) {
-        Column {
+        // AniTenshi: the list comes after the panel, and each of its two pages after the other
+        Column(modifier = Modifier.televisionFirstFocus()) {
             if (currentVideo.videoUrl.isNotEmpty() && !showAllQualities) {
                 ClickableRow(
                     text = currentVideo.videoTitle,
@@ -702,6 +704,7 @@ private fun VideoList(
         if (showAllQualities) {
             Column(
                 modifier = Modifier
+                    .televisionFirstFocus()
                     .fillMaxWidth()
                     .padding(horizontal = TabbedDialogPaddings.Horizontal)
                     .heightIn(max = 600.dp),

@@ -76,6 +76,7 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHaloInside
+import tachiyomi.presentation.core.util.ignoreHeldConfirm
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -416,6 +417,7 @@ private fun EpisodeListRow(
         DropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
+            modifier = Modifier.ignoreHeldConfirm(),
             shape = RoundedCornerShape(16.dp),
             containerColor = colors.surfaceContainer,
             border = BorderStroke(1.dp, colors.outlineVariant),

@@ -107,6 +107,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.hasGooglePlayServices
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
+import eu.kanade.tachiyomi.util.system.isTelevision
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import eu.kanade.tachiyomi.util.system.toast
@@ -185,6 +186,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.util.isRepeatedConfirm
 
 class MainActivity : BaseActivity() {
 
@@ -550,6 +552,8 @@ class MainActivity : BaseActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // AniTenshi: a long press that opens a page leaves OK held down on what the page selects first
+        if (event.isRepeatedConfirm && isTelevision()) return true
         if (super.dispatchKeyEvent(event)) return true
         // AniTenshi: an arrow down of a remote control that finds nothing below moves to the next element instead.
         // A list drawn under its top bar or its tabs does not count as below them for the arrows, so from the back

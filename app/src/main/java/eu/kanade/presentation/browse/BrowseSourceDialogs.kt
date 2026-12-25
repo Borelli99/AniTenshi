@@ -19,6 +19,7 @@ import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.ignoreHeldConfirm
 import tachiyomi.presentation.core.util.rememberTelevisionTextField
 
 @Composable
@@ -29,6 +30,7 @@ fun RemoveEntryDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        modifier = Modifier.ignoreHeldConfirm(),
         dismissButton = {
             TextButton(onClick = onDismissRequest) {
                 Text(text = stringResource(MR.strings.action_cancel))
@@ -61,6 +63,7 @@ fun SavedSearchDeleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        modifier = Modifier.ignoreHeldConfirm(),
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
                 Text(text = stringResource(MR.strings.action_cancel))

@@ -25,6 +25,7 @@ import mihon.icons.materialsymbols.rounded.RadioButtonChecked
 import mihon.icons.materialsymbols.rounded.RadioButtonUnchecked
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.ignoreHeldConfirm
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
 
 /**
@@ -49,7 +50,10 @@ fun DropdownMenu(
     ComposeDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier.widthIn(min = 196.dp, max = 280.dp),
+        // A long press opens some of them
+        modifier = modifier
+            .ignoreHeldConfirm()
+            .widthIn(min = 196.dp, max = 280.dp),
         offset = offset,
         scrollState = scrollState,
         properties = properties,

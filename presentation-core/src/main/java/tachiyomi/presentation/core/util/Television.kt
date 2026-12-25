@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -78,28 +79,54 @@ fun Modifier.skipFocus(skip: Boolean): Modifier = if (skip) focusProperties { ca
 @Composable
 fun TelevisionPanelFocus(content: @Composable () -> Unit) {
     if (rememberIsTelevisionDevice()) {
-        val requester = remember { FocusRequester() }
         Box(
             modifier = Modifier
-                .focusRequester(requester)
-                .focusGroup(),
+                .ignoreHeldConfirm()
+                .televisionFirstFocus(),
             propagateMinConstraints = true,
         ) {
             content()
-        }
-        LaunchedEffect(Unit) {
-            // A grid shows its elements a frame later than the rest: by then Android had chosen the button under it
-            repeat(PANEL_FOCUS_WAIT) { withFrameNanos { } }
-            repeat(PANEL_FOCUS_TRIES) {
-                withFrameNanos { }
-                val focused = runCatching { requester.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
-                if (focused) return@LaunchedEffect
-            }
         }
     } else {
         content()
     }
 }
+
+/**
+ * AniTenshi: on a TV what has this gets the focus on its first element when it appears: a panel, or a part of it that
+ * comes later, as a list that was loading. Without it nothing was selected there until the first arrow.
+ */
+@Composable
+fun Modifier.televisionFirstFocus(): Modifier {
+    if (!rememberIsTelevisionDevice()) return this
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        // A grid shows its elements a frame later than the rest: by then Android had chosen the button under it
+        repeat(PANEL_FOCUS_WAIT) { withFrameNanos { } }
+        repeat(PANEL_FOCUS_TRIES) {
+            withFrameNanos { }
+            val focused = runCatching { requester.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
+            if (focused) return@LaunchedEffect
+        }
+    }
+    return focusRequester(requester).focusGroup()
+}
+
+/**
+ * AniTenshi: whether this is OK repeated by Android because it is held down. The repeats go to whatever is selected by
+ * then: what a long press had just opened took them for a new press, and the release for its click. A panel chose its
+ * first entry by itself, and the menu of a downloaded episode, which only has "Delete", deleted it.
+ */
+val KeyEvent.isRepeatedConfirm: Boolean
+    get() = isRepeatedConfirm(keyCode, repeatCount)
+
+fun isRepeatedConfirm(keyCode: Int, repeatCount: Int): Boolean = repeatCount > 0 && keyCode in ConfirmKeyCodes
+
+private val ConfirmKeyCodes =
+    setOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER)
+
+/** AniTenshi: for the windows a long press opens, before their content: see [isRepeatedConfirm]. */
+fun Modifier.ignoreHeldConfirm(): Modifier = onPreviewKeyEvent { it.nativeKeyEvent.isRepeatedConfirm }
 
 /**
  * AniTenshi: for a row with a button in it, as an episode with its download icon. The arrows go from an element to
@@ -118,26 +145,18 @@ class RowButtonFocus internal constructor() {
     val row: Modifier = Modifier
         .focusRequester(rowRequester)
         .focusProperties { end = buttonRequester }
-        .takeRepeatedConfirm()
+        // The button is inside: its repeats would reach the row, then held down too, and those of the row the button
+        .ignoreHeldConfirm()
 
     val button: Modifier = Modifier
         .onFocusChanged { isButtonSelected = it.isFocused }
         .focusRequester(buttonRequester)
         .focusProperties { start = rowRequester }
-        .takeRepeatedConfirm()
 
     internal fun selectButton() {
         runCatching { buttonRequester.requestFocus() }
     }
 }
-
-/**
- * OK held down repeats, and a clickable only takes the first. From the button the others reached the row, which was
- * then held down too and got selected; from the row they moved the selection into the button.
- */
-private fun Modifier.takeRepeatedConfirm(): Modifier = onKeyEvent { it.key in ConfirmKeys }
-
-private val ConfirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 /** @param state what the button shows: with another state it's another button, selected again if the old one was. */
 @Composable

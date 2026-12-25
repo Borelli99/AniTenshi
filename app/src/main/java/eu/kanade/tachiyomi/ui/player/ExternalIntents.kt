@@ -147,7 +147,7 @@ class ExternalIntents(context: Context) {
             torrentIntentForPackage(context, videoUrl, video)
         } else if (pkgName.isEmpty()) {
             Intent(Intent.ACTION_VIEW).apply {
-                setDataAndTypeAndNormalize(videoUrl, getMime(videoUrl))
+                setDataAndTypeAndNormalize(videoUrl, openableMimeType(context, videoUrl))
                 addExtrasAndFlags(false, this)
                 addVideoHeaders(false, video, this)
             }
@@ -419,17 +419,18 @@ class ExternalIntents(context: Context) {
         name.split('-').joinToString("-") { part -> part.lowercase().replaceFirstChar { it.uppercase() } }
 
     /**
-     * Returns the MIME type based on the video's extension.
+     * Returns the first of the video's [externalPlayerMimeTypes] that an app of this device opens.
      *
+     * @param context the application context.
      * @param uri the path data of the video.
      */
-    private fun getMime(uri: Uri): String {
-        return when (uri.path?.substringAfterLast(".")) {
-            "mp4" -> "video/mp4"
-            "mkv" -> "video/x-matroska"
-            "m3u8" -> "application/x-mpegURL"
-            else -> "video/any"
-        }
+    private fun openableMimeType(context: Context, uri: Uri): String {
+        val types = externalPlayerMimeTypes(uri.path)
+        return types.firstOrNull { type ->
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndTypeAndNormalize(uri, type)
+                .resolveActivity(context.packageManager) != null
+        } ?: types.last()
     }
 
     /**
@@ -731,6 +732,21 @@ class ExternalIntents(context: Context) {
         }
     }
 }
+
+private const val ANY_VIDEO = "video/*"
+
+/**
+ * AniTenshi: the types to offer a video with, the most precise first. The last is always the one every player takes:
+ * the players that come with a phone know neither "video/any", which was used for a link without an extension, nor
+ * the first type of HLS.
+ */
+internal fun externalPlayerMimeTypes(path: String?): List<String> =
+    when (path?.substringAfterLast('.')?.lowercase()) {
+        "mp4" -> listOf("video/mp4", ANY_VIDEO)
+        "mkv" -> listOf("video/x-matroska", ANY_VIDEO)
+        "m3u8" -> listOf("application/x-mpegURL", "application/vnd.apple.mpegurl", ANY_VIDEO)
+        else -> listOf(ANY_VIDEO)
+    }
 
 // List of supported external players and their packages
 const val MPV_PLAYER = "is.xyz.mpv"

@@ -1060,6 +1060,7 @@
     <string name="anitenshi_settings_player_pip_previous_summary">Instead of “Skip 10 seconds”</string>
     <string name="anitenshi_settings_player_external">Which external player</string>
     <string name="anitenshi_settings_player_external_none">None</string>
+    <string name="anitenshi_external_player_missing">No app on this device can open this video. Install a video player and try again.</string>
     <string name="anitenshi_settings_player_server_list_cache">How long to remember an episode\'s servers</string>
     <string name="anitenshi_settings_player_server_list_cache_summary">They rarely change. Current: %s</string>
     <string name="anitenshi_settings_player_link_cache">How long to remember video links</string>

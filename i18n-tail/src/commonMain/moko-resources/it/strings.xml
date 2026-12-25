@@ -971,6 +971,7 @@
   <string name="anitenshi_settings_player_pip_previous_summary">Al posto di «Salta 10 secondi»</string>
   <string name="anitenshi_settings_player_external">Quale player esterno</string>
   <string name="anitenshi_settings_player_external_none">Nessuno</string>
+  <string name="anitenshi_external_player_missing">Nessuna app sul dispositivo può aprire questo video. Installa un player video e riprova.</string>
   <string name="anitenshi_settings_player_server_list_cache">Per quanto ricordare i server di un episodio</string>
   <string name="anitenshi_settings_player_server_list_cache_summary">Cambiano di rado. Attuale: %s</string>
   <string name="anitenshi_settings_player_link_cache">Per quanto ricordare i link dei video</string>

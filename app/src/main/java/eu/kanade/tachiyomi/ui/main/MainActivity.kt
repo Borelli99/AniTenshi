@@ -4,12 +4,14 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.SearchManager
 import android.app.assist.AssistContent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -1010,7 +1012,27 @@ class MainActivity : BaseActivity() {
                 withUIContext { context.toast(e.message) }
                 null
             } ?: return
-            externalPlayerResult?.launch(intent) ?: return
+            withUIContext { launchExternalPlayer(context, intent) }
+        }
+
+        // AniTenshi: Android throws when no app opens the video, and that closed the app
+        private fun launchExternalPlayer(context: Context, intent: Intent) {
+            val launcher = externalPlayerResult ?: return
+            // An update of the chosen player may have renamed the page its videos were sent to
+            val samePlayer = intent.component?.let { Intent(intent).setComponent(null).setPackage(it.packageName) }
+            val opened = listOfNotNull(intent, samePlayer).any { attempt ->
+                try {
+                    launcher.launch(attempt)
+                    true
+                } catch (e: ActivityNotFoundException) {
+                    logcat(LogPriority.WARN, e) { "No app to open the video with" }
+                    false
+                } catch (e: SecurityException) {
+                    logcat(LogPriority.WARN, e) { "The external player can't be opened from here" }
+                    false
+                }
+            }
+            if (!opened) context.toast(TLMR.strings.anitenshi_external_player_missing, Toast.LENGTH_LONG)
         }
 
         suspend fun startHttpServerService(

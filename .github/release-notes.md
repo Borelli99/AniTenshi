@@ -1,11 +1,12 @@
-## What's new in AniTenshi 1.0.33
+## What's new in AniTenshi 1.0.34
 
-- **New video engine**: the player and the downloads now share FFmpeg 9.1, with many fixes for streams, for example after skipping ahead in some of them (from Animetail).
-- **Rotation "Like the video"**: wide videos lie down right away instead of often staying upright.
-- **Sites with a Cloudflare check**: the app introduces itself with the version of the browser on your device, and "Clear cookies" now clears all of a site's cookies (from Animetail and Mihon).
-- **Web pages** that read barcodes no longer close the app (from Animetail).
-- **Servers**: reloading them no longer brings back the old links (from Animetail).
-- **Mullvad DNS** is gone, since the service was shut down: if you used it, you now have Quad9 (from Animetail).
-- **Videos too big for the device**, like some on a Fire TV Stick HD, no longer stutter: the player moves to a lower quality by itself, unless you picked that one.
-- **TV**: you can leave a search without typing anything (Back closes the keyboard, OK opens it), the outline of the selected button is no longer cut, and the downloads page no longer calls it a tablet.
-- **Search**: typing fast no longer loses letters.
+- **TV: back where you were**: going back selects the title, button or setting you had opened, instead of the first one on the page.
+- **TV: faster start**: less work before the first screen and a shorter opening animation.
+- **TV**: the panel you open by holding OK starts from its first button, and the selection no longer covers the text when you choose a quality.
+- **Downloads**: a reload button where you choose the quality, for links that have expired (from Animetail).
+- **Failed downloads** can be started again from the episode and chapter lists while others are running.
+- **Servers**: an episode that came back without any is asked again to the source, instead of staying empty (from Animetail).
+- **Tracking**: the panel opens when you add a manga that isn't tracked yet, and never opens empty (from Animetail).
+- **Extensions**: the list updates when one is no longer in its store, and the content warning of newer ones is read (from Animetail).
+- **Discord**: logging out forgets the account, and its access keys stay out of the log (from Animetail).
+- **Manga**: chapter dates stay hidden when you turned them off (from Animetail).

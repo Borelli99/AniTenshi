@@ -4,10 +4,10 @@
 - **TV: back where you were**: going back selects the title, button or setting you had opened, instead of the first one on the page.
 - **TV: faster start**: less work before the first screen and a shorter opening animation.
 - **TV: download icon**: the right arrow selects it, on episodes and chapters. Hold OK on it to choose the quality of an episode.
-- **TV**: the panel you open by holding OK starts from its first button, and holding OK on an episode no longer moves the selection.
+- **TV: holding OK** opens the panel on its first button and no longer presses it by mistake.
+- **TV: selection**: always visible, on a title's author, plot and cast too.
 - **Episodes**: with some selected, Back cancels the selection instead of closing the page.
-- **Downloads**: a reload button where you choose the quality, for links that have expired (from Animetail).
-- **Failed downloads** can be started again from the episode and chapter lists while others are running.
+- **Downloads**: a reload button where you choose the quality, for links that have expired (from Animetail). Failed ones can be started again from the lists while others are running.
 - **Servers**: an episode that came back without any is asked again to the source, instead of staying empty (from Animetail).
 - **Tracking**: the panel opens when you add a manga that isn't tracked yet, and never opens empty (from Animetail).
 - **Smaller fixes** to extensions, Discord and chapter dates (from Animetail).

@@ -16,4 +16,8 @@ dependencies {
 
     api(libs.composeMaterialMotion)
     api(libs.androidx.compose.ui)
+
+    // AniTenshi
+    testImplementation(libs.bundles.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }

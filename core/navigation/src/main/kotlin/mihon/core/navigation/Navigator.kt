@@ -4,12 +4,19 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalView
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -43,11 +50,16 @@ class Navigator internal constructor(internal val backStack: NavBackStack<NavKey
 
     val canPop: Boolean get() = backStack.size > 1
 
+    /** AniTenshi: called before a route opens above the current one. */
+    internal var onLeave: (() -> Unit)? = null
+
     /**
      * Skips [route] if it's already on top, so a repeated tap doesn't open it twice.
      */
     fun push(route: NavKey) {
-        if (current != route) backStack.add(route)
+        if (current == route) return
+        onLeave?.invoke()
+        backStack.add(route)
     }
 
     fun pop(): Boolean {
@@ -125,6 +137,20 @@ fun NavigatorDisplay(
     val nested = isNestedNavigatorDisplay
     val remoteFocus = remember(nested) { if (nested) null else RemoteFocusState() }
     SideEffect { remoteFocus?.enabled = remoteFocusEnabled }
+    // What was selected is written down when another screen opens, to select it again on the way back
+    val semanticsOwner = (LocalView.current as? RootForTest)?.semanticsOwner
+    val inputModeManager = LocalInputModeManager.current
+    val shownKey by rememberUpdatedState(navEntries.last().contentKey)
+    if (remoteFocus != null && semanticsOwner != null) {
+        DisposableEffect(navigator, remoteFocus, semanticsOwner) {
+            navigator.onLeave = {
+                if (inputModeManager.inputMode == InputMode.Keyboard) {
+                    semanticsOwner.selectedSpot(shownKey)?.let { remoteFocus.leaving = shownKey to it }
+                }
+            }
+            onDispose { navigator.onLeave = null }
+        }
+    }
     val entries = rememberDecoratedNavEntries(
         entries = navEntries,
         entryDecorators = entryDecorators +

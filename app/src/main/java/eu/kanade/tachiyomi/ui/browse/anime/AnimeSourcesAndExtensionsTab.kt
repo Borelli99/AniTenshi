@@ -6,7 +6,6 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +24,7 @@ import mihon.core.navigation.LocalNavigator
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.anime.AnimeSourceOptionsSheet
 import eu.kanade.presentation.browse.anime.AnimeSourcesAndExtensionsScreen
+import eu.kanade.presentation.browse.components.rememberRepoCount
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.components.settingsOverflowAction
@@ -35,7 +35,6 @@ import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceViewMo
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.core.navigation.SourceFeedRoute
@@ -61,9 +60,7 @@ fun animeSourcesAndExtensionsTab(
     val sourcesViewModel = metroViewModel<AnimeSourcesViewModel>()
     val sourcesState by sourcesViewModel.state.collectAsStateWithLifecycle()
     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
-    val repoCount: Int? by remember {
-        context.appGraph.getAnimeExtensionStoreCountAsFlow.subscribe().map { it.toInt() }
-    }.collectAsState(initial = null)
+    val repoCount = rememberRepoCount { context.appGraph.getAnimeExtensionStoreCountAsFlow.subscribe() }
     var privateExtensionToUninstall by remember { mutableStateOf<AnimeExtension.Installed?>(null) }
 
     return TabContent(

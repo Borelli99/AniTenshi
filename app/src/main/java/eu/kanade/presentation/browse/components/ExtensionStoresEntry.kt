@@ -29,6 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.AniTenshiMark
@@ -43,6 +49,20 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.secondaryInk
+
+/**
+ * The number of extension repos, null until it is known. The last one is kept while another page is open: otherwise,
+ * going back, the list would start without the card below, take its second row as the first and move down by a row
+ * every time.
+ */
+@Composable
+fun rememberRepoCount(subscribe: () -> Flow<Long>): Int? {
+    var repoCount by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) {
+        subscribe().collect { repoCount = it.toInt() }
+    }
+    return repoCount
+}
 
 /**
  * Always-visible entry at the top of the Extensions tab that leads to the extension repos.

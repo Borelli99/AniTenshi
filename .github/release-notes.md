@@ -10,4 +10,4 @@
 - **Downloads**: a reload button where you choose the quality, for links that have expired (from Animetail). Failed ones can be started again from the lists while others are running.
 - **Servers**: an episode that came back without any is asked again to the source, instead of staying empty (from Animetail).
 - **Tracking**: the panel opens when you add a manga that isn't tracked yet, and never opens empty (from Animetail).
-- **Smaller fixes** to extensions, Discord and chapter dates (from Animetail).
+- **Smaller fixes**: the list of sources no longer moves down when you go back to it. Extensions, Discord and chapter dates (from Animetail).

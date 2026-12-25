@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,7 +39,9 @@ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false)
     // activity's lifecycle is followed too
     val activityLifecycle = (LocalActivity.current as? ComponentActivity)?.lifecycle
 
-    var installGranted by remember { mutableStateOf(initialValue) }
+    // AniTenshi: kept while another page is open, so that going back the card that asks for it is there from the start
+    // and doesn't push the list down
+    var installGranted by rememberSaveable { mutableStateOf(initialValue) }
 
     DisposableEffect(lifecycleOwner.lifecycle, activityLifecycle) {
         val observer = object : DefaultLifecycleObserver {

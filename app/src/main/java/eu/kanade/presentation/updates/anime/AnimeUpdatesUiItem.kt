@@ -68,6 +68,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.rememberRowButtonFocus
 import tachiyomi.presentation.core.util.selectedBackground
+import tachiyomi.presentation.core.util.selectionBarRow
 import java.util.concurrent.TimeUnit
 
 internal fun LazyListScope.animeUpdatesLastUpdatedItem(
@@ -236,6 +237,7 @@ private fun AnimeUpdatesUiItem(
     Row(
         modifier = modifier
             .then(downloadFocus.row)
+            .selectionBarRow()
             .clip(RoundedCornerShape(14.dp))
             .selectedBackground(selected)
             .combinedClickable(

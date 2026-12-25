@@ -83,7 +83,9 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.aboveSelectionBar
 import tachiyomi.presentation.core.util.rememberIsTelevisionDevice
+import tachiyomi.presentation.core.util.selectionBarRow
 import java.util.Calendar
 import java.util.Locale
 
@@ -129,13 +131,16 @@ private fun PhoneContent(
     val cardColor = MaterialTheme.colorScheme.surfaceContainer
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            // On a TV the list ends above the bar for the selected downloads
+            .aboveSelectionBar(),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
             top = 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 16.dp,
-        ),
+        ).aboveSelectionBar(),
     ) {
         item(key = "summary") { SummaryCard(page) }
         item(key = "filters") { FilterRow(state, onClickSort) }
@@ -216,14 +221,16 @@ private fun TabletContent(
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            // On a TV the lists end above the bar for the selected downloads
+            .aboveSelectionBar(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LazyColumn(
             modifier = Modifier
                 .weight(0.42f)
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = bottom),
+            contentPadding = PaddingValues(top = 12.dp, bottom = bottom).aboveSelectionBar(),
         ) {
             item(key = "summary") { SummaryCard(page) }
             item(key = "filters") { FilterRow(state, onClickSort) }
@@ -263,7 +270,7 @@ private fun TabletContent(
             modifier = Modifier
                 .weight(0.58f)
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = bottom),
+            contentPadding = PaddingValues(top = 12.dp, bottom = bottom).aboveSelectionBar(),
         ) {
             if (chosen != null) {
                 item(key = "header-${chosen.id}") {
@@ -677,6 +684,7 @@ private fun ItemRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp)
+            .selectionBarRow()
             .clip(RoundedCornerShape(12.dp))
             .then(if (selected) Modifier.background(colors.secondaryContainer) else Modifier)
             .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)

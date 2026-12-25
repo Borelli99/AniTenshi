@@ -9,16 +9,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material.icons.Icons
@@ -30,8 +32,13 @@ import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +60,7 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.EntryDownloadDropdownMenu
 import eu.kanade.presentation.entries.DownloadAction
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.rememberIsTelevision
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -72,6 +80,8 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.focusHaloAroundIcon
+import tachiyomi.presentation.core.util.selectionBar
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -101,7 +111,7 @@ fun EntryBottomActionMenu(
         val context = LocalContext.current
         val playerPreferences = remember(context) { context.appGraph.playerPreferences }
         Surface(
-            modifier = modifier,
+            modifier = modifier.selectionBar(visible),
             shape = MaterialTheme.shapes.large.copy(
                 bottomEnd = ZeroCornerSize,
                 bottomStart = ZeroCornerSize,
@@ -270,36 +280,68 @@ private fun RowScope.Button(
         targetValue = if (toConfirm) 2f else 1f,
         label = "weight",
     )
-    Column(
-        modifier = Modifier
-            .size(48.dp)
-            .weight(animatedWeight)
-            .combinedClickable(
-                interactionSource = null,
-                indication = ripple(bounded = false),
-                onLongClick = onLongClick,
-                onClick = onClick,
-            ),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = title,
-        )
-        AnimatedVisibility(
-            visible = toConfirm,
-            enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-            exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+    val isTelevision = rememberIsTelevision()
+    CommandName(title, isTelevision, Modifier.weight(animatedWeight)) { modifier ->
+        Column(
+            modifier = modifier
+                .height(48.dp)
+                // AniTenshi: the focus halo (remote control, keyboard)
+                .focusHaloAroundIcon()
+                .combinedClickable(
+                    interactionSource = null,
+                    indication = ripple(bounded = false, enableFocusIndication = false),
+                    onLongClick = onLongClick.takeUnless { isTelevision },
+                    onClick = onClick,
+                ),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = title,
-                overflow = TextOverflow.Visible,
-                maxLines = 1,
-                style = MaterialTheme.typography.labelSmall,
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
             )
+            AnimatedVisibility(
+                visible = toConfirm,
+                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+            ) {
+                Text(
+                    text = title,
+                    overflow = TextOverflow.Visible,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            content?.invoke()
         }
-        content?.invoke()
+    }
+}
+
+/**
+ * AniTenshi: on a TV the command that is selected has its name above it, for as long as it is, like the icons of the
+ * top bar. With touch the name comes with a long press, as before.
+ */
+@Composable
+private fun CommandName(
+    name: String,
+    isTelevision: Boolean,
+    modifier: Modifier,
+    command: @Composable (Modifier) -> Unit,
+) {
+    if (!isTelevision) {
+        command(modifier)
+        return
+    }
+    // The box is what shares the width: TooltipBox gives its modifier to something inside it
+    Box(modifier) {
+        TooltipBox(
+            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above, 8.dp),
+            tooltip = { PlainTooltip { Text(name) } },
+            state = rememberTooltipState(isPersistent = true),
+            focusable = false,
+        ) {
+            command(Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -325,7 +367,7 @@ fun LibraryBottomActionMenu(
     ) {
         val scope = rememberCoroutineScope()
         Surface(
-            modifier = modifier,
+            modifier = modifier.selectionBar(visible),
             shape = MaterialTheme.shapes.large.copy(
                 bottomEnd = ZeroCornerSize,
                 bottomStart = ZeroCornerSize,

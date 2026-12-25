@@ -48,6 +48,7 @@ import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.rememberRowButtonFocus
 import tachiyomi.presentation.core.util.selectedBackground
+import tachiyomi.presentation.core.util.selectionBarRow
 
 @Composable
 fun MangaChapterListItem(
@@ -98,6 +99,7 @@ fun MangaChapterListItem(
         Row(
             modifier = modifier
                 .then(downloadFocus.row)
+                .selectionBarRow()
                 // AniTenshi: the focus halo (remote control, keyboard), inside the row, which is clipped
                 .focusHaloInside()
                 .selectedBackground(selected)

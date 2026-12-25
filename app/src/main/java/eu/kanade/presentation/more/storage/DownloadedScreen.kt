@@ -73,6 +73,7 @@ import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.secondaryInk
+import tachiyomi.presentation.core.util.selectionBar
 
 /**
  * AniTenshi: one tab of the "Downloaded" page, anime or manga: what it shows and what it does.
@@ -236,7 +237,10 @@ private fun SelectionBar(
     onDelete: () -> Unit,
 ) {
     val selected = page.state.selectedByTitle.flatMap { it.second }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(
+        modifier = Modifier.selectionBar(page.state.selectionMode),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

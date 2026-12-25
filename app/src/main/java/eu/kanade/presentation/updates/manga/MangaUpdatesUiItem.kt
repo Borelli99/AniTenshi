@@ -63,6 +63,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.rememberRowButtonFocus
 import tachiyomi.presentation.core.util.selectedBackground
+import tachiyomi.presentation.core.util.selectionBarRow
 
 internal fun LazyListScope.mangaUpdatesLastUpdatedItem(
     lastUpdated: Long,
@@ -206,6 +207,7 @@ private fun MangaUpdatesUiItem(
     Row(
         modifier = modifier
             .then(downloadFocus.row)
+            .selectionBarRow()
             .clip(RoundedCornerShape(14.dp))
             .selectedBackground(selected)
             .combinedClickable(

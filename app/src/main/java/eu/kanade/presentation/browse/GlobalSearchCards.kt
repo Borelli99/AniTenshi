@@ -99,6 +99,7 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.secondaryInk
 import tachiyomi.presentation.core.util.FocusHaloOnly
+import tachiyomi.presentation.core.util.aboveSelectionBar
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.plus
 import tachiyomi.presentation.core.util.rememberTelevisionTextField
@@ -491,7 +492,10 @@ fun GlobalSearchGrid(
         val side = if (wide) 24.dp else 12.dp
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (wide) 2 else 1),
-            contentPadding = contentPadding + PaddingValues(start = side, end = side, top = 4.dp, bottom = 16.dp),
+            // On a TV the results end above the bar for the selected titles of the library
+            modifier = Modifier.aboveSelectionBar(),
+            contentPadding = (contentPadding + PaddingValues(start = side, end = side, top = 4.dp, bottom = 16.dp))
+                .aboveSelectionBar(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

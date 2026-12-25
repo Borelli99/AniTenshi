@@ -266,6 +266,17 @@ fun Modifier.focusHaloInBar(color: Color = FocusHaloDefaults.Gold): Modifier = f
     gap = -(FocusHaloDefaults.StrokeWidth + FocusHaloDefaults.EdgeWidth + BarRingMargin),
 )
 
+/**
+ * AniTenshi: the focus halo of a button that is wider than its icon, as those that share the width of a bar: a circle
+ * around the icon.
+ */
+fun Modifier.focusHaloAroundIcon(): Modifier = focusHalo(
+    shape = MiddleCircle,
+    scale = 1f,
+    gap = -FocusHaloDefaults.StrokeWidth / 2,
+    fill = 0.14f,
+)
+
 /** Between the ring of a button and the edge of its bar. */
 private val BarRingMargin = 2.dp
 
@@ -275,6 +286,16 @@ internal val TextRingShape = object : Shape {
         val room = with(density) { 4.dp.toPx() }
         val corner = with(density) { 9.dp.toPx() }
         return Outline.Rounded(RoundRect(Rect(-room, 0f, size.width + room, size.height), CornerRadius(corner)))
+    }
+}
+
+/** As tall as the element, in the middle of its width. */
+private val MiddleCircle = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val left = (size.width - size.height) / 2f
+        return Outline.Rounded(
+            RoundRect(Rect(left, 0f, left + size.height, size.height), CornerRadius(size.height / 2f)),
+        )
     }
 }
 

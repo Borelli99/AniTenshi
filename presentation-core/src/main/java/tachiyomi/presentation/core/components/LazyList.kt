@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.util.aboveSelectionBar
 
 /**
  * LazyColumn with scrollbar.
@@ -82,13 +83,14 @@ fun FastScrollLazyColumn(
 ) {
     VerticalFastScroller(
         listState = state,
-        modifier = modifier,
+        // AniTenshi: on a TV the list ends above the bar for its selected elements
+        modifier = modifier.aboveSelectionBar(),
         topContentPadding = contentPadding.calculateTopPadding(),
         endContentPadding = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
     ) {
         LazyColumn(
             state = state,
-            contentPadding = contentPadding,
+            contentPadding = contentPadding.aboveSelectionBar(),
             reverseLayout = reverseLayout,
             verticalArrangement = verticalArrangement,
             horizontalAlignment = horizontalAlignment,

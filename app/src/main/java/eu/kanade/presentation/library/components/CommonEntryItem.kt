@@ -47,6 +47,7 @@ import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHalo
 import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.selectedBackground
+import tachiyomi.presentation.core.util.selectionBarRow
 import tachiyomi.domain.entries.EntryCover as EntryCoverModel
 
 object CommonEntryItemDefaults {
@@ -308,6 +309,7 @@ private fun GridItemSelectable(
 ) {
     Box(
         modifier = modifier
+            .selectionBarRow()
             // AniTenshi: the focus halo (remote control, keyboard) around the cover, inside the 4 dp padding
             .focusHalo(shape = GridCoverShape, coverRatio = ItemCover.Book.ratio, inset = 4.dp)
             .clip(RoundedCornerShape(GridCoverRadius + 4.dp))
@@ -359,6 +361,7 @@ fun EntryListItem(
 ) {
     Row(
         modifier = modifier
+            .selectionBarRow()
             // AniTenshi: the focus halo (remote control, keyboard), inside the row
             .focusHaloInside()
             .selectedBackground(isSelected)

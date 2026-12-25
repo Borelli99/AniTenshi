@@ -69,6 +69,7 @@ import tachiyomi.presentation.core.util.focusHaloInside
 import tachiyomi.presentation.core.util.rememberRowButtonFocus
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 import tachiyomi.presentation.core.util.selectedBackground
+import tachiyomi.presentation.core.util.selectionBarRow
 
 @Composable
 fun AnimeEpisodeListItem(
@@ -130,6 +131,7 @@ fun AnimeEpisodeListItem(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = downloadFocus.row
+                .selectionBarRow()
                 // AniTenshi: the focus halo (remote control, keyboard), inside the row, which is clipped
                 .focusHaloInside()
                 .selectedBackground(selected)

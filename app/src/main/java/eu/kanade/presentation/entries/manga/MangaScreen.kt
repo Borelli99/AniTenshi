@@ -104,6 +104,7 @@ import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.aboveSelectionBar
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.entries.manga.isLocal
@@ -951,6 +952,8 @@ fun MangaScreenLargeImpl(
                 endContent = {
                     VerticalFastScroller(
                         listState = chapterListState,
+                        // AniTenshi: on a TV the list ends above the bar for the selected chapters
+                        modifier = Modifier.aboveSelectionBar(),
                         topContentPadding = contentPadding.calculateTopPadding(),
                     ) {
                         LazyColumn(
@@ -959,7 +962,7 @@ fun MangaScreenLargeImpl(
                             contentPadding = PaddingValues(
                                 top = contentPadding.calculateTopPadding(),
                                 bottom = contentPadding.calculateBottomPadding(),
-                            ),
+                            ).aboveSelectionBar(),
                         ) {
                             item(
                                 key = EntryScreenItem.ITEM_HEADER,

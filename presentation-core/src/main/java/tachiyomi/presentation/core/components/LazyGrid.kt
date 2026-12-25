@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.util.aboveSelectionBar
 
 @Composable
 fun FastScrollLazyVerticalGrid(
@@ -34,7 +35,8 @@ fun FastScrollLazyVerticalGrid(
 ) {
     VerticalGridFastScroller(
         state = state,
-        modifier = modifier,
+        // AniTenshi: on a TV the list ends above the bar for its selected elements
+        modifier = modifier.aboveSelectionBar(),
         thumbAllowed = thumbAllowed,
         thumbColor = thumbColor,
         topContentPadding = topContentPadding,
@@ -44,7 +46,7 @@ fun FastScrollLazyVerticalGrid(
         LazyVerticalGrid(
             columns = columns,
             state = state,
-            contentPadding = contentPadding,
+            contentPadding = contentPadding.aboveSelectionBar(),
             reverseLayout = reverseLayout,
             verticalArrangement = verticalArrangement,
             horizontalArrangement = horizontalArrangement,

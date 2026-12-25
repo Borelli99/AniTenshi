@@ -851,9 +851,10 @@ private fun ClickableRow(
 ) {
     Row(
         modifier = Modifier
-            .padding(horizontal = TabbedDialogPaddings.Horizontal)
+            .fillMaxWidth()
             .clickable(role = Role.DropdownList, onClick = onClick)
-            .fillMaxWidth(),
+            // AniTenshi: inside, or the outline of the row selected on a TV covers the first letter
+            .padding(horizontal = TabbedDialogPaddings.Horizontal),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         var textPadding = MaterialTheme.padding.medium

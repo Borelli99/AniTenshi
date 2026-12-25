@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -22,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.util.TelevisionPanelFocus
+import tachiyomi.presentation.core.util.rememberIsTelevisionDevice
 
 /*
  * AniTenshi: the panel that comes up from the bottom for what a long press offers (a title in Home, a source in
@@ -36,22 +39,27 @@ fun AniTenshiSheet(
     // Dark icons (clock, battery) only on a light theme. Left alone, the library looks at the text color it finds for
     // the panel: in the dark AniTenshi theme that is lavender, taken for a dark color, and the icons disappeared
     val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    // Nothing to drag on a TV, and the panel opened with the handle selected, where OK closes it
+    val isTelevision = rememberIsTelevisionDevice()
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetMaxWidth = 560.dp,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        dragHandle = if (isTelevision) null else ({ BottomSheetDefaults.DragHandle() }),
         properties = ModalBottomSheetProperties(
             isAppearanceLightStatusBars = isLightTheme,
             isAppearanceLightNavigationBars = isLightTheme,
         ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 16.dp),
-            content = content,
-        )
+        TelevisionPanelFocus {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = if (isTelevision) 24.dp else 0.dp, bottom = 16.dp),
+                content = content,
+            )
+        }
     }
 }
 

@@ -1640,6 +1640,30 @@ class PlayerViewModel(
         return currentAnime.value?.id != animeId || currentEpisode.value?.id != episodeId
     }
 
+    /**
+     * AniTenshi: an episode can be asked for while one is in the player, for example with the picture-in-picture window
+     * open. What is left of the old one is cleared here: with its video still selected, the new one would never start.
+     *
+     * @param isVideoPicked whether the user also chose which video to play.
+     * @return false if it's the episode in the player, which just goes on: there is nothing to load.
+     */
+    fun leaveEpisodeFor(animeId: Long, episodeId: Long, isVideoPicked: Boolean): Boolean {
+        val current = currentEpisode.value ?: return true
+        val isInPlayer = isLoadingEpisode.value || mpv.getPropertyBoolean("idle-active") == false
+        if (!needsInit(animeId, episodeId) && isInPlayer && !isVideoPicked) return false
+
+        cancelHosterVideoLinksJob()
+        thumbnailJob?.cancel()
+        VideoCacheProxy.stopPrefetching()
+        pause()
+        isLoading.update { _ -> true }
+        resetState()
+        videoBeforeManualPick = null
+        qualityIndex = Pair(-1, -1)
+        if (current.id != episodeId) clearVideoCacheIfSeen(current)
+        return true
+    }
+
     data class InitResult(
         val hosterList: List<Hoster>?,
         val videoIndex: Pair<Int, Int>,
@@ -1663,7 +1687,6 @@ class PlayerViewModel(
     ): Pair<InitResult, Result<Boolean>> {
         val defaultResult = InitResult(currentHosterList, qualityIndex, null)
         isNetworkStreamSession = false
-        if (!needsInit(animeId, initialEpisodeId)) return Pair(defaultResult, Result.success(true))
         return try {
             val anime = getAnime.await(animeId)
             if (anime != null) {

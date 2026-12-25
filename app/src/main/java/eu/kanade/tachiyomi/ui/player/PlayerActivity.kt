@@ -277,6 +277,12 @@ class PlayerActivity : BaseActivity() {
 
         viewModel.saveCurrentEpisodeWatchingProgress()
 
+        // AniTenshi: the episode of the picture-in-picture window was opened again, and only has to go on
+        if (!viewModel.leaveEpisodeFor(animeId, episodeId, isVideoPicked = hostList.isNotBlank())) {
+            setIntent(intent)
+            return
+        }
+
         lifecycleScope.launchNonCancellable {
             viewModel.updateIsLoadingEpisode(true)
             viewModel.updateIsLoadingHosters(true)

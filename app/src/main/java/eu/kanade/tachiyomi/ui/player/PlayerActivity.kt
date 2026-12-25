@@ -178,6 +178,11 @@ class PlayerActivity : BaseActivity() {
     private var pipRect: Rect? = null
     private var videoHandedToPlayer: Video? = null
 
+    // AniTenshi: goes up with every episode asked for. The servers of one skipped while it was loading must not end up
+    // under the title of the next
+    @Volatile
+    private var episodeRequest = 0
+
     // AniTenshi: Android TV, Google TV or Fire TV: the remote control drives the player (TvPlayerKeys)
     private val isTelevisionDevice by lazy { isTelevision() }
 
@@ -283,11 +288,13 @@ class PlayerActivity : BaseActivity() {
             return
         }
 
+        val request = ++episodeRequest
         lifecycleScope.launchNonCancellable {
             viewModel.updateIsLoadingEpisode(true)
             viewModel.updateIsLoadingHosters(true)
 
             val initResult = viewModel.init(animeId, episodeId, hostList, hostIndex, vidIndex)
+            if (request != episodeRequest) return@launchNonCancellable
             if (!initResult.second.getOrDefault(false)) {
                 val exception = initResult.second.exceptionOrNull() ?: IllegalStateException(
                     "Unknown error",
@@ -1358,6 +1365,7 @@ class PlayerActivity : BaseActivity() {
         viewModel.isLoading.update { _ -> true }
         viewModel.resetState()
 
+        val request = ++episodeRequest
         lifecycleScope.launch {
             viewModel.updateIsLoadingEpisode(true)
             viewModel.updateIsLoadingHosters(true)
@@ -1365,6 +1373,7 @@ class PlayerActivity : BaseActivity() {
 
             val pipEpisodeToasts = playerPreferences.pipEpisodeToasts().get()
             val switchMethod = viewModel.loadEpisode(episodeId)
+            if (request != episodeRequest) return@launch
 
             viewModel.updateIsLoadingHosters(false)
 
@@ -1524,6 +1533,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun handleNetworkStreamIntent(request: NetworkStreamRequest) {
+        episodeRequest++
         viewModel.saveCurrentEpisodeWatchingProgress()
         lifecycleScope.launchNonCancellable {
             viewModel.prepareNetworkStream(request)

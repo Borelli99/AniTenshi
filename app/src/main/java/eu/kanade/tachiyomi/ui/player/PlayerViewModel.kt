@@ -2453,6 +2453,8 @@ class PlayerViewModel(
                 logcat(LogPriority.ERROR, e) { "Error reloading hosters" }
                 emptyList()
             }
+            // AniTenshi: the episode was changed meanwhile, and loads its own
+            if (currentEpisode.value?.id != episode.id) return@launchIO
             updateIsLoadingHosters(false)
 
             if (hosters.isEmpty()) {

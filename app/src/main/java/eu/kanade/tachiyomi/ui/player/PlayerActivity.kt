@@ -789,6 +789,16 @@ class PlayerActivity : BaseActivity() {
         super.onResume()
 
         viewModel.syncVolumeFromSystem()
+        reopenVideoLeftOpening()
+    }
+
+    /**
+     * AniTenshi: in the background no video is handed to mpv and its events are ignored, so one that was opening when
+     * the app was left would stay like that forever.
+     */
+    private fun reopenVideoLeftOpening() {
+        // With no video yet there is nothing to do: it comes by itself, once the source gives it
+        if (viewModel.isLoadingEpisode.value && viewModel.currentVideo.value != null) setVideo(videoHandedToPlayer)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -1410,9 +1420,10 @@ class PlayerActivity : BaseActivity() {
 
     @OptIn(DelicateCoroutinesApi::class)
     fun setVideo(video: Video?, position: Long? = null, useVideoCache: Boolean = true) {
-        if (player.isExiting) return
         if (video == null) return
         videoHandedToPlayer = video
+        // AniTenshi: it is handed over when the app is back, see reopenVideoLeftOpening
+        if (player.isExiting) return
         val playbackId = viewModel.onVideoHandedToPlayer()
         // Taking the server for the next video releases this one's, without restarting a shared one
         if (!video.usesHttpServer()) SourceServerLeases.release(viewModel)

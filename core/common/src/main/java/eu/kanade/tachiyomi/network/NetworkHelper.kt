@@ -35,7 +35,7 @@ class NetworkHelper(
 
     val cookieJar = AndroidCookieJar()
 
-    private val clientBuilder: OkHttpClient.Builder = run {
+    private fun clientBuilder(): OkHttpClient.Builder {
         val builder = OkHttpClient.Builder()
             .cookieJar(cookieJar)
             .connectTimeout(30.seconds)
@@ -70,7 +70,7 @@ class NetworkHelper(
             builder.addNetworkInterceptor(httpLoggingInterceptor)
         }
 
-        when (preferences.dohProvider.get()) {
+        return when (preferences.dohProvider.get()) {
             PREF_DOH_CLOUDFLARE -> builder.dohCloudflare()
 
             PREF_DOH_GOOGLE -> builder.dohGoogle()
@@ -133,18 +133,24 @@ class NetworkHelper(
         }
     }
 
-    val client = clientBuilder
-        .addInterceptor(
-            CloudflareInterceptor(context, cookieJar, preferences, scope) { defaultUserAgentProvider() },
-        )
-        .build()
+    /**
+     * AniTenshi: built at the first request, on its thread: it reads every certificate of the device, and the app made
+     * it on the main thread before showing anything. On Android 9 and earlier it also came before TLS 1.3 was set up.
+     */
+    val client: OkHttpClient by lazy {
+        clientBuilder()
+            .addInterceptor(
+                CloudflareInterceptor(context, cookieJar, preferences, scope) { defaultUserAgentProvider() },
+            )
+            .build()
+    }
 
     /**
      * @deprecated Since extension-lib 1.5
      */
     @Deprecated("The regular client handles Cloudflare by default")
     @Suppress("UNUSED")
-    val cloudflareClient: OkHttpClient = client
+    val cloudflareClient: OkHttpClient get() = client
 
     fun defaultUserAgentProvider() = preferences.defaultUserAgent.get().trim()
 

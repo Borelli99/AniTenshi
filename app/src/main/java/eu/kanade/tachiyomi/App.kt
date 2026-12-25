@@ -158,6 +158,7 @@ import org.conscrypt.Conscrypt
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.category.anime.interactor.CreateAnimeCategoryWithName
@@ -318,7 +319,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     // AniTenshi: the «Continue watching/reading» widgets
     @Inject lateinit var continueWidgetManager: ContinueWidgetManager
 
-    @Inject lateinit var migrations: Set<Migration>
+    @Inject lateinit var migrations: Lazy<Set<Migration>>
 
     private val disableIncognitoReceiver = DisableIncognitoReceiver()
 
@@ -349,11 +350,16 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             Security.insertProviderAt(Conscrypt.newProvider(), 1)
         }
 
-        setupNotificationChannels()
-
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
         val scope = ProcessLifecycleOwner.get().lifecycleScope
+
+        // AniTenshi: Android keeps the channels, so only the first start of a version has to wait for them
+        if (lastVersionCode.get() == BuildConfig.VERSION_CODE) {
+            scope.launchIO { setupNotificationChannels() }
+        } else {
+            setupNotificationChannels()
+        }
 
         // Show notification to disable Incognito Mode when it's enabled
         basePreferences.incognitoMode.changes()
@@ -386,15 +392,18 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         setAppCompatDelegateThemeMode(uiPreferences.themeMode.get(), isTelevision())
 
-        // Updates widget update
-        with(mangaWidgetManager) {
-            init(scope)
-        }
-        with(animeWidgetManager) {
-            init(scope)
-        }
-        with(continueWidgetManager) {
-            init(scope)
+        // AniTenshi: a TV has nowhere to put a widget
+        if (!isTelevision()) {
+            // Updates widget update
+            with(mangaWidgetManager) {
+                init(scope)
+            }
+            with(animeWidgetManager) {
+                init(scope)
+            }
+            with(continueWidgetManager) {
+                init(scope)
+            }
         }
 
         if (!LogcatLogger.isInstalled) {
@@ -415,8 +424,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // (library updates, notifications), and that isn't opening the app
     }
 
+    private val lastVersionCode: Preference<Int>
+        get() = preferenceStore.getInt(Preference.appStateKey("last_version_code"), 0)
+
     private fun initializeMigrator() {
-        val preference = preferenceStore.getInt(Preference.appStateKey("last_version_code"), 0)
+        val preference = lastVersionCode
+        // AniTenshi: made only after an update, a normal start has no use for them
+        val migrations = if (preference.get() < BuildConfig.VERSION_CODE) migrations.value else emptySet()
         logcat {
             "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE} with ${migrations.size} migration(s)"
         }

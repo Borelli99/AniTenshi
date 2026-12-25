@@ -109,19 +109,24 @@ fun LaunchAnimation(
             launch { delay(150) }
             if (isTelevision) withTimeoutOrNull(START_TIMEOUT_MS) { awaitSteadyFrames() }
         }
-        launch { halo.animateTo(1f, tween(durationMillis = 900, easing = OvershootEasing)) }
-        delay(700)
-        val glowing = launch {
-            glow.animateTo(1f, tween(durationMillis = 350, easing = LinearEasing))
-            glow.animateTo(0.6f, tween(durationMillis = 500, easing = FastOutSlowInEasing))
-        }
-        delay(200)
-        word.animateTo(1f, tween(durationMillis = 450, easing = FastOutSlowInEasing))
         if (isTelevision) {
-            glowing.join()
+            // The app is built only after this, so it's a little quicker than on phones, and the glow doesn't dim
+            launch { halo.animateTo(1f, tween(durationMillis = 700, easing = OvershootEasing)) }
+            delay(500)
+            launch { glow.animateTo(0.6f, tween(durationMillis = 350, easing = LinearEasing)) }
+            delay(150)
+            word.animateTo(1f, tween(durationMillis = 400, easing = FastOutSlowInEasing))
             logoShown()
             withTimeoutOrNull(APP_TIMEOUT_MS) { awaitSteadyFrames() }
         } else {
+            launch { halo.animateTo(1f, tween(durationMillis = 900, easing = OvershootEasing)) }
+            delay(700)
+            launch {
+                glow.animateTo(1f, tween(durationMillis = 350, easing = LinearEasing))
+                glow.animateTo(0.6f, tween(durationMillis = 500, easing = FastOutSlowInEasing))
+            }
+            delay(200)
+            word.animateTo(1f, tween(durationMillis = 450, easing = FastOutSlowInEasing))
             delay(450)
         }
         screen.animateTo(0f, tween(durationMillis = 350, easing = FastOutSlowInEasing))

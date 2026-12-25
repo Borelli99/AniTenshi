@@ -49,7 +49,7 @@ class AnimeExtensionInstaller(
     private val activeJobs = mutableMapOf<String, Job>()
     private val activeSteps = mutableMapOf<Long, MutableStateFlow<InstallStep>>()
     private val extensionInstaller = basePreferences.extensionInstaller
-    private val httpClient: OkHttpClient = networkHelper.client
+    private val httpClient: OkHttpClient by lazy { networkHelper.client }
 
     /**
      * Adds the given extension to the downloads queue and returns an observable containing its

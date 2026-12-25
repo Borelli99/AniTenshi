@@ -449,11 +449,8 @@ private fun AnimeScreenSmallImpl(
 
     var toolbarHeight by remember { mutableIntStateOf(0) }
 
-    val isAnySelected by remember {
-        derivedStateOf {
-            episodes.fastAny { it.selected }
-        }
-    }
+    // AniTenshi: from the list of now: it always read the first one, so Back closed the page instead of the selection
+    val isAnySelected = remember(episodes) { episodes.fastAny { it.selected } }
 
     // AniTenshi: gold "Resume ep. N" button under the actions; the FAB only shows once it scrolls away
     val resumeInfo = rememberResumeInfo(state)
@@ -969,11 +966,8 @@ fun AnimeScreenLargeImpl(
     val episodes = remember(state) { state.processedEpisodes }
     val listItem = remember(state) { state.episodeListItems }
 
-    val isAnySelected by remember {
-        derivedStateOf {
-            episodes.fastAny { it.selected }
-        }
-    }
+    // AniTenshi: from the list of now: it always read the first one, so Back closed the page instead of the selection
+    val isAnySelected = remember(episodes) { episodes.fastAny { it.selected } }
 
     // AniTenshi: gold "Resume ep. N" button in the side panel, which is always in view
     val resumeInfo = rememberResumeInfo(state)

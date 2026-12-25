@@ -1589,6 +1589,12 @@ class PlayerViewModel(
         }
     }
 
+    private fun updateEpisodeNavigation() {
+        val index = getCurrentEpisodeIndex()
+        updateHasPreviousEpisode(index > 0)
+        updateHasNextEpisode(index < currentPlaylist.value.lastIndex)
+    }
+
     fun updateHasNextEpisode(value: Boolean) {
         _hasNextEpisode.update { _ -> value }
     }
@@ -1711,8 +1717,7 @@ class PlayerViewModel(
 
                 updateEpisode(episode)
 
-                _hasPreviousEpisode.update { _ -> getCurrentEpisodeIndex() != 0 }
-                _hasNextEpisode.update { _ -> getCurrentEpisodeIndex() != currentPlaylist.value.size - 1 }
+                updateEpisodeNavigation()
 
                 // Write to mpv table
                 val parentTitle = anime.parentId?.let { getAnime.await(it)?.title } ?: ""
@@ -2678,6 +2683,7 @@ class PlayerViewModel(
 
         currentEpisode.value?.takeIf { it.id != chosenEpisode.id }?.let(::clearVideoCacheIfSeen)
         _currentEpisode.update { _ -> chosenEpisode }
+        updateEpisodeNavigation()
         updateEpisode(chosenEpisode)
 
         return withIOContext {

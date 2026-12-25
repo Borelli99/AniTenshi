@@ -46,6 +46,7 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHaloInside
+import tachiyomi.presentation.core.util.rememberRowButtonFocus
 import tachiyomi.presentation.core.util.selectedBackground
 
 @Composable
@@ -85,6 +86,8 @@ fun MangaChapterListItem(
         onSwipe = { onChapterSwipe(chapterSwipeEndAction) },
     )
 
+    val downloadFocus = rememberRowButtonFocus(downloadStateProvider())
+
     SwipeableActionsBox(
         modifier = Modifier.clipToBounds(),
         startActions = listOfNotNull(start),
@@ -94,6 +97,7 @@ fun MangaChapterListItem(
     ) {
         Row(
             modifier = modifier
+                .then(downloadFocus.row)
                 // AniTenshi: the focus halo (remote control, keyboard), inside the row, which is clipped
                 .focusHaloInside()
                 .selectedBackground(selected)
@@ -181,7 +185,7 @@ fun MangaChapterListItem(
 
             ChapterDownloadIndicator(
                 enabled = downloadIndicatorEnabled,
-                modifier = Modifier.padding(start = 4.dp),
+                modifier = downloadFocus.button.padding(start = 4.dp),
                 downloadStateProvider = downloadStateProvider,
                 downloadProgressProvider = downloadProgressProvider,
                 onClick = { onDownloadClick?.invoke(it) },

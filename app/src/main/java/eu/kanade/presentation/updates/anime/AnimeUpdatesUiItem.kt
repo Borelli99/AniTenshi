@@ -66,6 +66,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.rememberRowButtonFocus
 import tachiyomi.presentation.core.util.selectedBackground
 import java.util.concurrent.TimeUnit
 
@@ -230,9 +231,11 @@ private fun AnimeUpdatesUiItem(
     // AniTenshi: an episode already watched is dimmed, cover included
     val seenAlpha = if (update.seen) DISABLED_ALPHA else 1f
     val unreadDescription = stringResource(MR.strings.unread)
+    val downloadFocus = rememberRowButtonFocus(downloadStateProvider())
 
     Row(
         modifier = modifier
+            .then(downloadFocus.row)
             .clip(RoundedCornerShape(14.dp))
             .selectedBackground(selected)
             .combinedClickable(
@@ -358,7 +361,7 @@ private fun AnimeUpdatesUiItem(
 
         EpisodeDownloadIndicator(
             enabled = onDownloadEpisode != null,
-            modifier = Modifier.padding(start = 4.dp),
+            modifier = downloadFocus.button.padding(start = 4.dp),
             downloadStateProvider = downloadStateProvider,
             downloadProgressProvider = downloadProgressProvider,
             onClick = { onDownloadEpisode?.invoke(it) },

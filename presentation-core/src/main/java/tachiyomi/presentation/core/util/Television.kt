@@ -102,6 +102,56 @@ fun TelevisionPanelFocus(content: @Composable () -> Unit) {
 }
 
 /**
+ * AniTenshi: for a row with a button in it, as an episode with its download icon. The arrows go from an element to
+ * those around it, never to one inside it, so a remote control couldn't reach the button. With [row] before the
+ * clickable of the row and [button] before that of the button, the arrow towards the end of the row selects the button
+ * and the one back selects the row.
+ */
+@Stable
+class RowButtonFocus internal constructor() {
+    private val rowRequester = FocusRequester()
+    private val buttonRequester = FocusRequester()
+
+    internal var isButtonSelected = false
+        private set
+
+    val row: Modifier = Modifier
+        .focusRequester(rowRequester)
+        .focusProperties { end = buttonRequester }
+        .takeRepeatedConfirm()
+
+    val button: Modifier = Modifier
+        .onFocusChanged { isButtonSelected = it.isFocused }
+        .focusRequester(buttonRequester)
+        .focusProperties { start = rowRequester }
+        .takeRepeatedConfirm()
+
+    internal fun selectButton() {
+        runCatching { buttonRequester.requestFocus() }
+    }
+}
+
+/**
+ * OK held down repeats, and a clickable only takes the first. From the button the others reached the row, which was
+ * then held down too and got selected; from the row they moved the selection into the button.
+ */
+private fun Modifier.takeRepeatedConfirm(): Modifier = onKeyEvent { it.key in ConfirmKeys }
+
+private val ConfirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
+
+/** @param state what the button shows: with another state it's another button, selected again if the old one was. */
+@Composable
+fun rememberRowButtonFocus(state: Any?): RowButtonFocus {
+    val focus = remember { RowButtonFocus() }
+    // Read while composing the new button: the old one is still there
+    val wasSelected = remember(state) { focus.isButtonSelected }
+    LaunchedEffect(state) {
+        if (wasSelected) focus.selectButton()
+    }
+    return focus
+}
+
+/**
  * AniTenshi: on a TV the arrows up and down leave a slider. Material's slider changes its value with them too, so with
  * a remote control there was no way out of it.
  */

@@ -66,6 +66,7 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.FocusHaloRipple
 import tachiyomi.presentation.core.util.focusHaloInside
+import tachiyomi.presentation.core.util.rememberRowButtonFocus
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 import tachiyomi.presentation.core.util.selectedBackground
 
@@ -117,6 +118,8 @@ fun AnimeEpisodeListItem(
         onSwipe = { onEpisodeSwipe(episodeSwipeEndAction) },
     )
 
+    val downloadFocus = rememberRowButtonFocus(downloadStateProvider())
+
     SwipeableActionsBox(
         modifier = modifier.clipToBounds(),
         startActions = listOfNotNull(start),
@@ -126,7 +129,7 @@ fun AnimeEpisodeListItem(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
+            modifier = downloadFocus.row
                 // AniTenshi: the focus halo (remote control, keyboard), inside the row, which is clipped
                 .focusHaloInside()
                 .selectedBackground(selected)
@@ -151,6 +154,7 @@ fun AnimeEpisodeListItem(
                     downloadStateProvider = downloadStateProvider,
                     downloadProgressProvider = downloadProgressProvider,
                     onDownloadClick = onDownloadClick,
+                    indicatorModifier = downloadFocus.button,
                     fileSize = fileSize ?: 0L, // AM (FILE_SIZE
                     watchFraction = watchFraction,
                 )
@@ -188,6 +192,7 @@ fun AnimeEpisodeListItem(
                                     downloadStateProvider = downloadStateProvider,
                                     downloadProgressProvider = downloadProgressProvider,
                                     onDownloadClick = onDownloadClick,
+                                    indicatorModifier = downloadFocus.button,
                                     fileSize = fileSize ?: 0L, // AM (FILE_SIZE
                                 )
                             }
@@ -226,6 +231,7 @@ fun AnimeEpisodeListItem(
                             downloadStateProvider = downloadStateProvider,
                             downloadProgressProvider = downloadProgressProvider,
                             onDownloadClick = onDownloadClick,
+                            indicatorModifier = downloadFocus.button,
                             fileSize = fileSize ?: 0L, // AM (FILE_SIZE
                         )
                     }
@@ -248,6 +254,7 @@ private fun RowScope.SimpleEpisodeListItemImpl(
     downloadStateProvider: () -> AnimeDownload.State,
     downloadProgressProvider: () -> Int,
     onDownloadClick: ((EpisodeDownloadAction) -> Unit)?,
+    indicatorModifier: Modifier,
     fileSize: Long?, // AM (FILE_SIZE
     modifier: Modifier = Modifier,
     watchFraction: Float? = null,
@@ -282,6 +289,7 @@ private fun RowScope.SimpleEpisodeListItemImpl(
         downloadStateProvider = downloadStateProvider,
         downloadProgressProvider = downloadProgressProvider,
         onDownloadClick = onDownloadClick,
+        indicatorModifier = indicatorModifier,
         fileSize = fileSize ?: 0L, // AM (FILE_SIZE
     )
 }
@@ -505,6 +513,7 @@ private fun BookmarkDownloadIcons(
     downloadStateProvider: () -> AnimeDownload.State,
     downloadProgressProvider: () -> Int,
     onDownloadClick: ((EpisodeDownloadAction) -> Unit)?,
+    indicatorModifier: Modifier,
     fileSize: Long, // AM (FILE_SIZE
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -521,7 +530,7 @@ private fun BookmarkDownloadIcons(
 
         EpisodeDownloadIndicator(
             enabled = downloadIndicatorEnabled,
-            modifier = Modifier
+            modifier = indicatorModifier
                 .padding(start = 4.dp),
             downloadStateProvider = downloadStateProvider,
             downloadProgressProvider = downloadProgressProvider,

@@ -9,6 +9,7 @@ import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +71,13 @@ fun MiddlePlayerControls(
     exit: ExitTransition,
     modifier: Modifier = Modifier,
 ) {
+    val tvFocus = LocalPlayerTvFocus.current
+    val showsCircle = (isLoading || isLoadingEpisode) && showLoadingCircle
+    val isLeavingMiddle = remember(showsCircle, hasPrevious, hasNext) { tvFocus.isLeavingMiddle(hasPrevious, hasNext) }
+    LaunchedEffect(showsCircle, hasPrevious, hasNext) {
+        if (isLeavingMiddle) tvFocus.settleMiddle()
+    }
+
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -85,7 +94,7 @@ fun MiddlePlayerControls(
                     onClick = onSkipPrevious,
                     iconSize = 32.dp,
                     enabled = hasPrevious,
-                    modifier = Modifier.playerCircle(),
+                    modifier = Modifier.playerTvFocus(tvFocus, PlayerTvFocus.PREVIOUS).playerCircle(),
                 )
             }
         }
@@ -109,7 +118,18 @@ fun MiddlePlayerControls(
                 )
             }
 
-            (isLoading || isLoadingEpisode) && showLoadingCircle -> CircularProgressIndicator(Modifier.size(96.dp))
+            // AniTenshi: on a TV the circle keeps the focus for play/pause (OK pauses, as with no button in focus)
+            showsCircle -> CircularProgressIndicator(
+                modifier = if (tvFocus.enabled && controlsShown && !areControlsLocked) {
+                    Modifier
+                        .focusHalo(CircleShape, color = FocusHaloDefaults.Ivory, gap = 4.dp)
+                        .playerTvFocus(tvFocus, PlayerTvFocus.PLAY_PAUSE)
+                        .focusable()
+                        .size(96.dp)
+                } else {
+                    Modifier.size(96.dp)
+                },
+            )
 
             else -> {
                 AnimatedVisibility(
@@ -124,7 +144,7 @@ fun MiddlePlayerControls(
                             // AniTenshi: the ivory focus halo (remote control, keyboard); the controls open with
                             // the focus here on a TV
                             .focusHalo(CircleShape, color = FocusHaloDefaults.Ivory, scale = 1.06f, gap = 4.dp)
-                            .playerTvFocus(LocalPlayerTvFocus.current, PlayerTvFocus.PLAY_PAUSE)
+                            .playerTvFocus(tvFocus, PlayerTvFocus.PLAY_PAUSE)
                             .size(84.dp)
                             .clip(CircleShape)
                             .background(AniTenshiPalette.Gold)
@@ -152,7 +172,7 @@ fun MiddlePlayerControls(
                     onClick = onSkipNext,
                     iconSize = 32.dp,
                     enabled = hasNext,
-                    modifier = Modifier.playerCircle(),
+                    modifier = Modifier.playerTvFocus(tvFocus, PlayerTvFocus.NEXT).playerCircle(),
                 )
             }
         }

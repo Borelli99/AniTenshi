@@ -188,7 +188,7 @@ fun PlayerControls(
                 tvFocus.request(PlayerTvFocus.PLAY_PAUSE)
             }
         } else if (!controlsShown && !overlayOpen) {
-            tvFocus.lastFocused = null
+            tvFocus.reset()
         }
     }
 

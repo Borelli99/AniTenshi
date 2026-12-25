@@ -129,6 +129,7 @@ import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.util.isRepeatedConfirm
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -1093,6 +1094,8 @@ class PlayerActivity : BaseActivity() {
     // AniTenshi: every key of the remote keeps the controls on screen a little longer (TV only)
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (isTelevisionDevice && event.action == KeyEvent.ACTION_DOWN) viewModel.onRemoteKeyPress()
+        // OK held down went on to the button its press had just shown: the video it paused started again at the release
+        if (isTelevisionDevice && event.isRepeatedConfirm) return true
         return super.dispatchKeyEvent(event)
     }
 

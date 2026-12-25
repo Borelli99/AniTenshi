@@ -118,6 +118,48 @@ class VideoCacheProxyTest {
         assertNotNull(joined("video.m3u8", "it.m3u8"))
     }
 
+    @Test
+    fun `subtitles are served as SubRip, read with the headers of the video`() = runBlocking<Unit> {
+        val asked = mutableListOf<String?>()
+        val videoProxy = VideoCacheProxy(
+            answering { request ->
+                asked += request.header("Referer")
+                when (request.url.encodedPath) {
+                    "/it.vtt" -> "WEBVTT\n\n00:01.000 --> 00:02.000\nPerché così è\n"
+                    "/page" -> "<html></html>"
+                    else -> null
+                }
+            },
+            VideoCacheStore(dir, { Long.MAX_VALUE }, blockSize = 10),
+        )
+        suspend fun subrip(name: String) =
+            videoProxy.subtitlesAsSubrip("https://cdn.example/$name", headersOf("Referer", "https://site.example/"))
+
+        val url = subrip("it.vtt")!!
+        assertTrue(url.startsWith("http://127.0.0.1") && url.endsWith(".srt"))
+        assertEquals("1\n00:00:01,000 --> 00:00:02,000\nPerché così è\n", read(url))
+        assertNull(subrip("page"))
+        assertNull(subrip("gone.vtt"))
+        assertEquals(setOf<String?>("https://site.example/"), asked.toSet())
+    }
+
+    @Test
+    fun `a playlist is also served at a link that doesn't end like one`() = runBlocking<Unit> {
+        val videoProxy = VideoCacheProxy(
+            answering { "#EXTM3U\n#EXTINF:4,\npart.ts\n" },
+            VideoCacheStore(dir, { Long.MAX_VALUE }, blockSize = 10),
+        )
+        val url = videoProxy.proxyUrl("https://cdn.example/video.m3u8", requiredHeaders = headersOf())!!
+        val plain = videoProxy.withoutPlaylistName(url)
+
+        assertTrue(plain.endsWith("video.m3u8/video"))
+        assertEquals(read(url), read(plain))
+        val film = videoProxy.proxyUrl("https://cdn.example/film.mp4", requiredHeaders = headersOf())!!
+        assertEquals(film, videoProxy.withoutPlaylistName(film))
+        // The links of others don't answer there
+        assertEquals("https://cdn.example/a.m3u8", videoProxy.withoutPlaylistName("https://cdn.example/a.m3u8"))
+    }
+
     private fun read(url: String): String =
         OkHttpClient().newCall(Request.Builder().url(url).build()).execute().use { it.body.string() }
 

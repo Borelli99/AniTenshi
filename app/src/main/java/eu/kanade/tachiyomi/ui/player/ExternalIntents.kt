@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.ui.player.utils.AudioLanguageTarget
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -129,6 +130,7 @@ class ExternalIntents(context: Context) {
         }
 
         val pkgName = playerPreferences.externalPlayerPreference().get()
+        val subtitles = if (pkgName.isEmpty()) preferredSubtitles(video) else null
         // Web Video Caster reads the headers from the intent and has to see the real link to
         // play it in its own player or cast it.
         if (pkgName != WEB_VIDEO_CASTER) {
@@ -157,9 +159,19 @@ class ExternalIntents(context: Context) {
             torrentIntentForPackage(context, videoUrl, video)
         } else if (pkgName.isEmpty()) {
             Intent(Intent.ACTION_VIEW).apply {
-                setDataAndTypeAndNormalize(videoUrl, openableMimeType(context, videoUrl))
+                val link = if (subtitles != null && isPackageInstalled(SAMSUNG_PLAYER, context.packageManager)) {
+                    VideoCacheProxy.headerProxy(appContext).withoutPlaylistName(videoUrl.toString()).toUri()
+                } else {
+                    videoUrl
+                }
+                setDataAndTypeAndNormalize(link, openableMimeType(context, videoUrl))
                 addExtrasAndFlags(false, this)
                 addVideoHeaders(false, video, this)
+                subtitles?.let { (name, url) ->
+                    putExtra("subs", arrayOf(url))
+                    putExtra("subs.name", arrayOf(name))
+                    putExtra("subs.enable", arrayOf(url))
+                }
             }
         } else {
             getIntentForPackage(pkgName, context, videoUrl, video)
@@ -422,20 +434,51 @@ class ExternalIntents(context: Context) {
     // the link is a playlist that lists them, first the one this app's player would pick.
     private suspend fun withAudioTracks(videoUrl: Uri, video: Video): Uri? {
         if (video.audioTracks.isEmpty() || videoUrl.scheme !in setOf("http", "https")) return null
+        val audios = audioByPreference(video).map { track ->
+            HlsAudio(video.audioTracks[track.id].url, track.name, LanguageTags.normalize(track.language))
+        }
+        return VideoCacheProxy.headerProxy(appContext)
+            .playlistWithAudio(videoUrl.toString(), audios, requiredHeaders(video))
+            ?.toUri()
+    }
+
+    // The languages of [video] kept in tracks of their own, first the one this app's player would pick.
+    private suspend fun audioByPreference(video: Video): List<VideoTrack> {
         val tracks = video.audioTracks.mapIndexed { index, track -> VideoTrack(index, track.lang, track.lang) }
-        val preferred = TrackSelect(appGraph.subtitlePreferences, appGraph.audioPreferences).getPreferredTrackIndex(
+        val preferred = trackSelect.getPreferredTrackIndex(
             tracks,
             subtitle = false,
             audioLanguages = appGraph.getAnimeAudioLanguage.await(anime).languages,
         )
-        val audios = tracks.sortedByDescending { it == preferred }.map { track ->
-            HlsAudio(video.audioTracks[track.id].url, track.name, LanguageTags.normalize(track.language))
-        }
-        val headers = Headers.Builder()
-            .apply { videoHeaders(video)?.forEach { (name, value) -> add(name, value) } }
-            .build()
-        return VideoCacheProxy.headerProxy(appContext).playlistWithAudio(videoUrl.toString(), audios, headers)?.toUri()
+        return tracks.sortedByDescending { it == preferred }
     }
+
+    // AniTenshi: the name and the link of the subtitles this app's player would show, for the player of the phone:
+    // Samsung's takes one file, and only from a plain http link. Null when there are none, or they are off.
+    private suspend fun preferredSubtitles(video: Video): Pair<String, Uri>? {
+        val tracks = video.subtitleTracks.mapIndexed { index, track -> VideoTrack(index, track.lang, track.lang) }
+        val saved = trackSelect.savedSubtitleChoice(anime.id)
+        if (tracks.isEmpty() || saved?.off == true) return null
+        val audio = audioByPreference(video).firstOrNull()
+        val chosen = saved?.match(tracks)
+            ?: trackSelect.getPreferredTrackIndex(
+                tracks,
+                audioLanguage = audio?.let {
+                    val target = appGraph.getAnimeAudioLanguage.await(anime)
+                    AudioLanguageTarget.audioLanguageOf(it.language, it.name, target)
+                },
+            )
+            ?: tracks.first()
+        return VideoCacheProxy.headerProxy(appContext)
+            .subtitlesAsSubrip(video.subtitleTracks[chosen.id].url, requiredHeaders(video))
+            ?.let { chosen.name to it.toUri() }
+    }
+
+    private fun requiredHeaders(video: Video): Headers = Headers.Builder()
+        .apply { videoHeaders(video)?.forEach { (name, value) -> add(name, value) } }
+        .build()
+
+    private val trackSelect get() = TrackSelect(appGraph.subtitlePreferences, appGraph.audioPreferences)
 
     // Extensions may name headers in lower case, as OkHttp accepts, but some players only look
     // for the usual spelling (mp4upload answers 403 when its "referer" is dropped).
@@ -791,3 +834,4 @@ const val NEXT_PLAYER = "dev.anilbeesetti.nextplayer"
 const val X_PLAYER = "video.player.videoplayer"
 const val WEB_VIDEO_CASTER = "com.instantbits.cast.webvideo"
 const val AMNIS = "com.amnis"
+private const val SAMSUNG_PLAYER = "com.samsung.android.video"

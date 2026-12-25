@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.player.cache
 
 import android.content.Context
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.ui.player.utils.SubripText
 import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -61,10 +62,12 @@ class VideoCacheProxy(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Headers>) = size > MAX_RESOURCE_OWNERS
     }
 
-    // AniTenshi: the playlists made by playlistWithAudio, by the id in their URL
-    private val madePlaylists = object : LinkedHashMap<String, String>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>) = size > MAX_MADE_PLAYLISTS
+    // AniTenshi: the files made here for the players of other apps, by the id in their URL
+    private val madeFiles = object : LinkedHashMap<String, MadeFile>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MadeFile>) = size > MAX_MADE_FILES
     }
+
+    private class MadeFile(val text: String, val mimeType: String)
 
     // Its own dispatcher, so the downloads ahead can be cancelled: interrupting a thread doesn't
     // stop a blocking read of a running call.
@@ -110,9 +113,41 @@ class VideoCacheProxy(
                 audio.copy(url = proxyUrl(audio.url, requiredHeaders = requiredHeaders) ?: return null)
             },
         )
-        val id = playlist.encodeUtf8().sha256().hex()
-        synchronized(madePlaylists) { madePlaylists[id] = playlist }
-        return startedPort()?.let { "http://$host:$it/$token/$MADE_PLAYLIST/$id/index.m3u8" }
+        return serve(MadeFile(playlist, HLS_MIME_TYPE), "index.m3u8")
+    }
+
+    /**
+     * AniTenshi: the URL of the subtitles of [url] as SubRip, for the players of other apps (see [SubripText]). They
+     * are read here first, with the headers their host wants. Null when they can't be read.
+     */
+    suspend fun subtitlesAsSubrip(url: String, headers: Headers): String? {
+        val request = upstreamRequest(url.toHttpUrlOrNull() ?: return null, headers, 0)
+        val subrip = withContext(Dispatchers.IO) {
+            val call = client.newCall(request)
+            call.timeout().timeout(SUBTITLES_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            try {
+                call.execute().use { response ->
+                    if (response.isSuccessful) response.peekBody(MAX_SUBTITLES_BYTES).string() else null
+                }
+            } catch (e: IOException) {
+                logcat(LogPriority.WARN, e) { "Couldn't read the subtitles for the external player" }
+                null
+            }?.let(SubripText::from)
+        } ?: return null
+        return serve(MadeFile(subrip, SUBRIP_MIME_TYPE), "subtitles.srt")
+    }
+
+    /**
+     * AniTenshi: the playlist of [url], one of this proxy, at a link that doesn't end like a playlist: only then does
+     * Samsung's player take the subtitles it's given. "m3u8" is still in it, Android needs that to play it.
+     */
+    fun withoutPlaylistName(url: String): String =
+        if ("/$token/" in url && url.endsWith(".m3u8", ignoreCase = true)) "$url/video" else url
+
+    private fun serve(file: MadeFile, name: String): String? {
+        val id = file.text.encodeUtf8().sha256().hex()
+        synchronized(madeFiles) { madeFiles[id] = file }
+        return startedPort()?.let { "http://$host:$it/$token/$MADE_FILE/$id/$name" }
     }
 
     private fun readPlaylist(url: HttpUrl, headers: Headers): CachedPlaylist? = try {
@@ -192,10 +227,10 @@ class VideoCacheProxy(
             if (segments.size < 3 || segments[0] != token) {
                 return newFixedLengthResponse(Response.Status.FORBIDDEN, MIME_PLAINTEXT, "")
             }
-            if (segments[1] == MADE_PLAYLIST) {
-                val playlist = synchronized(madePlaylists) { madePlaylists[segments[2]] }
+            if (segments[1] == MADE_FILE) {
+                val file = synchronized(madeFiles) { madeFiles[segments[2]] }
                     ?: return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "")
-                return newFixedLengthResponse(Response.Status.OK, HLS_MIME_TYPE, playlist)
+                return newFixedLengthResponse(Response.Status.OK, file.mimeType, file.text)
             }
             val url = segments[1].decodeBase64()?.utf8()?.toHttpUrlOrNull()
                 ?: return newFixedLengthResponse(Response.Status.BAD_REQUEST, MIME_PLAINTEXT, "")
@@ -644,8 +679,10 @@ class VideoCacheProxy(
     companion object {
         private const val LOCALHOST = "127.0.0.1"
         private const val MAX_RESOURCE_OWNERS = 5000
-        private const val MAX_MADE_PLAYLISTS = 50
-        private const val MADE_PLAYLIST = "playlist"
+        private const val MAX_MADE_FILES = 50
+        private const val MADE_FILE = "made"
+        private const val MAX_SUBTITLES_BYTES = 8L * 1024 * 1024
+        private const val SUBTITLES_TIMEOUT_SECONDS = 10L
         private const val IDENTITY_SAMPLE_BYTES = 4096
         private const val OK = 200
         private const val PARTIAL_CONTENT = 206
@@ -655,6 +692,7 @@ class VideoCacheProxy(
         private const val WARM_UP_BYTES = 4L * 1024 * 1024
         private const val EXTENSION_SERVER_READ_TIMEOUT_SECONDS = 30
         private const val HLS_MIME_TYPE = "application/vnd.apple.mpegurl"
+        private const val SUBRIP_MIME_TYPE = "application/x-subrip; charset=utf-8"
         private const val DEFAULT_MIME_TYPE = "application/octet-stream"
         private val UNSAFE_FILE_NAME_CHARS = Regex("[^A-Za-z0-9._-]")
 

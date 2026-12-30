@@ -6,11 +6,14 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.items.episode.interactor.wholeEpisodeNumber
 import eu.kanade.domain.track.service.TrackPreferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -18,6 +21,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import mihon.domain.upcoming.anime.interactor.GetUpcomingAnime
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.entries.anime.interactor.GetLibraryAnime
 import tachiyomi.domain.entries.anime.model.Anime
@@ -25,6 +29,7 @@ import tachiyomi.domain.items.episode.interactor.GetEpisodesByAnimeId
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.anime.LibraryAnime
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -85,6 +90,7 @@ data class RecentAiring(
 @SingleIn(AppScope::class)
 class AnimeAirings(
     private val getLibraryAnime: GetLibraryAnime,
+    private val getUpcomingAnime: GetUpcomingAnime,
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
     private val sourceManager: AnimeSourceManager,
     private val trackPreferences: TrackPreferences,
@@ -98,6 +104,30 @@ class AnimeAirings(
         ticker(),
     ) { library, _, _ -> library }
         .mapLatest { entries(it) }
+
+    /**
+     * The day guessed from how often the source updates, for the library anime of the category filter that may still
+     * have episodes coming ([expectedEpisodeAt]). For the ones without an AniList date only: the others are in
+     * [subscribe], and whoever shows both leaves them out of these.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    suspend fun subscribeEstimates(
+        excludedCategories: List<Long>,
+        includedCategories: List<Long>,
+    ): Flow<List<AiringEntry>> = combine(
+        getUpcomingAnime.subscribe(excludedCategories, includedCategories),
+        trackPreferences.anitenshiOverAnime.changes(),
+    ) { expected, _ -> expected }
+        .mapLatest { expected ->
+            val over = readOver(trackPreferences)
+            expected.mapNotNull { anime ->
+                if (anime.id in over) return@mapNotNull null
+                val at = expectedEpisodeAt(anime, getEpisodesByAnimeId.await(anime.id), ZoneId.systemDefault())
+                at?.let { AiringEntry(anime, null, it, isEstimate = true, state = AiringEntry.State.UPCOMING) }
+            }
+        }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.IO)
 
     /**
      * The episodes of [library] that have an AniList date: the ones still to come, the ones that aired today and the
@@ -208,6 +238,21 @@ class AnimeAirings(
             } catch (e: Exception) {
                 emptyList()
             }
+        }
+
+        /** The library anime with nothing more coming, says AniList. */
+        fun readOver(preferences: TrackPreferences): Set<Long> {
+            val raw = preferences.anitenshiOverAnime.get()
+            if (raw.isBlank()) return emptySet()
+            return try {
+                json.decodeFromString<Set<Long>>(raw)
+            } catch (e: Exception) {
+                emptySet()
+            }
+        }
+
+        fun saveOver(preferences: TrackPreferences, animeIds: Set<Long>) {
+            preferences.anitenshiOverAnime.set(json.encodeToString(animeIds))
         }
 
         /**

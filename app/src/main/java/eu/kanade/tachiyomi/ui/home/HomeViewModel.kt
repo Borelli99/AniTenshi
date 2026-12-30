@@ -55,7 +55,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import logcat.LogPriority
-import mihon.domain.upcoming.anime.interactor.GetUpcomingAnime
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
@@ -114,7 +113,6 @@ class HomeViewModel(
     private val animeAirings: AnimeAirings,
     private val trackPreferences: TrackPreferences,
     // AniTenshi: the new Home
-    private val getUpcomingAnime: GetUpcomingAnime,
     private val upcomingPreferences: UpcomingPreferences,
     private val aniListSeason: AniListSeason,
     // AniTenshi: the last rows of "Latest anime" / "Latest manga", for offline (choices 34–37 A)
@@ -321,27 +319,14 @@ class HomeViewModel(
                 .flatMapLatest { (excluded, included) ->
                     combine(
                         airings,
-                        getUpcomingAnime.subscribe(excludedCategories = excluded, includedCategories = included),
+                        animeAirings.subscribeEstimates(excluded, included),
                     ) { airings, estimated ->
                         val real = airings.filter { entry ->
                             (included.isEmpty() || entry.categories.any { it in included }) &&
                                 entry.categories.none { it in excluded }
                         }
                         val withDates = real.mapTo(HashSet()) { it.anime.id }
-                        val guesses = estimated
-                            .filter { it.id !in withDates }
-                            .mapNotNull { anime ->
-                                anime.expectedNextUpdate?.let { at ->
-                                    AiringEntry(
-                                        anime = anime,
-                                        episode = null,
-                                        airingAt = at.toEpochMilliseconds(),
-                                        isEstimate = true,
-                                        state = AiringEntry.State.UPCOMING,
-                                    )
-                                }
-                            }
-                        weekOf(real + guesses)
+                        weekOf(real + estimated.filter { it.anime.id !in withDates })
                     }
                 }
                 .distinctUntilChanged()

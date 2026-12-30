@@ -11,6 +11,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkerParameters
 import eu.kanade.domain.items.episode.interactor.FindAnilistAnime
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.util.AniListAiring
 import eu.kanade.tachiyomi.util.AniListAiringApi
 import eu.kanade.tachiyomi.util.isDubTitle
 import eu.kanade.tachiyomi.util.system.workManager
@@ -20,6 +21,7 @@ import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -93,18 +95,27 @@ class AnimeAiringRefreshJob(context: Context, params: WorkerParameters) : Corout
         AniListLinks.saveTitleLinks(preferences, titleLinks)
 
         val api = AniListAiringApi()
-        val next = mutableMapOf<Anime, Pair<Int, Long>>()
+        val found = mutableMapOf<Anime, AniListAiring>()
         if (byAnilist.isNotEmpty()) {
-            api.byAnilistIds(byAnilist.keys)?.forEach { (id, airing) -> byAnilist[id]?.forEach { next[it] = airing } }
+            api.byAnilistIds(byAnilist.keys)?.forEach { (id, airing) -> byAnilist[id]?.forEach { found[it] = airing } }
         }
         if (byMal.isNotEmpty()) {
-            api.byMalIds(byMal.keys)?.forEach { (id, airing) -> byMal[id]?.forEach { next[it] = airing } }
+            api.byMalIds(byMal.keys)?.forEach { (id, airing) -> byMal[id]?.forEach { found[it] = airing } }
         }
-        next.forEach { (anime, airing) ->
+        found.forEach { (anime, info) ->
+            val airing = info.next ?: AniListAiringApi.NO_NEXT_EPISODE
             if (anime.nextEpisodeToAir to anime.nextEpisodeAiringAt == airing) return@forEach
             AnimeAirings.rememberAired(preferences, anime, airing)
             graph.setAnimeViewerFlags.awaitSetNextEpisodeAiring(anime.id, airing)
         }
+        // AniTenshi: the ones AniList says are over get no guessed day. What it didn't answer about stays as it was
+        val zone = ZoneId.systemDefault()
+        val over = found.filter { (anime, info) ->
+            info.next == null && info.isOver(graph.getEpisodesByAnimeId.await(anime.id), zone)
+        }
+        val answered = found.keys.mapTo(HashSet()) { it.id }
+        val kept = AnimeAirings.readOver(preferences).filter { id -> id !in answered && library.any { it.id == id } }
+        AnimeAirings.saveOver(preferences, over.keys.mapTo(HashSet(kept)) { it.id })
         preferences.anitenshiAiringRefreshedAt.set(System.currentTimeMillis())
     }
 
@@ -136,10 +147,11 @@ class AnimeAiringRefreshJob(context: Context, params: WorkerParameters) : Corout
             context.workManager.enqueueUniqueWork(WORK_NAME_NOW, ExistingWorkPolicy.KEEP, request)
         }
 
-        /** Now if the dates are older than a few hours (the calendar opened). */
+        /** Now if the dates are older than a few hours (the calendar opened), or don't say what is over yet. */
         fun runIfStale(context: Context) {
-            val refreshedAt = context.appGraph.trackPreferences.anitenshiAiringRefreshedAt.get()
-            if (System.currentTimeMillis() - refreshedAt > STALE_AFTER.inWholeMilliseconds) runNow(context)
+            val preferences = context.appGraph.trackPreferences
+            val age = System.currentTimeMillis() - preferences.anitenshiAiringRefreshedAt.get()
+            if (age > STALE_AFTER.inWholeMilliseconds || !preferences.anitenshiOverAnime.isSet()) runNow(context)
         }
     }
 }

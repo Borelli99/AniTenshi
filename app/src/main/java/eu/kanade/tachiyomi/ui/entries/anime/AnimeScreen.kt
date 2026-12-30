@@ -239,11 +239,13 @@ private fun AnimeDetailContent(
     LocalAssistUrl.current(assistUrl)
     val haptic = LocalHapticFeedback.current
     val isTabletUi = isTabletUi()
+    // AniTenshi: no day when the series is over
+    val nextUpdate = remember(successState.anime, successState.episodes) { viewModel.expectedNextUpdate(successState) }
     AnimeScreen(
 
         state = successState,
         snackbarHostState = viewModel.snackbarHostState,
-        nextUpdate = successState.anime.expectedNextUpdate,
+        nextUpdate = nextUpdate,
         isTabletUi = isTabletUi,
         episodeSwipeStartAction = viewModel.episodeSwipeStartAction,
         episodeSwipeEndAction = viewModel.episodeSwipeEndAction,
@@ -575,7 +577,7 @@ private fun AnimeDetailContent(
         is AnimeViewModel.Dialog.SetAnimeFetchInterval -> {
             SetIntervalDialog(
                 interval = dialog.anime.fetchInterval,
-                nextUpdate = dialog.anime.expectedNextUpdate,
+                nextUpdate = nextUpdate,
                 onDismissRequest = onDismissRequest,
                 isManga = false,
                 onValueChanged = { interval: Int -> viewModel.setFetchInterval(dialog.anime, interval) }

@@ -40,12 +40,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
-import mihon.domain.upcoming.anime.interactor.GetUpcomingAnime
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.anime.interactor.GetLibraryAnime
-import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.upcoming.service.UpcomingPreferences
 import java.time.ZoneId
 import kotlin.time.Clock
@@ -56,7 +54,6 @@ import kotlin.time.Instant
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class UpcomingAnimeViewModel(
-    private val getUpcomingAnime: GetUpcomingAnime,
     val getCategories: GetAnimeCategories,
     val upcomingPreferences: UpcomingPreferences,
     // AniTenshi: the real dates (AniList) of the library, and whether the sources are checked after they air
@@ -106,7 +103,7 @@ class UpcomingAnimeViewModel(
         .flatMapLatest { prefs ->
             combine(
                 airings,
-                getUpcomingAnime.subscribe(
+                animeAirings.subscribeEstimates(
                     excludedCategories = prefs.filterExcludedCategories,
                     includedCategories = prefs.filterIncludedCategories,
                 ),
@@ -180,25 +177,12 @@ class UpcomingAnimeViewModel(
         }
     }
 
-    private fun merge(real: List<AiringEntry>, estimated: List<Anime>): List<AiringEntry> {
+    private fun merge(real: List<AiringEntry>, estimated: List<AiringEntry>): List<AiringEntry> {
         val withDates = real.mapTo(HashSet()) { it.anime.id }
-        val guesses = estimated
-            .filter { it.id !in withDates }
-            .mapNotNull { anime ->
-                anime.expectedNextUpdate?.let { at ->
-                    AiringEntry(
-                        anime = anime,
-                        episode = null,
-                        airingAt = at.toEpochMilliseconds(),
-                        isEstimate = true,
-                        state = AiringEntry.State.UPCOMING,
-                    )
-                }
-            }
-        return (real + guesses).sortedBy { it.airingAt }
+        return (real + estimated.filter { it.anime.id !in withDates }).sortedBy { it.airingAt }
     }
 
-    /** The category filter of "Upcoming", as [GetUpcomingAnime] applies it to the guessed days. */
+    /** The category filter of "Upcoming", as [AnimeAirings.subscribeEstimates] applies it to the guessed days. */
     private fun AiringEntry.matches(prefs: ItemPreferences): Boolean {
         val included = prefs.filterIncludedCategories
         val excluded = prefs.filterExcludedCategories

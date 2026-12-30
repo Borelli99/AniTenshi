@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
@@ -16,7 +17,31 @@ import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import tachiyomi.core.common.util.lang.withIOContext
+import java.time.DateTimeException
+import java.time.LocalDate
 import kotlin.time.Duration.Companion.seconds
+
+/**
+ * AniTenshi: what AniList knows about the episodes of an anime.
+ *
+ * @param next the next episode (number and air time in seconds), null when none is scheduled.
+ * @param status AniList's status: with no next episode, it tells a finished anime from one without a date yet.
+ * @param total how many episodes it has, when known.
+ * @param endDate when the last one aired, when known.
+ */
+data class AniListAiring(
+    val next: Pair<Int, Long>? = null,
+    val status: String? = null,
+    val total: Int? = null,
+    val endDate: LocalDate? = null,
+) {
+    companion object {
+        const val FINISHED = "FINISHED"
+        const val CANCELLED = "CANCELLED"
+        const val HIATUS = "HIATUS"
+        const val NOT_YET_RELEASED = "NOT_YET_RELEASED"
+    }
+}
 
 /**
  * AniTenshi: the next episode (number and air time in seconds) of many anime at once, [PAGE_SIZE] per request, by
@@ -26,20 +51,23 @@ import kotlin.time.Duration.Companion.seconds
 class AniListAiringApi(private val client: OkHttpClient = OkHttpClient()) {
 
     /**
-     * The next episode of each AniList id that AniList knows: [NO_NEXT_EPISODE] when it has none (finished, or not
-     * scheduled yet). Null when AniList can't answer (busy, offline): nothing is known then.
+     * The episodes of each AniList id that AniList knows. Null when AniList can't answer (busy, offline): nothing is
+     * known then.
      */
-    suspend fun byAnilistIds(ids: Collection<Long>): Map<Long, Pair<Int, Long>>? = load(ids, "id_in", "id")
+    suspend fun byAnilistIds(ids: Collection<Long>): Map<Long, AniListAiring>? = load(ids, "id_in", "id")
 
-    /** Like [byAnilistIds], by MyAnimeList id. */
-    suspend fun byMalIds(ids: Collection<Long>): Map<Long, Pair<Int, Long>>? = load(ids, "idMal_in", "idMal")
+    /**
+     * Like [byAnilistIds], by MyAnimeList id. AniList can split one of theirs into more anime: the one with the next
+     * episode counts, or the last one to end.
+     */
+    suspend fun byMalIds(ids: Collection<Long>): Map<Long, AniListAiring>? = load(ids, "idMal_in", "idMal")
 
     private suspend fun load(
         ids: Collection<Long>,
         filter: String,
         key: String,
-    ): Map<Long, Pair<Int, Long>>? = withIOContext {
-        val result = mutableMapOf<Long, Pair<Int, Long>>()
+    ): Map<Long, AniListAiring>? = withIOContext {
+        val result = mutableMapOf<Long, AniListAiring>()
         ids.distinct().chunked(PAGE_SIZE).forEachIndexed { index, chunk ->
             if (index > 0) delay(REQUEST_GAP)
             val page = try {
@@ -52,14 +80,32 @@ class AniListAiringApi(private val client: OkHttpClient = OkHttpClient()) {
             page.forEach { element ->
                 val media = element as? JsonObject ?: return@forEach
                 val id = (media[key] as? JsonPrimitive)?.longOrNull ?: return@forEach
-                val next = media["nextAiringEpisode"] as? JsonObject
-                val episode = (next?.get("episode") as? JsonPrimitive)?.intOrNull
-                val airingAt = (next?.get("airingAt") as? JsonPrimitive)?.longOrNull
-                result[id] = if (episode != null && airingAt != null) episode to airingAt else NO_NEXT_EPISODE
+                result[id] = listOfNotNull(result[id], media.toAiring()).maxWith(LATEST)
             }
         }
         result
     }
+
+    private fun JsonObject.toAiring(): AniListAiring {
+        val next = this["nextAiringEpisode"] as? JsonObject
+        val episode = next?.int("episode")
+        val airingAt = (next?.get("airingAt") as? JsonPrimitive)?.longOrNull
+        return AniListAiring(
+            next = if (episode != null && airingAt != null) episode to airingAt else null,
+            status = (this["status"] as? JsonPrimitive)?.contentOrNull,
+            total = int("episodes"),
+            endDate = (this["endDate"] as? JsonObject)?.toDate(),
+        )
+    }
+
+    /** AniList gives only the year, or the year and the month, when it doesn't know more: not a date then. */
+    private fun JsonObject.toDate(): LocalDate? = try {
+        LocalDate.of(int("year") ?: return null, int("month") ?: return null, int("day") ?: return null)
+    } catch (e: DateTimeException) {
+        null
+    }
+
+    private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
 
     /** One page of anime, or null when AniList refused (too many requests, server error). */
     private fun loadPage(ids: List<Long>, filter: String): JsonArray? {
@@ -69,6 +115,9 @@ class AniListAiringApi(private val client: OkHttpClient = OkHttpClient()) {
                 media($filter: ${'$'}ids, type: ANIME) {
                   id
                   idMal
+                  status
+                  episodes
+                  endDate { year month day }
                   nextAiringEpisode { episode airingAt }
                 }
               }
@@ -92,7 +141,13 @@ class AniListAiringApi(private val client: OkHttpClient = OkHttpClient()) {
         private const val PAGE_SIZE = 50
         private val REQUEST_GAP = 1.seconds
 
-        /** What AniList gives for an anime with no next episode, as [AniChartApi] stores it. */
+        private val LATEST = compareBy<AniListAiring>(
+            { it.next != null },
+            { it.status != AniListAiring.FINISHED },
+            { it.endDate ?: LocalDate.MIN },
+        )
+
+        /** What is stored for an anime with no next episode, as [AniChartApi] does. */
         val NO_NEXT_EPISODE = 1 to 0L
     }
 }

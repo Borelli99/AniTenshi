@@ -98,6 +98,13 @@ class TrackPreferences(
         0L,
     )
 
+    // AniTenshi: the library anime with nothing more coming, says AniList (see AnimeAiringRefreshJob): "Upcoming"
+    // doesn't guess a day for them. App state.
+    val anitenshiOverAnime: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("anitenshi_over_anime"),
+        "",
+    )
+
     // AniTenshi: the AniList anime found by title for the library anime not linked in Tracking (see
     // AnimeAiringRefreshJob), so "Upcoming" doesn't show them twice among the seasonal anime. App state.
     val anitenshiTitleLinks: Preference<String> = preferenceStore.getString(

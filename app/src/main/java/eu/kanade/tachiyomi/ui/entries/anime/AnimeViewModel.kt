@@ -67,6 +67,7 @@ import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.airing.AnimeAirings
+import eu.kanade.tachiyomi.data.airing.expectedEpisodeAt
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
@@ -165,8 +166,10 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
 import tachiyomi.source.local.entries.anime.isLocal
+import java.time.ZoneId
 import java.util.Calendar
 import kotlin.math.floor
+import kotlin.time.Instant
 import androidx.compose.runtime.State as RuntimeState
 
 @AssistedInject
@@ -2004,6 +2007,13 @@ class AnimeViewModel(
                     fillMissingAirDates()
                 }
         }
+    }
+
+    /** AniTenshi: the day guessed for the next episode, none once no more are expected (as in "Upcoming"). */
+    fun expectedNextUpdate(state: State.Success): Instant? {
+        if (state.anime.id in AnimeAirings.readOver(trackPreferences)) return null
+        return expectedEpisodeAt(state.anime, state.episodes.map { it.episode }, ZoneId.systemDefault())
+            ?.let(Instant::fromEpochMilliseconds)
     }
 
     private suspend fun updateAiringTime(

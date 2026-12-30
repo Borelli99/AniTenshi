@@ -312,7 +312,7 @@ class SyncEpisodesWithSource(
         }
     }
 
-    /** AniTenshi: the episodes there twice, at the old address and at the new one: which are [removed] for each [kept]. */
+    /** AniTenshi: the episodes there twice, at the old address and the new one: which are [removed] for each [kept]. */
     private fun doublesOf(removed: List<Episode>, kept: List<Episode>): Map<Episode, List<Episode>> {
         val moved = movedAddresses(removed.map { it.toAddress() }, kept.map { it.toAddress() })
         if (moved.isEmpty()) return emptyMap()

@@ -31,6 +31,7 @@ import eu.kanade.presentation.more.settings.screen.data.SyncTriggerOptionsScreen
 import eu.kanade.presentation.more.settings.screen.debug.BackupSchemaScreen
 import eu.kanade.presentation.more.settings.screen.debug.DebugInfoScreen
 import eu.kanade.presentation.more.settings.screen.debug.WorkerInfoScreen
+import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAudioScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsDecoderScreen
@@ -96,6 +97,7 @@ import mihon.feature.migration.list.MangaMigrationListScreen
 import mihon.feature.support.SupportUsScreen
 import mihon.feature.upcoming.anime.UpcomingAnimeScreen
 import mihon.feature.upcoming.manga.UpcomingMangaScreen
+import mihon.presentation.core.util.isTabletUi
 
 fun EntryProviderScope<NavKey>.appEntries() {
     entry<HomeRoute> {
@@ -151,11 +153,16 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<MangaTrackInfoDialogRoute>(metadata = OverlaySheetScene.overlaySheet()) { route ->
         val navigator = LocalNavigator.current
+        val isTabletUi = isTabletUi()
         MangaTrackInfoDialog(
             mangaId = route.mangaId,
             mangaTitle = route.mangaTitle,
             sourceId = route.sourceId,
             onDismissRequest = { navigator.pop() },
+            onManageTrackers = {
+                navigator.pop()
+                navigator.openSettings(SettingsTrackingScreen, isTabletUi)
+            },
         )
     }
     entry<GlobalMangaSearchRoute> { route ->
@@ -212,12 +219,17 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<AnimeTrackInfoDialogRoute>(metadata = OverlaySheetScene.overlaySheet()) { route ->
         val navigator = LocalNavigator.current
+        val isTabletUi = isTabletUi()
         AnimeTrackInfoDialog(
             animeId = route.animeId,
             animeTitle = route.animeTitle,
             sourceId = route.sourceId,
             isSeason = route.isSeason,
             onDismissRequest = { navigator.pop() },
+            onManageTrackers = {
+                navigator.pop()
+                navigator.openSettings(SettingsTrackingScreen, isTabletUi)
+            },
         )
     }
     entry<EpisodeOptionsDialogRoute>(metadata = OverlaySheetScene.overlaySheet()) { route ->

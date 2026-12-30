@@ -53,8 +53,6 @@ import eu.kanade.domain.track.manga.interactor.RefreshMangaTracks
 import eu.kanade.domain.track.manga.model.toDbTrack
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AdaptiveSheet
-import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
-import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.track.TrackDateSelector
 import eu.kanade.presentation.track.TrackItemSelector
 import eu.kanade.presentation.track.TrackScoreSelector
@@ -90,7 +88,6 @@ import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.rememberNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
-import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
@@ -122,9 +119,9 @@ private fun TrackInfoDialogHomeScreen(
     mangaId: Long,
     mangaTitle: String,
     sourceId: Long,
+    onManageTrackers: () -> Unit,
 ) {
     val navigator = LocalNavigator.current
-    val isTabletUi = isTabletUi()
     val context = LocalContext.current
     val locale = LocalLocale.current
     val viewModel =
@@ -212,10 +209,7 @@ private fun TrackInfoDialogHomeScreen(
         onCopyLink = { context.copyTrackerLink(it) },
         onTogglePrivate = viewModel::togglePrivate,
         // AniTenshi: the sheet lists only signed-in sites; this leaves the sheet for the tracking settings
-        onManageTrackers = {
-            navigator.pop()
-            navigator.openSettings(SettingsTrackingScreen, isTabletUi)
-        },
+        onManageTrackers = onManageTrackers,
     )
 }
 
@@ -1026,6 +1020,8 @@ fun MangaTrackInfoDialog(
     mangaTitle: String,
     sourceId: Long,
     onDismissRequest: () -> Unit,
+    // AniTenshi: not from inside, as the sheet has its own navigator, which only knows the sheet's pages
+    onManageTrackers: () -> Unit,
 ) {
     val sheetNavigator = rememberNavigator(MangaTrackInfoDialogHomeRoute(mangaId, mangaTitle, sourceId))
 
@@ -1062,7 +1058,7 @@ fun MangaTrackInfoDialog(
                         TrackDateSelectorScreen(route.track, route.serviceId, route.start)
                     }
                     entry<MangaTrackInfoDialogHomeRoute> { route ->
-                        TrackInfoDialogHomeScreen(route.mangaId, route.mangaTitle, route.sourceId)
+                        TrackInfoDialogHomeScreen(route.mangaId, route.mangaTitle, route.sourceId, onManageTrackers)
                     }
                     entry<TrackScoreSelectorRoute> { route ->
                         TrackScoreSelectorScreen(route.track, route.serviceId)

@@ -5,10 +5,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.core.common.extensions.JsonObjectEmptyBytes
 import tachiyomi.data.MemoColumnAdapter
+import tachiyomi.domain.items.ReleaseAddress
 import tachiyomi.domain.items.episode.model.Episode
 
 @Serializable
-class BackupEpisode(
+data class BackupEpisode(
     // in 1.x some of these values have different names
     // url is called key in 1.x
     @ProtoNumber(1) var url: String,
@@ -59,6 +60,29 @@ class BackupEpisode(
             memo = MemoColumnAdapter.decode(this@BackupEpisode.memo),
         )
     }
+}
+
+/** AniTenshi: see [tachiyomi.domain.items.movedAddresses]. */
+fun BackupEpisode.toAddress() = ReleaseAddress(url, name, episodeNumber, scanlator)
+
+/**
+ * AniTenshi: this episode with what was seen of it under its old addresses too ([copies]). Its version goes up if that
+ * changes something, or the devices that already have it wouldn't take it.
+ */
+fun BackupEpisode.withProgressOf(copies: List<BackupEpisode>): BackupEpisode {
+    if (copies.isEmpty()) return this
+    val all = listOf(this) + copies
+    val isSeen = all.any { it.seen }
+    val furthest = all.filter { it.seen == isSeen }.maxBy { it.lastSecondSeen }
+    val isBookmarked = all.any { it.bookmark }
+    if (seen == isSeen && bookmark == isBookmarked && lastSecondSeen == furthest.lastSecondSeen) return this
+    return copy(
+        seen = isSeen,
+        bookmark = isBookmarked,
+        lastSecondSeen = furthest.lastSecondSeen,
+        totalSeconds = furthest.totalSeconds.takeIf { it > 0 } ?: totalSeconds,
+        version = all.maxOf { it.version } + 1,
+    )
 }
 
 fun Episode.toBackupEpisode(): BackupEpisode =

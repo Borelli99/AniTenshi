@@ -13,10 +13,13 @@ import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
+import eu.kanade.tachiyomi.data.backup.models.toAddress
+import eu.kanade.tachiyomi.data.backup.models.withProgressOf
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import logcat.logcat
+import tachiyomi.domain.items.movedAddresses
 
 @Serializable
 data class SyncData(
@@ -194,7 +197,12 @@ abstract class SyncService(
                             logTag,
                         ) { "Keeping remote version of ${remote.title} with merged chapters." }
                         updateCategories(
-                            remote.copy(chapters = mergeChapters(local.chapters, remote.chapters)),
+                            remote.copy(
+                                chapters = mergeChapters(local.chapters, remote.chapters),
+                                history = movedChapters(local.chapters, remote.chapters).let { moved ->
+                                    remote.history.map { it.copy(url = moved[it.url] ?: it.url) }
+                                },
+                            ),
                             remoteCategoriesMapByOrder,
                         )
                     }
@@ -284,7 +292,12 @@ abstract class SyncService(
                             logTag,
                         ) { "Keeping remote version of ${remote.title} with merged episodes." }
                         updateCategories(
-                            remote.copy(episodes = mergeEpisodes(local.episodes, remote.episodes)),
+                            remote.copy(
+                                episodes = mergeEpisodes(local.episodes, remote.episodes),
+                                history = movedEpisodes(local.episodes, remote.episodes).let { moved ->
+                                    remote.history.map { it.copy(url = moved[it.url] ?: it.url) }
+                                },
+                            ),
                             remoteCategoriesMapByOrder,
                         )
                     }
@@ -305,6 +318,14 @@ abstract class SyncService(
         return mergedList
     }
 
+    /** AniTenshi: the other device's chapters this one has under another address (see [movedAddresses]). */
+    private fun movedChapters(local: List<BackupChapter>, remote: List<BackupChapter>): Map<String, String> =
+        movedAddresses(saved = remote.map { it.toAddress() }, current = local.map { it.toAddress() })
+
+    /** AniTenshi: like [movedChapters], for the episodes. */
+    private fun movedEpisodes(local: List<BackupEpisode>, remote: List<BackupEpisode>): Map<String, String> =
+        movedAddresses(saved = remote.map { it.toAddress() }, current = local.map { it.toAddress() })
+
     /**
      * Merges matching chapters by version. When neither chapter has a version, merges reading progress
      * and bookmarks the same way as backup restore.
@@ -319,8 +340,12 @@ abstract class SyncService(
             return "${chapter.url}|${chapter.name}|${chapter.chapterNumber}"
         }
 
+        // AniTenshi: the ones whose address changed aren't other chapters, only what was read of them counts
+        val moved = movedChapters(localChapters, remoteChapters)
+        val movedCopies = remoteChapters.filter { it.url in moved }.groupBy { moved.getValue(it.url) }
+
         val localChapterMap = localChapters.associateBy { chapterCompositeKey(it) }
-        val remoteChapterMap = remoteChapters.associateBy { chapterCompositeKey(it) }
+        val remoteChapterMap = remoteChapters.filter { it.url !in moved }.associateBy { chapterCompositeKey(it) }
 
         logcat(LogPriority.DEBUG, logTag) {
             "Starting chapter merge. Local chapters: ${localChapters.size}, Remote chapters: ${remoteChapters.size}"
@@ -385,7 +410,7 @@ abstract class SyncService(
 
         logcat(LogPriority.DEBUG, logTag) { "Chapter merge completed. Total merged chapters: ${mergedChapters.size}" }
 
-        return mergedChapters
+        return mergedChapters.map { it.withProgressOf(movedCopies[it.url].orEmpty()) }
     }
 
     private fun mergeEpisodes(
@@ -398,8 +423,12 @@ abstract class SyncService(
             return "${episode.url}|${episode.name}|${episode.episodeNumber}"
         }
 
+        // AniTenshi: the ones whose address changed aren't other episodes, only what was seen of them counts
+        val moved = movedEpisodes(localEpisodes, remoteEpisodes)
+        val movedCopies = remoteEpisodes.filter { it.url in moved }.groupBy { moved.getValue(it.url) }
+
         val localEpisodeMap = localEpisodes.associateBy { episodeCompositeKey(it) }
-        val remoteEpisdodeMap = remoteEpisodes.associateBy { episodeCompositeKey(it) }
+        val remoteEpisdodeMap = remoteEpisodes.filter { it.url !in moved }.associateBy { episodeCompositeKey(it) }
 
         logcat(LogPriority.DEBUG, logTag) {
             "Starting episode merge. Local episodes: ${localEpisodes.size}, Remote episodes: ${remoteEpisodes.size}"
@@ -449,7 +478,7 @@ abstract class SyncService(
 
         logcat(LogPriority.DEBUG, logTag) { "Episode merge completed. Total merged chapters: ${mergedEpisodes.size}" }
 
-        return mergedEpisodes
+        return mergedEpisodes.map { it.withProgressOf(movedCopies[it.url].orEmpty()) }
     }
 
     /**

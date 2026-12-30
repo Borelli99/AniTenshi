@@ -19,10 +19,13 @@ import tachiyomi.domain.items.episode.interactor.GetEpisodesByAnimeId
 import tachiyomi.domain.items.episode.interactor.ShouldUpdateDbEpisode
 import tachiyomi.domain.items.episode.interactor.UpdateEpisode
 import tachiyomi.domain.items.episode.model.Episode
+import tachiyomi.domain.items.episode.model.EpisodeUpdate
 import tachiyomi.domain.items.episode.model.NoEpisodesException
 import tachiyomi.domain.items.episode.model.toEpisodeUpdate
 import tachiyomi.domain.items.episode.repository.EpisodeRepository
 import tachiyomi.domain.items.episode.service.EpisodeRecognition
+import tachiyomi.domain.items.movedAddresses
+import tachiyomi.domain.items.toAddress
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.source.local.entries.anime.isLocal
 import java.lang.Long.max
@@ -254,6 +257,7 @@ class SyncEpisodesWithSource(
             val episodeUpdates = updatedEpisodes.map { it.toEpisodeUpdate() }
             updateEpisode.awaitAll(episodeUpdates)
         }
+        keepProgressOfRemoved(removedEpisodes, dbEpisodes - removedEpisodes.toSet())
         updateAnime.awaitUpdateFetchInterval(anime, now, fetchWindow)
 
         // Set this anime as updated since episodes were changed
@@ -261,5 +265,32 @@ class SyncEpisodesWithSource(
         updateAnime.awaitUpdateLastUpdate(anime.id)
 
         return updatedToAdd.filterNot { it.url in changedOrDuplicateReadUrls }
+    }
+
+    /**
+     * AniTenshi: an episode that was there twice, under its old address on the source and the new one, keeps what was
+     * seen of the copy that goes away.
+     */
+    private suspend fun keepProgressOfRemoved(removed: List<Episode>, kept: List<Episode>) {
+        val moved = movedAddresses(removed.map { it.toAddress() }, kept.map { it.toAddress() })
+        if (moved.isEmpty()) return
+        val copies = removed.filter { it.url in moved }.groupBy { moved.getValue(it.url) }
+        val updates = kept.mapNotNull { episode ->
+            val all = copies[episode.url]?.plus(episode) ?: return@mapNotNull null
+            val isSeen = all.any { it.seen }
+            val isBookmarked = all.any { it.bookmark }
+            val furthest = all.filter { it.seen == isSeen }.maxBy { it.lastSecondSeen }
+            EpisodeUpdate(
+                id = episode.id,
+                seen = isSeen,
+                bookmark = isBookmarked,
+                lastSecondSeen = furthest.lastSecondSeen,
+                totalSeconds = furthest.totalSeconds.takeIf { it > 0 } ?: episode.totalSeconds,
+            ).takeIf {
+                isSeen != episode.seen || isBookmarked != episode.bookmark ||
+                    furthest.lastSecondSeen != episode.lastSecondSeen
+            }
+        }
+        if (updates.isNotEmpty()) updateEpisode.awaitAll(updates)
     }
 }

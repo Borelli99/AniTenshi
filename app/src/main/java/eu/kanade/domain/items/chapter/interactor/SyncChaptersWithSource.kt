@@ -20,9 +20,12 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.items.chapter.interactor.ShouldUpdateDbChapter
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.model.ChapterRemoteUpdate
+import tachiyomi.domain.items.chapter.model.ChapterUpdate
 import tachiyomi.domain.items.chapter.model.NoChaptersException
 import tachiyomi.domain.items.chapter.repository.ChapterRepository
 import tachiyomi.domain.items.chapter.service.ChapterRecognition
+import tachiyomi.domain.items.movedAddresses
+import tachiyomi.domain.items.toAddress
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.source.local.entries.manga.isLocal
 import java.lang.Long.max
@@ -229,6 +232,7 @@ class SyncChaptersWithSource(
             added = toAdd,
             updated = updatedChapters,
         )
+        keepProgressOfRemoved(removedChapters, dbChapters - removedChapters.toSet())
         updateManga.awaitUpdateFetchInterval(manga, timeZone, now, fetchWindow)
 
         // Set this manga as updated since chapters were changed
@@ -238,5 +242,29 @@ class SyncChaptersWithSource(
         val excludedScanlators = getExcludedScanlators.await(manga.id).toHashSet()
 
         return added.filterNot { it.url in changedOrDuplicateReadUrls || it.scanlator in excludedScanlators }
+    }
+
+    /**
+     * AniTenshi: a chapter that was there twice, under its old address on the source and the new one, keeps what was
+     * read of the copy that goes away.
+     */
+    private suspend fun keepProgressOfRemoved(removed: List<Chapter>, kept: List<Chapter>) {
+        val moved = movedAddresses(removed.map { it.toAddress() }, kept.map { it.toAddress() })
+        if (moved.isEmpty()) return
+        val copies = removed.filter { it.url in moved }.groupBy { moved.getValue(it.url) }
+        val updates = kept.mapNotNull { chapter ->
+            val all = copies[chapter.url]?.plus(chapter) ?: return@mapNotNull null
+            val isRead = all.any { it.read }
+            val isBookmarked = all.any { it.bookmark }
+            val furthest = all.filter { it.read == isRead }.maxOf { it.lastPageRead }
+            ChapterUpdate(chapter.id) {
+                read = isRead
+                bookmark = isBookmarked
+                lastPageRead = furthest
+            }.takeIf {
+                isRead != chapter.read || isBookmarked != chapter.bookmark || furthest != chapter.lastPageRead
+            }
+        }
+        if (updates.isNotEmpty()) chapterRepository.updateAllChapters(updates)
     }
 }

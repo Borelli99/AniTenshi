@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupAnimeHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupAnimeTracking
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupEpisode
+import eu.kanade.tachiyomi.data.backup.models.toAddress
 import tachiyomi.data.CastColumnAdapter
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
@@ -14,6 +15,8 @@ import tachiyomi.domain.entries.anime.interactor.AnimeFetchInterval
 import tachiyomi.domain.entries.anime.interactor.GetAnimeByUrlAndSourceId
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.interactor.GetEpisodesByAnimeId
+import tachiyomi.domain.items.movedAddresses
+import tachiyomi.domain.items.toAddress
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.anime.interactor.UpsertAnimeTrack
@@ -177,12 +180,17 @@ class AnimeRestorer(
         )
     }
 
-    private suspend fun restoreEpisodes(anime: Anime, backupEpisodes: List<BackupEpisode>, isSync: Boolean = false) {
+    private suspend fun restoreEpisodes(
+        anime: Anime,
+        backupEpisodes: List<BackupEpisode>,
+        moved: Map<String, String>,
+        isSync: Boolean = false,
+    ) {
         val dbEpisodesByUrl = getEpisodesByAnimeId.await(anime.id)
             .associateBy { it.url }
 
         val (existingEpisodes, newEpisodes) = backupEpisodes
-            .map { it.toEpisodeImpl().copy(animeId = anime.id) }
+            .map { it.toEpisodeImpl().copy(animeId = anime.id, url = moved[it.url] ?: it.url) }
             .groupBy { it.url }
             .map { (_, copies) ->
                 copies.reduce { kept, other ->
@@ -203,7 +211,8 @@ class AnimeRestorer(
                     episode.forComparison() == dbEpisode.forComparison() -> null
 
                     // Same state; skip
-                    else -> updateEpisodeBasedOnSyncState(episode, dbEpisode, isSync)
+                    // (a moved one is another copy, not a newer state of this one)
+                    else -> updateEpisodeBasedOnSyncState(episode, dbEpisode, isSync && episode.url !in moved.values)
                 }
             }
             .partition { it.id > 0 }
@@ -352,9 +361,14 @@ class AnimeRestorer(
         isSync: Boolean = false,
     ): Anime {
         restoreCategories(anime, categories, backupCategories)
-        restoreEpisodes(anime, episodes, isSync)
+        // AniTenshi: the ones the library has under another address, since the source changed them, aren't added again
+        val moved = movedAddresses(
+            saved = episodes.map { it.toAddress() },
+            current = getEpisodesByAnimeId.await(anime.id).map { it.toAddress() },
+        )
+        restoreEpisodes(anime, episodes, moved, isSync)
         restoreTracking(anime, tracks)
-        restoreHistory(anime, history)
+        restoreHistory(anime, history.map { it.copy(url = moved[it.url] ?: it.url) })
         updateAnime.awaitUpdateFetchInterval(anime, now, currentFetchWindow)
         return anime
     }

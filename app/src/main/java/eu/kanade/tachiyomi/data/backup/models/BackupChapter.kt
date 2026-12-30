@@ -5,6 +5,7 @@ import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.core.common.extensions.JsonObjectEmptyBytes
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toJsonObject
+import tachiyomi.domain.items.ReleaseAddress
 import tachiyomi.domain.items.chapter.model.Chapter
 
 @Serializable
@@ -44,6 +45,20 @@ data class BackupChapter(
             memo = this@BackupChapter.memo.toJsonObject(),
         )
     }
+}
+
+/** AniTenshi: see [tachiyomi.domain.items.movedAddresses]. */
+fun BackupChapter.toAddress() = ReleaseAddress(url, name, chapterNumber, scanlator)
+
+/** AniTenshi: this chapter with what was read of it under its old addresses too ([copies]). */
+fun BackupChapter.withProgressOf(copies: List<BackupChapter>): BackupChapter {
+    if (copies.isEmpty()) return this
+    val all = listOf(this) + copies
+    val isRead = all.any { it.read }
+    val isBookmarked = all.any { it.bookmark }
+    val furthest = all.filter { it.read == isRead }.maxOf { it.lastPageRead }
+    if (read == isRead && bookmark == isBookmarked && lastPageRead == furthest) return this
+    return copy(read = isRead, bookmark = isBookmarked, lastPageRead = furthest)
 }
 
 fun Chapter.toBackupChapter() = BackupChapter(

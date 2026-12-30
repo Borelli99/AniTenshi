@@ -19,6 +19,8 @@ import tachiyomi.domain.entries.manga.model.MangaUpdate
 import tachiyomi.domain.entries.manga.repository.MangaRepository
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.repository.ChapterRepository
+import tachiyomi.domain.items.movedAddresses
+import tachiyomi.domain.items.toAddress
 import tachiyomi.domain.track.manga.model.MangaTrack
 import tachiyomi.domain.track.manga.repository.MangaTrackRepository
 import java.util.Date
@@ -55,9 +57,14 @@ class RestoreRepositoryImpl(
         if (entry.categoryIds.isNotEmpty()) {
             mangaRepository.setMangaCategories(manga.id, entry.categoryIds)
         }
-        restoreChapters(manga, entry.chapters)
+        // AniTenshi: the ones the library has under another address, since the source changed them, aren't added again
+        val moved = movedAddresses(
+            saved = entry.chapters.map { it.toAddress() },
+            current = chapterRepository.getChapterByMangaId(manga.id).map { it.toAddress() },
+        )
+        restoreChapters(manga, entry.chapters.map { it.copy(url = moved[it.url] ?: it.url) })
         restoreTracking(manga, entry.tracks)
-        restoreHistory(manga, entry.history)
+        restoreHistory(manga, entry.history.map { it.copy(chapterUrl = moved[it.chapterUrl] ?: it.chapterUrl) })
         restoreExcludedScanlators(manga, entry.excludedScanlators)
         return manga
     }

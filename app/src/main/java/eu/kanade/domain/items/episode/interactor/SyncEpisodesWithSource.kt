@@ -3,6 +3,8 @@ package eu.kanade.domain.items.episode.interactor
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
 import eu.kanade.domain.entries.anime.model.toSAnime
+import eu.kanade.domain.items.dateSentForAll
+import eu.kanade.domain.items.ownStoredDate
 import eu.kanade.domain.items.sanitizedSourceDate
 import eu.kanade.domain.items.episode.model.copyFromSEpisode
 import eu.kanade.domain.items.episode.model.toSEpisode
@@ -84,7 +86,10 @@ class SyncEpisodesWithSource(
         // to a higher value than newer episodes
         var maxSeenUploadDate = 0L
 
-        for (sourceEpisode in sourceEpisodes) {
+        // AniTenshi: the last episode's date, when the source gives it to all of them
+        val sentForAll = dateSentForAll(sourceEpisodes.map { it.dateUpload }, nowMillis)
+
+        for ((index, sourceEpisode) in sourceEpisodes.withIndex()) {
             var episode = sourceEpisode
 
             // Update metadata from source if necessary.
@@ -105,7 +110,10 @@ class SyncEpisodesWithSource(
             val dbEpisode = dbEpisodes.find { it.url == episode.url }
 
             if (dbEpisode == null) {
-                val toAddEpisode = if (episode.dateUpload == 0L) {
+                val toAddEpisode = if (sentForAll != 0L) {
+                    // AniTenshi: no date (AniList may have it) rather than another episode's
+                    if (index == 0) episode else episode.copy(dateUpload = 0L)
+                } else if (episode.dateUpload == 0L) {
                     val altDateUpload = if (maxSeenUploadDate == 0L) nowMillis else maxSeenUploadDate
                     episode.copy(dateUpload = altDateUpload)
                 } else {
@@ -116,14 +124,17 @@ class SyncEpisodesWithSource(
             } else {
                 // AniTenshi: a source that sends the current time instead of the release date
                 // must not move an episode the app already had to "Now"
-                episode = episode.copy(
-                    dateUpload = sanitizedSourceDate(
+                val date = if (sentForAll != 0L) {
+                    ownStoredDate(dbEpisode.dateUpload, dbEpisode.dateFetch, sentForAll, isNewest = index == 0)
+                } else {
+                    sanitizedSourceDate(
                         sourceDate = episode.dateUpload,
                         storedDate = dbEpisode.dateUpload,
                         storedFetch = dbEpisode.dateFetch,
                         nowMillis = nowMillis,
-                    ),
-                )
+                    ).takeIf { it != 0L } ?: dbEpisode.dateUpload
+                }
+                episode = episode.copy(dateUpload = date)
                 if (shouldUpdateDbEpisode.await(dbEpisode, episode)) {
                     val shouldRenameEpisode = downloadProvider.isEpisodeDirNameChanged(
                         dbEpisode,
@@ -146,13 +157,9 @@ class SyncEpisodesWithSource(
                         scanlator = episode.scanlator,
                         summary = episode.summary,
                         sourceOrder = episode.sourceOrder,
+                        dateUpload = episode.dateUpload,
                         memo = episode.memo,
                     )
-                    if (episode.dateUpload != 0L) {
-                        toChangeEpisode = toChangeEpisode.copy(
-                            dateUpload = episode.dateUpload,
-                        )
-                    }
                     if (!toChangeEpisode.fillermark) {
                         toChangeEpisode = toChangeEpisode.copy(
                             fillermark = sourceEpisode.fillermark,
@@ -163,7 +170,9 @@ class SyncEpisodesWithSource(
                             previewUrl = sourceEpisode.previewUrl,
                         )
                     }
-                    updatedEpisodes.add(toChangeEpisode)
+                    // AniTenshi: a change that changes nothing (e.g. a filler mark set by hand) made the series look
+                    // updated at every refresh, and its next episode was guessed from that day
+                    if (toChangeEpisode != dbEpisode) updatedEpisodes.add(toChangeEpisode)
                 }
             }
         }

@@ -39,10 +39,13 @@ class EpisodeAirDatesApi(
 
     /**
      * Air dates (epoch ms) by episode number for the anime with these AniList / MyAnimeList ids.
-     * AniList has exact times for recent shows, MyAnimeList fills the gaps (older shows).
+     * AniList has exact times for recent shows, MyAnimeList fills the gaps (older shows), if there are any up to
+     * [newestEpisode], the source's last one.
+     * An anime AniList splits into parts that are one on MyAnimeList is read as one when the source has more episodes
+     * than the part.
      * [AirDates.complete] is false when a site couldn't be reached (busy or offline), so it's worth asking again.
      */
-    suspend fun load(anilistId: Long?, malId: Long?): AirDates = withIOContext {
+    suspend fun load(anilistId: Long?, malId: Long?, newestEpisode: Int = 0): AirDates = withIOContext {
         val nowMillis = System.currentTimeMillis()
         val dates = mutableMapOf<Int, Long>()
         var complete = true
@@ -50,14 +53,15 @@ class EpisodeAirDatesApi(
         val anilist = anilistId?.takeIf { it > 0 }
 
         if (anilist != null || mal != null) {
-            runCatching { loadAnilist(anilist, mal, nowMillis) }
+            runCatching { loadAnilist(anilist, mal, nowMillis).orAllParts(newestEpisode, nowMillis) }
                 .onFailure { complete = false }
                 .getOrNull()?.let { result ->
                     dates.putAll(result.dates)
                     if (mal == null) mal = result.malId
                 }
         }
-        mal?.let { id ->
+        val hasAll = newestEpisode > 0 && (1..newestEpisode).all { it in dates }
+        mal?.takeUnless { hasAll }?.let { id ->
             runCatching { loadJikan(id, nowMillis) }
                 .onFailure { complete = false }
                 .getOrNull()?.forEach { (episode, date) -> dates.putIfAbsent(episode, date) }
@@ -95,6 +99,7 @@ class EpisodeAirDatesApi(
     private fun loadAnilist(anilistId: Long?, malId: Long?, nowMillis: Long): AnilistAirDates {
         val dates = mutableMapOf<Int, Long>()
         var foundMalId: Long? = null
+        var episodes: Int? = null
         for (page in 1..MAX_ANILIST_PAGES) {
             val body = buildJsonObject {
                 put("query", ANILIST_QUERY)
@@ -109,9 +114,26 @@ class EpisodeAirDatesApi(
             val parsed = parseAnilistAirDates(postAnilist(body), nowMillis)
             dates.putAll(parsed.dates)
             foundMalId = foundMalId ?: parsed.malId
+            episodes = episodes ?: parsed.episodes
             if (!parsed.hasNextPage) break
         }
-        return AnilistAirDates(dates, foundMalId, hasNextPage = false)
+        return AnilistAirDates(dates, foundMalId, hasNextPage = false, episodes = episodes)
+    }
+
+    /**
+     * The dates of all the parts AniList splits this anime into, numbered one after the other as on MyAnimeList, if
+     * the source goes on after this part.
+     */
+    private fun AnilistAirDates.orAllParts(newestEpisode: Int, nowMillis: Long): AnilistAirDates {
+        if (malId == null || episodes == null || newestEpisode <= episodes) return this
+        val body = buildJsonObject {
+            put("query", ANILIST_PARTS_QUERY)
+            put("variables", buildJsonObject { put("idMal", malId) })
+        }.toString().toRequestBody(jsonMime)
+        val parts = parseAnilistParts(postAnilist(body))
+        if (parts.size < 2) return this
+        val dates = parts.map { (id, episodes) -> loadAnilist(id, null, nowMillis).dates to episodes }
+        return copy(dates = joinParts(dates))
     }
 
     private suspend fun loadJikan(malId: Long, nowMillis: Long): Map<Int, Long> {
@@ -139,6 +161,7 @@ class EpisodeAirDatesApi(
         private const val MAX_JIKAN_PAGES = 15 // 100 episodes each
         private const val JIKAN_PAGE_DELAY_MS = 400L
         private const val MAX_TITLE_SEARCHES = 3
+        private const val MAX_PARTS = 6
 
         private val ANILIST_QUERY = """
             query (${'$'}id: Int, ${'$'}idMal: Int, ${'$'}page: Int) {
@@ -150,6 +173,14 @@ class EpisodeAirDatesApi(
                   pageInfo { hasNextPage }
                   nodes { episode airingAt }
                 }
+              }
+            }
+        """.trimIndent()
+
+        private val ANILIST_PARTS_QUERY = """
+            query (${'$'}idMal: Int) {
+              Page(perPage: $MAX_PARTS) {
+                media(idMal: ${'$'}idMal, type: ANIME, sort: START_DATE) { id episodes }
               }
             }
         """.trimIndent()
@@ -180,6 +211,8 @@ internal data class AnilistAirDates(
     val dates: Map<Int, Long>,
     val malId: Long?,
     val hasNextPage: Boolean,
+    /** How many episodes it has, when known. */
+    val episodes: Int? = null,
 )
 
 /** An AniList search result: its ids, episode count (null while unknown) and every known title. */
@@ -361,7 +394,32 @@ internal fun parseAnilistAirDates(body: String, nowMillis: Long): AnilistAirDate
 
     val hasNextPage = schedule?.get("pageInfo")?.asObject()?.primitive("hasNextPage")?.booleanOrNull == true
     val malId = media.primitive("idMal")?.longOrNull?.takeIf { it > 0 }
-    return AnilistAirDates(dates, malId, hasNextPage)
+    val episodes = media.primitive("episodes")?.intOrNull?.takeIf { it > 0 }
+    return AnilistAirDates(dates, malId, hasNextPage, episodes)
+}
+
+/** Reads the parts of an anime: their AniList ids, in the order they aired, and how many episodes they have. */
+internal fun parseAnilistParts(body: String): List<Pair<Long, Int?>> {
+    val media = runCatching {
+        airDatesJson.parseToJsonElement(body).jsonObject["data"]?.asObject()?.get("Page")?.asObject()
+            ?.get("media") as? JsonArray
+    }.getOrNull() ?: return emptyList()
+    return media.mapNotNull { element ->
+        val obj = element.asObject() ?: return@mapNotNull null
+        val id = obj.primitive("id")?.longOrNull?.takeIf { it > 0 } ?: return@mapNotNull null
+        id to obj.primitive("episodes")?.intOrNull?.takeIf { it > 0 }
+    }
+}
+
+/** The air dates of parts that follow each other, numbered from the first; it stops after one of unknown length. */
+internal fun joinParts(parts: List<Pair<Map<Int, Long>, Int?>>): Map<Int, Long> {
+    val joined = mutableMapOf<Int, Long>()
+    var before = 0
+    for ((dates, episodes) in parts) {
+        dates.forEach { (episode, date) -> joined[before + episode] = date }
+        before += episodes ?: break
+    }
+    return joined
 }
 
 /** Reads a Jikan `/anime/{id}/episodes` page: air dates by episode number, and whether there is a next page. */

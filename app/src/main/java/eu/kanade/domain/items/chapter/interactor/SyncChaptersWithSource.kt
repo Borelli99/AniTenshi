@@ -117,13 +117,14 @@ class SyncChaptersWithSource(
             } else {
                 // AniTenshi: a source that sends the current time instead of the release date
                 // must not move a chapter the app already had to "Now"
+                // (nor, without a date, make the manga look updated at every refresh)
                 chapter = chapter.copy(
                     dateUpload = sanitizedSourceDate(
                         sourceDate = chapter.dateUpload,
                         storedDate = dbChapter.dateUpload,
                         storedFetch = dbChapter.dateFetch,
                         nowMillis = nowMillis,
-                    ),
+                    ).takeIf { it != 0L } ?: dbChapter.dateUpload,
                 )
                 if (shouldUpdateDbChapter.await(dbChapter, chapter)) {
                     val shouldRenameChapter = downloadProvider.isChapterDirNameChanged(

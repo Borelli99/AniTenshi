@@ -1,5 +1,12 @@
 package eu.kanade.tachiyomi.util
 
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -171,5 +178,90 @@ class EpisodeAirDatesApiTest {
 
         assertNull(pickAnilistMatch(listOf(siteTitle), 5, listOf(entry)))
         assertEquals(entry, pickAnilistMatch(listOf("Tokyo Revengers: Santen Sensou-hen", siteTitle), 5, listOf(entry)))
+    }
+
+    @Test
+    fun anAnimeSplitOnAnilistIsReadAsOne() = runBlocking<Unit> {
+        // One episode in March, then 11 a week from September: 12 on MyAnimeList and on the source
+        val first = air("2025-03-19")
+        val second = (0L..10L).map { air("2025-09-25") + it * WEEK }
+        val expected = mapOf(1 to first) + second.mapIndexed { index, date -> index + 2 to date }
+
+        // Linked to either part on AniList, or to MyAnimeList
+        assertEquals(expected, splitAnime(first, second).load(1, null, newestEpisode = 12).dates)
+        assertEquals(expected, splitAnime(first, second).load(2, null, newestEpisode = 12).dates)
+        assertEquals(expected, splitAnime(first, second).load(null, 10, newestEpisode = 12).dates)
+    }
+
+    @Test
+    fun aPartOnItsOwnKeepsItsNumbers() = runBlocking<Unit> {
+        val second = (0L..10L).map { air("2025-09-25") + it * WEEK }
+
+        // The source has the second part alone, numbered from 1
+        val dates = splitAnime(air("2025-03-19"), second).load(2, null, newestEpisode = 11).dates
+
+        assertEquals(second.mapIndexed { index, date -> index + 1 to date }.toMap(), dates)
+    }
+
+    @Test
+    fun myAnimeListIsAskedOnlyForMissingDates() = runBlocking<Unit> {
+        val second = (0L..10L).map { air("2025-09-25") + it * WEEK }
+        val asked = mutableListOf<String>()
+
+        val all = splitAnime(air("2025-03-19"), second, asked).load(2, null, newestEpisode = 11)
+        assertTrue(all.complete)
+        assertFalse("api.jikan.moe" in asked)
+
+        // The source has one more
+        splitAnime(air("2025-03-19"), second, asked).load(2, null, newestEpisode = 13)
+        assertTrue("api.jikan.moe" in asked)
+    }
+
+    @Test
+    fun partsAfterOneOfUnknownLengthHaveNoNumber() {
+        val parts = listOf(mapOf(1 to 10L) to 1, mapOf(1 to 20L, 2 to 30L) to null, mapOf(1 to 40L) to 12)
+
+        assertEquals(mapOf(1 to 10L, 2 to 20L, 3 to 30L), joinParts(parts))
+    }
+
+    private fun air(day: String) = OffsetDateTime.parse("${day}T08:00:00Z").toInstant().toEpochMilli()
+
+    /** AniList 1 (one episode) and 2, both 10 on MyAnimeList, which can't be reached. */
+    private fun splitAnime(
+        first: Long,
+        second: List<Long>,
+        hosts: MutableList<String> = mutableListOf(),
+    ): EpisodeAirDatesApi {
+        fun media(dates: List<Long>) = """{"data":{"Media":{"idMal":10,"episodes":${dates.size},
+            "airingSchedule":{"pageInfo":{"hasNextPage":false},"nodes":[${
+            dates.mapIndexed { index, date -> """{"episode":${index + 1},"airingAt":${date / 1000}}""" }.joinToString()
+        }]}}}}"""
+        val parts = """{"data":{"Page":{"media":[{"id":1,"episodes":1},{"id":2,"episodes":11}]}}}"""
+        return EpisodeAirDatesApi(
+            OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    val request = chain.request()
+                    hosts += request.url.host
+                    val asked = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                    val body = when {
+                        request.url.host != "graphql.anilist.co" -> null
+                        "START_DATE" in asked -> parts
+                        "\"id\":2" in asked -> media(second)
+                        else -> media(listOf(first))
+                    }
+                    Response.Builder()
+                        .request(request)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(if (body == null) 503 else 200)
+                        .message("")
+                        .body(body.orEmpty().toResponseBody("application/json".toMediaType()))
+                        .build()
+                }
+                .build(),
+        )
+    }
+
+    private companion object {
+        const val WEEK = 7 * 24 * 60 * 60 * 1000L
     }
 }

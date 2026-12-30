@@ -5,3 +5,4 @@
 - **Double episodes**: when a source changes the addresses of its episodes, sync and backup restore no longer show each one twice, and a refresh no longer loses history, "Continue watching" and where you left off. The same for chapters.
 - **Tracking**: "Manage tracking sites" in the tracking panel no longer crashes the app.
 - **Sync**: a sync stopped halfway is no longer shown as an error, and what it brought from the other devices isn't lost.
+- **Player**: it no longer closes with "No interface method getHeaders()" on the sources that play through their own local server.

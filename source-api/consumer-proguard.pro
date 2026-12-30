@@ -23,6 +23,10 @@
 -keep class eu.kanade.tachiyomi.animesource.** { public protected *; }
 -keep class eu.kanade.tachiyomi.torrentutils.** { public protected *; }
 
+# AniTenshi: the web server HttpServer is built on. Extensions answer the player from it (headers, address of the
+# request): without this R8 left IHTTPSession empty, and the player closed with "No interface method getHeaders()"
+-keep class fi.iki.elonen.** { public protected *; }
+
 # Final classes and top-level functions extensions only call into
 -keep,allowoptimization class eu.kanade.tachiyomi.AppInfo { public protected *; }
 -keep,allowoptimization class eu.kanade.tachiyomi.network.HttpException { public protected *; }

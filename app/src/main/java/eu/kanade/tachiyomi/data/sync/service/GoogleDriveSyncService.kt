@@ -23,6 +23,7 @@ import com.google.api.services.drive.DriveScopes
 import com.google.api.services.drive.model.File
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.backup.models.Backup
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
@@ -79,23 +80,22 @@ class GoogleDriveSyncService(
             val remoteSData = pullSyncData()
 
             if (remoteSData != null) {
-                // Get local unique device ID
-                val localDeviceId = syncPreferences.uniqueDeviceID()
                 val lastSyncDeviceId = remoteSData.deviceId
 
                 // Log the device IDs
                 logcat(LogPriority.DEBUG, "SyncService") {
-                    "Local device ID: $localDeviceId, Last sync device ID: $lastSyncDeviceId"
+                    "Local device ID: ${syncPreferences.uniqueDeviceID()}, Last sync device ID: $lastSyncDeviceId"
                 }
 
                 // check if the last sync was done by the same device if so
                 // overwrite the remote data with the local data
-                return if (lastSyncDeviceId == localDeviceId) {
+                return if (canReplace(lastSyncDeviceId)) {
                     pushSyncData(syncData)
                     syncData.backup
                 } else {
                     // Merge the local and remote sync data
                     val mergedSyncData = mergeSyncData(syncData, remoteSData)
+                    syncPreferences.syncMergePending().set(true)
                     pushSyncData(mergedSyncData)
                     mergedSyncData.backup
                 }
@@ -103,6 +103,9 @@ class GoogleDriveSyncService(
 
             pushSyncData(syncData)
             return syncData.backup
+        } catch (e: CancellationException) {
+            // AniTenshi: stopped, not failed: it was reported as Drive that couldn't be reached
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, "SyncService") { "Error syncing: ${e.message}" }
             return null

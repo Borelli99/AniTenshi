@@ -4,3 +4,4 @@
 - **Episode dates**: some sources give the last episode's date to all of them. The others now show their own, from AniList or MyAnimeList, or none if it isn't known.
 - **Double episodes**: when a source changes the addresses of its episodes, sync and backup restore no longer show each one twice, and a refresh no longer loses history, "Continue watching" and where you left off. The same for chapters.
 - **Tracking**: "Manage tracking sites" in the tracking panel no longer crashes the app.
+- **Sync**: a sync stopped halfway is no longer shown as an error, and what it brought from the other devices isn't lost.

@@ -27,6 +27,9 @@ class SyncPreferences(
      */
     fun lastSyncError() = preferenceStore.getString(Preference.appStateKey("last_sync_error"), "")
 
+    /** AniTenshi: what the latest sync brought from the other devices isn't all in the library yet. */
+    fun syncMergePending() = preferenceStore.getBoolean(Preference.appStateKey("sync_merge_pending"), false)
+
     fun lastSyncEtag() = preferenceStore.getString("sync_etag", "")
 
     fun syncInterval() = preferenceStore.getInt("sync_interval", 0)

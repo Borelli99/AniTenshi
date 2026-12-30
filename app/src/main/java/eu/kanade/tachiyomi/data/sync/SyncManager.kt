@@ -202,6 +202,7 @@ class SyncManager(
             (databaseManga.isNotEmpty() && databaseAnime.isNotEmpty())
         ) {
             // It's first sync no need to restore data. (just update remote data)
+            syncPreferences.syncMergePending().set(false)
             syncPreferences.lastSyncTimestamp().set(Date().time)
             showSuccess(context.stringResource(TLMR.strings.anitenshi_sync_saved_for_devices), silent)
             return
@@ -225,6 +226,7 @@ class SyncManager(
 
         // It's local sync no need to restore data. (just update remote data)
         if (mangaFilteredFavorites.isEmpty() && animeFilteredFavorites.isEmpty()) {
+            syncPreferences.syncMergePending().set(false)
             // update the sync timestamp
 
             syncPreferences.lastSyncTimestamp().set(Date().time)

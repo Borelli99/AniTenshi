@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.sync.SyncNotifier
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.PUT
 import eu.kanade.tachiyomi.network.await
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -51,6 +52,9 @@ class SyncYomiSyncService(
             }
             pushSyncData(finalSyncData, etag)
             return finalSyncData.backup
+        } catch (e: CancellationException) {
+            // AniTenshi: stopped, not failed
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR) { "Error syncing: ${e.message}" }
             notifier.showSyncError(e.message)

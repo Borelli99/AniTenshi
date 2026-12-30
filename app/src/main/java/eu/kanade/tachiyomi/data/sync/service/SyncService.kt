@@ -36,6 +36,14 @@ abstract class SyncService(
     abstract suspend fun doSync(syncData: SyncData): Backup?
 
     /**
+     * AniTenshi: whether the copy on the service, written by [deviceId], has nothing this device lacks. It's so when
+     * this device wrote it, unless it was stopped after sending what it had merged and before taking it for itself:
+     * the other devices' progress would never get here, and the next sync would remove it from the service too.
+     */
+    protected fun canReplace(deviceId: String): Boolean =
+        deviceId == syncPreferences.uniqueDeviceID() && !syncPreferences.syncMergePending().get()
+
+    /**
      * Merges the local and remote sync data into a single JSON string.
      *
      * @param localSyncData The SData containing the local sync data.

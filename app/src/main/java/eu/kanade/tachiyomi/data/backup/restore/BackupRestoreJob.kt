@@ -60,6 +60,8 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
 
         return try {
             backupRestorerFactory.create(notifier = notifier, isSync = isSync).restore(uri, options)
+            // AniTenshi: now what the other devices had is here too
+            if (isSync) graph.syncPreferences.syncMergePending().set(false)
             Result.success()
         } catch (e: Exception) {
             if (e is CancellationException) {

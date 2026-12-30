@@ -21,6 +21,7 @@ import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.hours
@@ -110,8 +111,9 @@ class AnimeAiringRefreshJob(context: Context, params: WorkerParameters) : Corout
         }
         // AniTenshi: the ones AniList says are over get no guessed day. What it didn't answer about stays as it was
         val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
         val over = found.filter { (anime, info) ->
-            info.next == null && info.isOver(graph.getEpisodesByAnimeId.await(anime.id), zone)
+            info.next == null && info.isOver(graph.getEpisodesByAnimeId.await(anime.id), today, zone)
         }
         val answered = found.keys.mapTo(HashSet()) { it.id }
         val kept = AnimeAirings.readOver(preferences).filter { id -> id !in answered && library.any { it.id == id } }

@@ -11,6 +11,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.util.insertSeparatorsReversed
+import eu.kanade.tachiyomi.data.airing.expectedChapterAt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
@@ -34,7 +36,9 @@ import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.domain.category.manga.interactor.GetMangaCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.domain.items.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.upcoming.service.UpcomingPreferences
+import java.time.ZoneId
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
@@ -43,6 +47,7 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class UpcomingMangaViewModel(
     private val getUpcomingManga: GetUpcomingManga,
+    private val getChaptersByMangaId: GetChaptersByMangaId,
     val getCategories: GetMangaCategories,
     val upcomingPreferences: UpcomingPreferences,
 ) : ViewModel() {
@@ -77,7 +82,7 @@ class UpcomingMangaViewModel(
                 includedCategories = prefs.filterIncludedCategories,
             )
                 .distinctUntilChanged()
-                .map { items -> items.toUpcomingMangaUIModels() }
+                .mapLatest { items -> items.stillExpected().toUpcomingMangaUIModels() }
         }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
@@ -102,6 +107,17 @@ class UpcomingMangaViewModel(
             SharingStarted.WhileSubscribed(5.seconds),
             State(selectedYearMonth = selectedYearMonth.value),
         )
+
+    /** AniTenshi: the manga that may still have chapters coming, each on the day its pace says. */
+    private suspend fun List<Manga>.stillExpected(): List<Manga> {
+        val zone = ZoneId.systemDefault()
+        val today = java.time.LocalDate.now(zone)
+        return mapNotNull { manga ->
+            expectedChapterAt(manga, getChaptersByMangaId.await(manga.id), today, zone)
+                ?.let { manga.copy(nextUpdate = it) }
+        }
+            .sortedBy { it.nextUpdate }
+    }
 
     private fun List<Manga>.toUpcomingMangaUIModels(): List<UpcomingMangaUIModel> {
         var mangaCount = 0

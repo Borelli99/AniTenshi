@@ -1,3 +1,4 @@
 ## What's new in AniTenshi 1.0.36
 
-- **Upcoming**: finished series are no longer expected every week. The day guessed for the next episode ("about") goes away when AniList says the series is over, or after two missed episodes, and comes back with a new one. The same in "This week" of Home and on the series page.
+- **Upcoming**: finished anime and manga are no longer expected every week. The day guessed for the next episode or chapter ("about") goes away after two missed ones, or when AniList says the anime is over, and comes back with a new one. The same in "This week" of Home and on the page of each title.
+- **Episode dates**: some sources give the last episode's date to all of them. The others now show their own, from AniList or MyAnimeList, or none if it isn't known.

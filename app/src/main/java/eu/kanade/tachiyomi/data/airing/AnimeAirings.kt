@@ -106,7 +106,7 @@ class AnimeAirings(
         .mapLatest { entries(it) }
 
     /**
-     * The day guessed from how often the source updates, for the library anime of the category filter that may still
+     * The day guessed from the usual pace of the episodes, for the library anime of the category filter that may still
      * have episodes coming ([expectedEpisodeAt]). For the ones without an AniList date only: the others are in
      * [subscribe], and whoever shows both leaves them out of these.
      */
@@ -120,9 +120,11 @@ class AnimeAirings(
     ) { expected, _ -> expected }
         .mapLatest { expected ->
             val over = readOver(trackPreferences)
+            val zone = ZoneId.systemDefault()
+            val today = java.time.LocalDate.now(zone)
             expected.mapNotNull { anime ->
                 if (anime.id in over) return@mapNotNull null
-                val at = expectedEpisodeAt(anime, getEpisodesByAnimeId.await(anime.id), ZoneId.systemDefault())
+                val at = expectedEpisodeAt(anime, getEpisodesByAnimeId.await(anime.id), today, zone)
                 at?.let { AiringEntry(anime, null, it, isEstimate = true, state = AiringEntry.State.UPCOMING) }
             }
         }

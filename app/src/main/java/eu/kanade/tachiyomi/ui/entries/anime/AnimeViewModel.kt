@@ -166,6 +166,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
 import tachiyomi.source.local.entries.anime.isLocal
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Calendar
 import kotlin.math.floor
@@ -2012,7 +2013,8 @@ class AnimeViewModel(
     /** AniTenshi: the day guessed for the next episode, none once no more are expected (as in "Upcoming"). */
     fun expectedNextUpdate(state: State.Success): Instant? {
         if (state.anime.id in AnimeAirings.readOver(trackPreferences)) return null
-        return expectedEpisodeAt(state.anime, state.episodes.map { it.episode }, ZoneId.systemDefault())
+        val zone = ZoneId.systemDefault()
+        return expectedEpisodeAt(state.anime, state.episodes.map { it.episode }, LocalDate.now(zone), zone)
             ?.let(Instant::fromEpochMilliseconds)
     }
 

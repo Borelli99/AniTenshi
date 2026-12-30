@@ -50,6 +50,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.entries.DownloadAction
 import eu.kanade.presentation.entries.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.util.formattedMessage
+import eu.kanade.tachiyomi.data.airing.expectedChapterAt
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
@@ -123,7 +124,10 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.source.local.entries.manga.LocalMangaSource
 import tachiyomi.source.local.entries.manga.isLocal
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.math.floor
+import kotlin.time.Instant
 import androidx.compose.runtime.State as RuntimeState
 
 @AssistedInject
@@ -1409,6 +1413,13 @@ class MangaViewModel(
     // Chapters list - end
 
     // Track sheet - start
+
+    /** AniTenshi: the day guessed for the next chapter, none once no more are expected (as in "Upcoming"). */
+    fun expectedNextUpdate(state: State.Success): Instant? {
+        val zone = ZoneId.systemDefault()
+        return expectedChapterAt(state.manga, state.chapters.map { it.chapter }, LocalDate.now(zone), zone)
+            ?.let(Instant::fromEpochMilliseconds)
+    }
 
     private fun observeTrackers() {
         val manga = successState?.manga ?: return

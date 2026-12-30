@@ -361,7 +361,7 @@ fun MangaScreen(
         is MangaViewModel.Dialog.SetMangaFetchInterval -> {
             SetIntervalDialog(
                 interval = dialog.manga.fetchInterval,
-                nextUpdate = dialog.manga.expectedNextUpdate,
+                nextUpdate = viewModel.expectedNextUpdate(successState),
                 onDismissRequest = onDismissRequest,
                 isManga = true,
                 onValueChanged = { interval: Int -> viewModel.setFetchInterval(dialog.manga, interval) }
@@ -397,11 +397,13 @@ private fun MangaDetailContent(
     val isHttpSource = remember(successState.source) { successState.source is HttpSource }
     val haptic = LocalHapticFeedback.current
     val isTabletUi = isTabletUi()
+    // AniTenshi: no day when the manga is over
+    val nextUpdate = remember(successState.manga, successState.chapters) { viewModel.expectedNextUpdate(successState) }
 
     MangaScreen(
         state = successState,
         snackbarHostState = viewModel.snackbarHostState,
-        nextUpdate = successState.manga.expectedNextUpdate,
+        nextUpdate = nextUpdate,
         isTabletUi = isTabletUi,
         chapterSwipeStartAction = viewModel.chapterSwipeStartAction,
         chapterSwipeEndAction = viewModel.chapterSwipeEndAction,

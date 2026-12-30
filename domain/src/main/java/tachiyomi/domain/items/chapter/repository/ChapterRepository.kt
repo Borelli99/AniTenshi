@@ -21,6 +21,9 @@ interface ChapterRepository {
         updated: List<ChapterRemoteUpdate>,
     ): List<Chapter>
 
+    /** AniTenshi: the new address on the source of the chapters with these ids. */
+    suspend fun updateUrls(urls: Map<Long, String>)
+
     suspend fun getChapterByMangaId(mangaId: Long, applyScanlatorFilter: Boolean = false): List<Chapter>
 
     suspend fun getChaptersByMangaIds(mangaIds: List<Long>): Map<Long, List<Chapter>>

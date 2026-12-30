@@ -118,6 +118,12 @@ SET user_read = coalesce(:userRead, user_read),
     remote_memo = coalesce(:remoteMemo, remote_memo)
 WHERE id = :id;
 
+-- AniTenshi: (or ignore: another refresh of the same manga may have added it meanwhile)
+updateRemoteUrl:
+UPDATE OR IGNORE chapter
+SET remote_url = :remoteUrl
+WHERE id = :id;
+
 updateRemote:
 UPDATE chapter
 SET remote_name = :remoteName,

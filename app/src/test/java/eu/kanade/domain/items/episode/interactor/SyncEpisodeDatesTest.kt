@@ -101,6 +101,7 @@ class SyncEpisodeDatesTest {
                 updateEpisode = updateEpisode,
                 getEpisodesByAnimeId = getEpisodes,
                 libraryPreferences = libraryPreferences,
+                historyRepository = mockk(relaxed = true),
             ).await(sent, Anime.create().copy(id = 1, ogTitle = "Test"), source)
         }
         return added.associate { it.episodeNumber.toInt() to it.dateUpload } to

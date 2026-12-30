@@ -15,6 +15,8 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
 import tachiyomi.data.items.episode.EpisodeSanitizer
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.domain.history.anime.model.AnimeHistoryUpdate
+import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import tachiyomi.domain.items.episode.interactor.GetEpisodesByAnimeId
 import tachiyomi.domain.items.episode.interactor.ShouldUpdateDbEpisode
 import tachiyomi.domain.items.episode.interactor.UpdateEpisode
@@ -30,6 +32,7 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.source.local.entries.anime.isLocal
 import java.lang.Long.max
 import java.time.ZonedDateTime
+import java.util.Date
 import java.util.TreeSet
 
 @Inject
@@ -42,6 +45,7 @@ class SyncEpisodesWithSource(
     private val updateEpisode: UpdateEpisode,
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
     private val libraryPreferences: LibraryPreferences,
+    private val historyRepository: AnimeHistoryRepository,
 ) {
 
     /**
@@ -75,7 +79,26 @@ class SyncEpisodesWithSource(
                     .copy(animeId = anime.id, sourceOrder = i.toLong())
             }
 
-        val dbEpisodes = getEpisodesByAnimeId.await(anime.id)
+        val preparedEpisodes = sourceEpisodes.map { sourceEpisode ->
+            var episode = sourceEpisode
+
+            // Update metadata from source if necessary.
+            if (source is AnimeHttpSource) {
+                val sEpisode = episode.toSEpisode()
+                source.prepareNewEpisode(sEpisode, anime.toSAnime())
+                episode = episode.copyFromSEpisode(sEpisode)
+            }
+
+            // Recognize episode number for the episode.
+            val episodeNumber = EpisodeRecognition.parseEpisodeNumber(
+                anime.title,
+                episode.name,
+                episode.episodeNumber,
+            )
+            episode.copy(episodeNumber = episodeNumber)
+        }
+
+        val dbEpisodes = followMoved(getEpisodesByAnimeId.await(anime.id), preparedEpisodes, anime, source)
 
         val newEpisodes = mutableListOf<Episode>()
         val updatedEpisodes = mutableListOf<Episode>()
@@ -93,22 +116,7 @@ class SyncEpisodesWithSource(
         val sentForAll = dateSentForAll(sourceEpisodes.map { it.dateUpload }, nowMillis)
 
         for ((index, sourceEpisode) in sourceEpisodes.withIndex()) {
-            var episode = sourceEpisode
-
-            // Update metadata from source if necessary.
-            if (source is AnimeHttpSource) {
-                val sEpisode = episode.toSEpisode()
-                source.prepareNewEpisode(sEpisode, anime.toSAnime())
-                episode = episode.copyFromSEpisode(sEpisode)
-            }
-
-            // Recognize episode number for the episode.
-            val episodeNumber = EpisodeRecognition.parseEpisodeNumber(
-                anime.title,
-                episode.name,
-                episode.episodeNumber,
-            )
-            episode = episode.copy(episodeNumber = episodeNumber)
+            var episode = preparedEpisodes[index]
 
             val dbEpisode = dbEpisodes.find { it.url == episode.url }
 
@@ -244,6 +252,14 @@ class SyncEpisodesWithSource(
             episode
         }
 
+        val doubles = doublesOf(removedEpisodes, dbEpisodes - removedEpisodes.toSet())
+        // (removed with its episode)
+        val seenTimes = if (doubles.isEmpty()) {
+            emptyMap()
+        } else {
+            historyRepository.getHistoryByAnimeId(anime.id).associate { it.episodeId to (it.seenAt?.time ?: 0L) }
+        }
+
         if (removedEpisodes.isNotEmpty()) {
             val toDeleteIds = removedEpisodes.map { it.id }
             episodeRepository.removeEpisodesWithIds(toDeleteIds)
@@ -257,7 +273,7 @@ class SyncEpisodesWithSource(
             val episodeUpdates = updatedEpisodes.map { it.toEpisodeUpdate() }
             updateEpisode.awaitAll(episodeUpdates)
         }
-        keepProgressOfRemoved(removedEpisodes, dbEpisodes - removedEpisodes.toSet())
+        keepProgress(doubles, seenTimes, anime, source)
         updateAnime.awaitUpdateFetchInterval(anime, now, fetchWindow)
 
         // Set this anime as updated since episodes were changed
@@ -268,15 +284,51 @@ class SyncEpisodesWithSource(
     }
 
     /**
-     * AniTenshi: an episode that was there twice, under its old address on the source and the new one, keeps what was
-     * seen of the copy that goes away.
+     * AniTenshi: when the source changed the address of the episodes, the ones of the library follow it. Removed and
+     * added again, as if they were others, they lost their history ("Continue watching" too), where they were left and
+     * their download.
+     *
+     * @return the library's episodes, with their addresses of now
      */
-    private suspend fun keepProgressOfRemoved(removed: List<Episode>, kept: List<Episode>) {
+    private suspend fun followMoved(
+        stored: List<Episode>,
+        current: List<Episode>,
+        anime: Anime,
+        source: AnimeSource,
+    ): List<Episode> {
+        val storedUrls = stored.mapTo(HashSet()) { it.url }
+        val newUrls = movedAddresses(stored.map { it.toAddress() }, current.map { it.toAddress() })
+            .filterValues { it !in storedUrls }
+        if (newUrls.isEmpty()) return stored
+        // Of more than one that became the same, the one seen the furthest
+        val moved = stored.filter { it.url in newUrls }
+            .groupBy { newUrls.getValue(it.url) }
+            .entries
+            .associate { (url, copies) -> copies.maxWith(compareBy({ it.seen }, { it.lastSecondSeen })).id to url }
+        updateEpisode.awaitAll(moved.map { (id, url) -> EpisodeUpdate(id = id, url = url) })
+        return stored.map { episode ->
+            val url = moved[episode.id] ?: return@map episode
+            episode.copy(url = url).also { moveDownload(episode, it, anime, source) }
+        }
+    }
+
+    /** AniTenshi: the episodes there twice, at the old address and at the new one: which are [removed] for each [kept]. */
+    private fun doublesOf(removed: List<Episode>, kept: List<Episode>): Map<Episode, List<Episode>> {
         val moved = movedAddresses(removed.map { it.toAddress() }, kept.map { it.toAddress() })
-        if (moved.isEmpty()) return
-        val copies = removed.filter { it.url in moved }.groupBy { moved.getValue(it.url) }
-        val updates = kept.mapNotNull { episode ->
-            val all = copies[episode.url]?.plus(episode) ?: return@mapNotNull null
+        if (moved.isEmpty()) return emptyMap()
+        val keptByUrl = kept.associateBy { it.url }
+        return removed.filter { it.url in moved }.groupBy { keptByUrl.getValue(moved.getValue(it.url)) }
+    }
+
+    /** AniTenshi: what was seen of the copies that went away stays with the one that is kept. */
+    private suspend fun keepProgress(
+        doubles: Map<Episode, List<Episode>>,
+        seenTimes: Map<Long, Long>,
+        anime: Anime,
+        source: AnimeSource,
+    ) {
+        val updates = doubles.mapNotNull { (episode, copies) ->
+            val all = copies + episode
             val isSeen = all.any { it.seen }
             val isBookmarked = all.any { it.bookmark }
             val furthest = all.filter { it.seen == isSeen }.maxBy { it.lastSecondSeen }
@@ -292,5 +344,27 @@ class SyncEpisodesWithSource(
             }
         }
         if (updates.isNotEmpty()) updateEpisode.awaitAll(updates)
+
+        for ((episode, copies) in doubles) {
+            val seenAt = copies.maxOf { seenTimes[it.id] ?: 0L }
+            if (seenAt > (seenTimes[episode.id] ?: 0L)) {
+                historyRepository.upsertAnimeHistory(AnimeHistoryUpdate(episode.id, Date(seenAt)))
+            }
+            copies.forEach { moveDownload(it, episode, anime, source) }
+        }
+    }
+
+    /** AniTenshi: a download is looked for by the episode's address too, when that is in the name of its file. */
+    private suspend fun moveDownload(old: Episode, new: Episode, anime: Anime, source: AnimeSource) {
+        fun isDownloaded(episode: Episode) = downloadManager.isEpisodeDownloaded(
+            episode.name,
+            episode.scanlator,
+            episode.url,
+            anime.title,
+            anime.source,
+        )
+        if (downloadProvider.isEpisodeDirNameChanged(old, new) && isDownloaded(old) && !isDownloaded(new)) {
+            downloadManager.renameEpisode(source, anime, old, new)
+        }
     }
 }

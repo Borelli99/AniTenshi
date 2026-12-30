@@ -17,6 +17,9 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.data.items.chapter.ChapterSanitizer
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.domain.history.manga.model.MangaHistory
+import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
+import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
 import tachiyomi.domain.items.chapter.interactor.ShouldUpdateDbChapter
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.model.ChapterRemoteUpdate
@@ -29,6 +32,7 @@ import tachiyomi.domain.items.toAddress
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.source.local.entries.manga.isLocal
 import java.lang.Long.max
+import java.util.Date
 import java.util.TreeSet
 import kotlin.time.Clock
 
@@ -41,6 +45,7 @@ class SyncChaptersWithSource(
     private val updateManga: UpdateManga,
     private val getExcludedScanlators: GetExcludedScanlators,
     private val libraryPreferences: LibraryPreferences,
+    private val historyRepository: MangaHistoryRepository,
 ) {
 
     /**
@@ -75,7 +80,26 @@ class SyncChaptersWithSource(
                     .copy(mangaId = manga.id, sourceOrder = i.toLong())
             }
 
-        val dbChapters = chapterRepository.getChapterByMangaId(manga.id)
+        val preparedChapters = sourceChapters.map { sourceChapter ->
+            var chapter = sourceChapter
+
+            // Update metadata from source if necessary.
+            if (source is HttpSource) {
+                val sChapter = chapter.toSChapter()
+                source.prepareNewChapter(sChapter, manga.toSManga())
+                chapter = chapter.copyFromSChapter(sChapter)
+            }
+
+            // Recognize chapter number for the chapter.
+            val chapterNumber = ChapterRecognition.parseChapterNumber(
+                manga.title,
+                chapter.name,
+                chapter.chapterNumber,
+            )
+            chapter.copy(chapterNumber = chapterNumber)
+        }
+
+        val dbChapters = followMoved(chapterRepository.getChapterByMangaId(manga.id), preparedChapters, manga, source)
         val dbChaptersByUrl = dbChapters.associateBy { it.url }
 
         val newChapters = mutableListOf<Chapter>()
@@ -86,25 +110,10 @@ class SyncChaptersWithSource(
         // to a higher value than newer chapters
         var maxSeenUploadDate = 0L
 
-        for (sourceChapter in sourceChapters) {
-            var chapter = sourceChapter
-
-            // Update metadata from source if necessary.
-            if (source is HttpSource) {
-                val sChapter = chapter.toSChapter()
-                source.prepareNewChapter(sChapter, manga.toSManga())
-                chapter = chapter.copyFromSChapter(sChapter)
-            }
+        for ((index, sourceChapter) in sourceChapters.withIndex()) {
+            var chapter = preparedChapters[index]
 
             if (!sourceUrls.add(chapter.url)) continue
-
-            // Recognize chapter number for the chapter.
-            val chapterNumber = ChapterRecognition.parseChapterNumber(
-                manga.title,
-                chapter.name,
-                chapter.chapterNumber,
-            )
-            chapter = chapter.copy(chapterNumber = chapterNumber)
 
             val dbChapter = dbChaptersByUrl[chapter.url]
 
@@ -227,12 +236,20 @@ class SyncChaptersWithSource(
             chapter
         }
 
+        val doubles = doublesOf(removedChapters, dbChapters - removedChapters.toSet())
+        // (removed with its chapter)
+        val history = if (doubles.isEmpty()) {
+            emptyMap()
+        } else {
+            historyRepository.getHistoryByMangaId(manga.id).associateBy { it.chapterId }
+        }
+
         val added = chapterRepository.updateFromRemote(
             removedIds = removedChapters.map { it.id },
             added = toAdd,
             updated = updatedChapters,
         )
-        keepProgressOfRemoved(removedChapters, dbChapters - removedChapters.toSet())
+        keepProgress(doubles, history, manga, source)
         updateManga.awaitUpdateFetchInterval(manga, timeZone, now, fetchWindow)
 
         // Set this manga as updated since chapters were changed
@@ -245,15 +262,51 @@ class SyncChaptersWithSource(
     }
 
     /**
-     * AniTenshi: a chapter that was there twice, under its old address on the source and the new one, keeps what was
-     * read of the copy that goes away.
+     * AniTenshi: when the source changed the address of the chapters, the ones of the library follow it. Removed and
+     * added again, as if they were others, they lost their history ("Continue reading" too), where they were left and
+     * their download.
+     *
+     * @return the library's chapters, with their addresses of now
      */
-    private suspend fun keepProgressOfRemoved(removed: List<Chapter>, kept: List<Chapter>) {
+    private suspend fun followMoved(
+        stored: List<Chapter>,
+        current: List<Chapter>,
+        manga: Manga,
+        source: MangaSource,
+    ): List<Chapter> {
+        val storedUrls = stored.mapTo(HashSet()) { it.url }
+        val newUrls = movedAddresses(stored.map { it.toAddress() }, current.map { it.toAddress() })
+            .filterValues { it !in storedUrls }
+        if (newUrls.isEmpty()) return stored
+        // Of more than one that became the same, the one read the furthest
+        val moved = stored.filter { it.url in newUrls }
+            .groupBy { newUrls.getValue(it.url) }
+            .entries
+            .associate { (url, copies) -> copies.maxWith(compareBy({ it.read }, { it.lastPageRead })).id to url }
+        chapterRepository.updateUrls(moved)
+        return stored.map { chapter ->
+            val url = moved[chapter.id] ?: return@map chapter
+            chapter.copy(url = url).also { moveDownload(chapter, it, manga, source) }
+        }
+    }
+
+    /** AniTenshi: the chapters there twice, at the old address and at the new one: which are [removed] for each [kept]. */
+    private fun doublesOf(removed: List<Chapter>, kept: List<Chapter>): Map<Chapter, List<Chapter>> {
         val moved = movedAddresses(removed.map { it.toAddress() }, kept.map { it.toAddress() })
-        if (moved.isEmpty()) return
-        val copies = removed.filter { it.url in moved }.groupBy { moved.getValue(it.url) }
-        val updates = kept.mapNotNull { chapter ->
-            val all = copies[chapter.url]?.plus(chapter) ?: return@mapNotNull null
+        if (moved.isEmpty()) return emptyMap()
+        val keptByUrl = kept.associateBy { it.url }
+        return removed.filter { it.url in moved }.groupBy { keptByUrl.getValue(moved.getValue(it.url)) }
+    }
+
+    /** AniTenshi: what was read of the copies that went away stays with the one that is kept. */
+    private suspend fun keepProgress(
+        doubles: Map<Chapter, List<Chapter>>,
+        history: Map<Long, MangaHistory>,
+        manga: Manga,
+        source: MangaSource,
+    ) {
+        val updates = doubles.mapNotNull { (chapter, copies) ->
+            val all = copies + chapter
             val isRead = all.any { it.read }
             val isBookmarked = all.any { it.bookmark }
             val furthest = all.filter { it.read == isRead }.maxOf { it.lastPageRead }
@@ -266,5 +319,30 @@ class SyncChaptersWithSource(
             }
         }
         if (updates.isNotEmpty()) chapterRepository.updateAllChapters(updates)
+
+        for ((chapter, copies) in doubles) {
+            val removed = copies.mapNotNull { history[it.id] }
+            val readAt = (removed + listOfNotNull(history[chapter.id])).maxOfOrNull { it.readAt?.time ?: 0L } ?: 0L
+            if (removed.isNotEmpty() && readAt > 0L) {
+                historyRepository.upsertMangaHistory(
+                    MangaHistoryUpdate(chapter.id, Date(readAt), removed.sumOf { it.readDuration }),
+                )
+            }
+            copies.forEach { moveDownload(it, chapter, manga, source) }
+        }
+    }
+
+    /** AniTenshi: a download is looked for by the chapter's address too, when that is in the name of its folder. */
+    private suspend fun moveDownload(old: Chapter, new: Chapter, manga: Manga, source: MangaSource) {
+        fun isDownloaded(chapter: Chapter) = downloadManager.isChapterDownloaded(
+            chapter.name,
+            chapter.scanlator,
+            chapter.url,
+            manga.title,
+            manga.source,
+        )
+        if (downloadProvider.isChapterDirNameChanged(old, new) && isDownloaded(old) && !isDownloaded(new)) {
+            downloadManager.renameChapter(source, manga, old, new)
+        }
     }
 }

@@ -92,6 +92,12 @@ class ChapterRepositoryImpl(
         }
     }
 
+    override suspend fun updateUrls(urls: Map<Long, String>) {
+        database.transaction {
+            urls.forEach { (id, url) -> database.chapterQueries.updateRemoteUrl(remoteUrl = url, id = id) }
+        }
+    }
+
     private suspend fun partialUpdate(vararg chapterUpdates: ChapterUpdate) {
         database.transaction {
             chapterUpdates.forEach { chapterUpdate ->

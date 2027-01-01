@@ -81,6 +81,11 @@ class TrackPreferences(
     val anitenshiReleaseCheck: Preference<Boolean> = preferenceStore.getBoolean("anitenshi_release_check", true)
     val anitenshiReleaseCheckHours: Preference<Int> = preferenceStore.getInt("anitenshi_release_check_hours", 12)
 
+    // AniTenshi: the day guessed for the next episode of an anime without an AniList date ("about"): in "Upcoming", in
+    // "This week" of Home and on the anime's page. Off, only AniList's dates are shown. The library updates that wait
+    // for the expected day don't change.
+    val anitenshiEstimatedDates: Preference<Boolean> = preferenceStore.getBoolean("anitenshi_estimated_dates", true)
+
     // AniTenshi: the day (epoch day) "Upcoming" was last opened: the number on its icon in Home goes until then
     val anitenshiCalendarSeenDay: Preference<Long> = preferenceStore.getLong(
         Preference.appStateKey("anitenshi_calendar_seen_day"),

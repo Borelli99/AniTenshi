@@ -39,6 +39,7 @@ import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.HomeSearchRoute
 import mihon.core.navigation.LocalNavigator
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -58,6 +59,8 @@ fun UpcomingAnimeScreen(initialDay: Long? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // AniTenshi: whether a notification will come for an episode that aired and isn't on its source yet
     val releaseCheck by viewModel.trackPreferences.anitenshiReleaseCheck.collectAsState()
+    // AniTenshi: without the guessed days, the line at the bottom says so
+    val showEstimates by viewModel.showEstimates.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -92,6 +95,7 @@ fun UpcomingAnimeScreen(initialDay: Long? = null) {
     UpcomingAnimeScreenContent(
         state = state,
         releaseCheck = releaseCheck,
+        showEstimates = showEstimates,
         setSelectedYearMonth = viewModel::setSelectedYearMonth,
         onClickUpcoming = { navigator.push(AnimeRoute(it.id)) },
         onWatch = { entry ->
@@ -164,16 +168,20 @@ private fun ColumnScope.CategoryFilterSheet(
 }
 
 /**
- * AniTenshi: the seasonal anime of the calendar, on or off (choice 26 A). Off, nothing is asked of AniList and the
- * filter icon turns gold.
+ * AniTenshi: something the calendar shows, on or off; off, the filter icon turns gold. The seasonal anime (choice 26 A;
+ * off, nothing is asked of AniList) and the guessed days of the anime without an AniList date ("about").
  */
 @Composable
-private fun SeasonSwitch(viewModel: UpcomingAnimeViewModel) {
-    val checked by viewModel.showSeason.collectAsState()
+private fun FilterSwitch(
+    preference: Preference<Boolean>,
+    title: String,
+    summary: String,
+) {
+    val checked by preference.collectAsState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = { viewModel.showSeason.set(it) })
+            .toggleable(value = checked, role = Role.Switch, onValueChange = { preference.set(it) })
             .padding(
                 horizontal = SettingsItemsPaddings.Horizontal,
                 vertical = SettingsItemsPaddings.Vertical,
@@ -183,11 +191,11 @@ private fun SeasonSwitch(viewModel: UpcomingAnimeViewModel) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(TLMR.strings.anitenshi_home_season),
+                text = title,
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = stringResource(TLMR.strings.anitenshi_upcoming_season_filter_summary),
+                text = summary,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -212,7 +220,16 @@ fun UpcomingFilterDialog(
                 .padding(vertical = TabbedDialogPaddings.Vertical)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SeasonSwitch(viewModel = viewModel)
+            FilterSwitch(
+                preference = viewModel.showSeason,
+                title = stringResource(TLMR.strings.anitenshi_home_season),
+                summary = stringResource(TLMR.strings.anitenshi_upcoming_season_filter_summary),
+            )
+            FilterSwitch(
+                preference = viewModel.showEstimates,
+                title = stringResource(TLMR.strings.anitenshi_pref_estimated_dates),
+                summary = stringResource(TLMR.strings.anitenshi_pref_estimated_dates_summary),
+            )
             HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.extraSmall))
             CategoryFilterSheet(viewModel = viewModel)
         }

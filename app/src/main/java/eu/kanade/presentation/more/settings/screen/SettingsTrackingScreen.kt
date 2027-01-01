@@ -209,6 +209,12 @@ data object SettingsTrackingScreen : SearchableSettings {
                         title = stringResource(TLMR.strings.anitenshi_tracking_next_episode),
                         subtitle = stringResource(TLMR.strings.anitenshi_pref_next_episode_summary),
                     ),
+                    // AniTenshi: the days guessed without an AniList date, also in the "Filter" menu of "Upcoming"
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = trackPreferences.anitenshiEstimatedDates,
+                        title = stringResource(TLMR.strings.anitenshi_pref_estimated_dates),
+                        subtitle = stringResource(TLMR.strings.anitenshi_pref_estimated_dates_summary),
+                    ),
                     // AniTenshi: the check of the sources after an episode airs
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.anitenshiReleaseCheck,

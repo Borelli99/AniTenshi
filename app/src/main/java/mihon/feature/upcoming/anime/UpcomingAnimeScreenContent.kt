@@ -97,6 +97,7 @@ import tachiyomi.presentation.core.theme.secondaryInk
 fun UpcomingAnimeScreenContent(
     state: UpcomingAnimeViewModel.State,
     releaseCheck: Boolean,
+    showEstimates: Boolean,
     setSelectedYearMonth: (YearMonth) -> Unit,
     onClickUpcoming: (anime: Anime) -> Unit,
     onWatch: (entry: AiringEntry) -> Unit,
@@ -142,6 +143,7 @@ fun UpcomingAnimeScreenContent(
                 listState = listState,
                 state = state,
                 releaseCheck = releaseCheck,
+                showEstimates = showEstimates,
                 paddingValues = paddingValues,
                 setSelectedYearMonth = setSelectedYearMonth,
                 onClickDay = { onClickDay(it, 0) },
@@ -156,6 +158,7 @@ fun UpcomingAnimeScreenContent(
                 listState = listState,
                 state = state,
                 releaseCheck = releaseCheck,
+                showEstimates = showEstimates,
                 paddingValues = paddingValues,
                 setSelectedYearMonth = setSelectedYearMonth,
                 onClickDay = { onClickDay(it, LEADING_ITEMS) },
@@ -373,6 +376,7 @@ private fun fetchedText(fetchedAt: Long): String {
 private fun LazyListScope.upcomingDays(
     items: List<UpcomingAnimeUIModel>,
     releaseCheck: Boolean,
+    showEstimates: Boolean,
     onClickUpcoming: (anime: Anime) -> Unit,
     onWatch: (entry: AiringEntry) -> Unit,
     onClickSeason: (SeasonMedia) -> Unit,
@@ -389,6 +393,8 @@ private fun LazyListScope.upcomingDays(
                 )
             }
         }
+        // AniTenshi: it can be empty because the guessed days are off
+        if (!showEstimates) upcomingHint(showEstimates = false)
         return
     }
     val places = upcomingRowPlaces(items)
@@ -467,10 +473,21 @@ private fun LazyListScope.upcomingDays(
             }
         }
     }
+    upcomingHint(showEstimates)
+}
+
+/** AniTenshi: where the times come from, and what "about" means or that the guessed days are off. */
+private fun LazyListScope.upcomingHint(showEstimates: Boolean) {
     item(key = "upcoming-hint") {
         UpdatesColumnItem {
             Text(
-                text = stringResource(TLMR.strings.anitenshi_upcoming_hint),
+                text = stringResource(
+                    if (showEstimates) {
+                        TLMR.strings.anitenshi_upcoming_hint
+                    } else {
+                        TLMR.strings.anitenshi_upcoming_hint_no_estimates
+                    },
+                ),
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 24.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -484,6 +501,7 @@ private fun UpcomingAnimeScreenSmallImpl(
     listState: LazyListState,
     state: UpcomingAnimeViewModel.State,
     releaseCheck: Boolean,
+    showEstimates: Boolean,
     paddingValues: PaddingValues,
     setSelectedYearMonth: (YearMonth) -> Unit,
     onClickDay: (LocalDate) -> Unit,
@@ -540,6 +558,7 @@ private fun UpcomingAnimeScreenSmallImpl(
         upcomingDays(
             items = state.items,
             releaseCheck = releaseCheck,
+            showEstimates = showEstimates,
             onClickUpcoming = onClickUpcoming,
             onWatch = onWatch,
             onClickSeason = onClickSeason,
@@ -698,6 +717,7 @@ private fun UpcomingAnimeScreenLargeImpl(
     listState: LazyListState,
     state: UpcomingAnimeViewModel.State,
     releaseCheck: Boolean,
+    showEstimates: Boolean,
     paddingValues: PaddingValues,
     setSelectedYearMonth: (YearMonth) -> Unit,
     onClickDay: (LocalDate) -> Unit,
@@ -739,6 +759,7 @@ private fun UpcomingAnimeScreenLargeImpl(
                 upcomingDays(
                     items = state.items,
                     releaseCheck = releaseCheck,
+                    showEstimates = showEstimates,
                     onClickUpcoming = onClickUpcoming,
                     onWatch = onWatch,
                     onClickSeason = onClickSeason,

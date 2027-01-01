@@ -2010,8 +2010,15 @@ class AnimeViewModel(
         }
     }
 
-    /** AniTenshi: the day guessed for the next episode, none once no more are expected (as in "Upcoming"). */
+    // AniTenshi: whether the day guessed for the next episode is shown
+    val estimatedDates = trackPreferences.anitenshiEstimatedDates
+
+    /**
+     * AniTenshi: the day guessed for the next episode, none once no more are expected (as in "Upcoming") or while the
+     * estimated dates are turned off.
+     */
     fun expectedNextUpdate(state: State.Success): Instant? {
+        if (!estimatedDates.get()) return null
         if (state.anime.id in AnimeAirings.readOver(trackPreferences)) return null
         val zone = ZoneId.systemDefault()
         return expectedEpisodeAt(state.anime, state.episodes.map { it.episode }, LocalDate.now(zone), zone)

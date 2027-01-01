@@ -449,6 +449,8 @@
   <string name="anitenshi_pref_title_search">Cerca gli anime per titolo</string>
   <string name="anitenshi_pref_title_search_summary">Cerca gli anime su AniList per titolo, per date, prossimo episodio e tracciamento automatico. Se spento, solo per gli anime collegati a mano</string>
   <string name="anitenshi_pref_next_episode_summary">Giorno e ora del prossimo episodio in Giappone. Non per i doppiaggi</string>
+  <string name="anitenshi_pref_estimated_dates">Date stimate</string>
+  <string name="anitenshi_pref_estimated_dates_summary">Quando AniList non ha la data, indica più o meno il giorno del prossimo episodio («circa»)</string>
   <string name="anitenshi_airing_on">Esce %1$s alle %2$s</string>
   <string name="anitenshi_airing_today">oggi</string>
   <string name="anitenshi_airing_tomorrow">domani</string>
@@ -757,6 +759,7 @@
   <string name="anitenshi_upcoming_minutes">%d min</string>
   <string name="anitenshi_upcoming_about">circa</string>
   <string name="anitenshi_upcoming_hint">Orari di AniList, nell\'ora del telefono. «circa»: AniList non ha la data, è una stima da quanto aggiorna la fonte.</string>
+  <string name="anitenshi_upcoming_hint_no_estimates">Orari di AniList, nell\'ora del telefono. Date stimate spente: gli anime senza data su AniList non compaiono.</string>
   <string name="anitenshi_upcoming_today">Oggi</string>
   <string name="anitenshi_upcoming_legend_real">Data di AniList</string>
   <string name="anitenshi_upcoming_legend_estimate">circa (stima)</string>

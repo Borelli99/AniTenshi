@@ -98,6 +98,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 @Suppress("MagicNumber", "LongMethod", "CyclomaticComplexMethod")
@@ -239,8 +240,11 @@ private fun AnimeDetailContent(
     LocalAssistUrl.current(assistUrl)
     val haptic = LocalHapticFeedback.current
     val isTabletUi = isTabletUi()
-    // AniTenshi: no day when the series is over
-    val nextUpdate = remember(successState.anime, successState.episodes) { viewModel.expectedNextUpdate(successState) }
+    // AniTenshi: no day when the series is over, or with the estimated dates turned off
+    val estimatedDates by viewModel.estimatedDates.collectAsState()
+    val nextUpdate = remember(successState.anime, successState.episodes, estimatedDates) {
+        viewModel.expectedNextUpdate(successState)
+    }
     AnimeScreen(
 
         state = successState,

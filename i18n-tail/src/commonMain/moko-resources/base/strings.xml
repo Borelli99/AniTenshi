@@ -536,6 +536,8 @@
     <string name="anitenshi_pref_title_search">Find anime by title</string>
     <string name="anitenshi_pref_title_search_summary">Looks anime up on AniList by title, for dates, next episode and automatic tracking. When off, only anime you link by hand</string>
     <string name="anitenshi_pref_next_episode_summary">Day and time of the next episode in Japan. Not for dubs</string>
+    <string name="anitenshi_pref_estimated_dates">Estimated dates</string>
+    <string name="anitenshi_pref_estimated_dates_summary">When AniList has no date, guesses the day of the next episode (“about”)</string>
     <string name="anitenshi_airing_on">Airs %1$s at %2$s</string>
     <string name="anitenshi_airing_today">today</string>
     <string name="anitenshi_airing_tomorrow">tomorrow</string>
@@ -846,6 +848,7 @@
     <string name="anitenshi_upcoming_minutes">%d min</string>
     <string name="anitenshi_upcoming_about">about</string>
     <string name="anitenshi_upcoming_hint">Times from AniList, in the phone\'s time. “about”: AniList has no date, it\'s a guess from how often the source updates.</string>
+    <string name="anitenshi_upcoming_hint_no_estimates">Times from AniList, in the phone\'s time. Estimated dates are off: anime without an AniList date aren\'t shown.</string>
     <string name="anitenshi_upcoming_today">Today</string>
     <string name="anitenshi_upcoming_legend_real">AniList date</string>
     <string name="anitenshi_upcoming_legend_estimate">about (estimate)</string>

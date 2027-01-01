@@ -12,7 +12,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.LocalDate
@@ -108,10 +110,20 @@ class AnimeAirings(
     /**
      * The day guessed from the usual pace of the episodes, for the library anime of the category filter that may still
      * have episodes coming ([expectedEpisodeAt]). For the ones without an AniList date only: the others are in
-     * [subscribe], and whoever shows both leaves them out of these.
+     * [subscribe], and whoever shows both leaves them out of these. None while the estimated dates are turned off.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    suspend fun subscribeEstimates(
+    fun subscribeEstimates(
+        excludedCategories: List<Long>,
+        includedCategories: List<Long>,
+    ): Flow<List<AiringEntry>> = trackPreferences.anitenshiEstimatedDates.changes()
+        .distinctUntilChanged()
+        .flatMapLatest { shown ->
+            if (shown) estimates(excludedCategories, includedCategories) else flowOf(emptyList())
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun estimates(
         excludedCategories: List<Long>,
         includedCategories: List<Long>,
     ): Flow<List<AiringEntry>> = combine(

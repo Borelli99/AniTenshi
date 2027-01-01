@@ -71,6 +71,9 @@ class UpcomingAnimeViewModel(
     // AniTenshi: the seasonal anime in the calendar, in the Filter menu (choice 26 A)
     val showSeason = upcomingPreferences.anitenshiAnimeShowSeason
 
+    // AniTenshi: the guessed days ("about"), in the Filter menu and in the tracking settings
+    val showEstimates = trackPreferences.anitenshiEstimatedDates
+
     private val selectedYearMonth = MutableStateFlow(
         value = Clock.System.now()
             .toLocalDateTime(TimeZone.currentSystemDefault())
@@ -83,12 +86,14 @@ class UpcomingAnimeViewModel(
     // AniTenshi: the days whose seasonal anime are all shown ("Show N more", choice 24 A)
     private val expandedDays = MutableStateFlow<Set<LocalDate>>(emptySet())
 
-    // AniTenshi: the seasonal anime turned off count as a filter, so the filter icon turns gold
+    // AniTenshi: the seasonal anime or the guessed days turned off count as a filter, so the filter icon turns gold
     private val hasActiveFilters = combine(
         getUpcomingItemPreferenceFlow(),
         showSeason.changes(),
-    ) { prefs, season ->
-        prefs.filterIncludedCategories.isNotEmpty() || prefs.filterExcludedCategories.isNotEmpty() || !season
+        showEstimates.changes(),
+    ) { prefs, season, estimates ->
+        prefs.filterIncludedCategories.isNotEmpty() || prefs.filterExcludedCategories.isNotEmpty() ||
+            !season || !estimates
     }
         .distinctUntilChanged()
 

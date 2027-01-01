@@ -947,4 +947,6 @@
     <string name="shader_parameters">Parametri</string>
     <string name="shader_param_range">Da %1$s a %2$s, predefinito %3$s</string>
     <string name="shader_param_default">Predefinito %1$s</string>
+    <string name="pref_filter_update_categories_details">Gli aggiornamenti delle categorie escluse non compaiono, anche se sono pure in una categoria inclusa.</string>
+    <string name="pref_filter_upcoming_categories_details">I titoli delle categorie escluse non compaiono, anche se sono pure in una categoria inclusa.</string>
 </resources>
